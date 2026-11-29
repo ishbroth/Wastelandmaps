@@ -9,6 +9,7 @@
 // Secrets: GEMINI_API_KEY.  Optional: GEMINI_MODEL (default gemini-3-pro-image), DAILY_RENDER_CAP (default 1000 new renders a day).
 // Deploy: supabase functions deploy unlock-render
 
+import { imageModelError, isOutOfCredits } from '../_shared/modelError.ts';
 import { callerId, corsHeaders, reply, serviceClient, dailyRenderCap, nextRenderReset } from '../_shared/common.ts';
 import { renderPrompt } from '../_shared/renderPrompt.ts';
 import { findPhotoFor } from '../_shared/photoSources.ts';
@@ -72,7 +73,7 @@ async function generateFromStreet(photo: Photo, name: string, category: string |
     headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
     body: JSON.stringify({ contents: [{ parts: [{ text: streetPrompt(kindFor(category), name, undefined, flooded, irradiated) }, { inline_data: { mime_type: photo.mime, data: toBase64(photo.bytes) } }] }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } }),
   });
-  if (!res.ok) throw new Error(`image model said ${res.status}`);
+  if (!res.ok) throw await imageModelError(res);
   const body = await res.json();
   const part = (body.candidates?.[0]?.content?.parts ?? []).find((p: any) => p.inlineData?.data || p.inline_data?.data);
   const b64: string | undefined = part?.inlineData?.data ?? part?.inline_data?.data;
@@ -98,7 +99,7 @@ async function generate(photo: Photo, name: string, entity: string, flooded: boo
       generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
     }),
   });
-  if (!res.ok) throw new Error(`image model said ${res.status}`);
+  if (!res.ok) throw await imageModelError(res);
   const body = await res.json();
   const part = (body.candidates?.[0]?.content?.parts ?? []).find((p: any) => p.inlineData?.data || p.inline_data?.data);
   const b64: string | undefined = part?.inlineData?.data ?? part?.inline_data?.data;
@@ -204,7 +205,7 @@ Deno.serve(async (req) => {
           } catch (e) {
             console.error('render failed', placeId, e instanceof Error ? e.message : e);
             if (stale) await keepOld();
-            else { await db.from('renders').update({ status: 'failed' }).eq('place_id', placeId); await giveBack(); return reply(req, { error: 'failed' }, 502); }
+            else { await db.from('renders').update({ status: 'failed' }).eq('place_id', placeId); await giveBack(); if (isOutOfCredits(e)) return reply(req, { error: 'unavailable' }, 503); return reply(req, { error: 'failed' }, 502); }
           }
         }
       }

@@ -18,6 +18,7 @@ const MESSAGES: Record<string, string> = {
   no_photo_cleared: 'There is no usable photo of this place yet, so there is nothing to render. Your caps were returned, and the place is marked cleared with no loot. It is checked again whenever someone tries to unlock it.',
   no_photo: 'There is no free photo of this place to render from. Nothing was charged.',
   busy: 'Rendering is paused for today. Nothing was charged; try again tomorrow.',
+  unavailable: 'The projector is down while the wasteland power is restored. Nothing was charged; try again later.',
   failed: 'The render did not come out. Your caps were returned. Try again.',
   sign_in: 'Sign in to unlock renders.',
   server: 'Something went wrong. If caps were taken they were returned. Try again in a moment.',

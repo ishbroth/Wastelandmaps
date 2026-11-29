@@ -11,6 +11,7 @@
 // Secrets: GEMINI_API_KEY, STREETVIEW_API_KEY.  Optional: GEMINI_MODEL, DAILY_RENDER_CAP.
 // Deploy: supabase functions deploy vacation-vault
 
+import { imageModelError, isOutOfCredits } from '../_shared/modelError.ts';
 import { callerId, corsHeaders, reply, serviceClient, dailyRenderCap, nextRenderReset } from '../_shared/common.ts';
 import { streetPrompt } from '../_shared/streetPrompt.ts';
 import { findPhotoFor } from '../_shared/photoSources.ts';
@@ -81,7 +82,7 @@ async function generate(picture: Picture, name: string, number: string): Promise
       generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
     }),
   });
-  if (!res.ok) throw new Error(`image model said ${res.status}`);
+  if (!res.ok) throw await imageModelError(res);
   const body = await res.json();
   // deno-lint-ignore no-explicit-any
   const part = (body.candidates?.[0]?.content?.parts ?? []).find((p: any) => p.inlineData?.data || p.inline_data?.data);
@@ -220,6 +221,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     await undo();
     console.error('vacation render failed', placeId, e instanceof Error ? e.message : e);
+    if (isOutOfCredits(e)) return reply(req, { error: 'unavailable' }, 503);
     return reply(req, { error: 'failed' }, 502);
   }
 });

@@ -407,7 +407,7 @@ export interface Unlocked {
 export type UnlockResult =
   | { kind: 'ready'; render: Unlocked }
   | { kind: 'working' }
-  | { kind: 'error'; reason: 'no_credits' | 'no_photo' | 'no_photo_cleared' | 'busy' | 'failed' | 'sign_in' | 'server'; /** For 'busy': when the day's count of new renders starts again (an ISO time). */ resetsAt?: string };
+  | { kind: 'error'; reason: 'no_credits' | 'no_photo' | 'no_photo_cleared' | 'busy' | 'unavailable' | 'failed' | 'sign_in' | 'server'; /** For 'busy': when the day's count of new renders starts again (an ISO time). */ resetsAt?: string };
 
 /** Unlocks a place (one credit, once) and returns the render. 'working' means it is still being made: ask again in a few seconds, free. */
 export async function unlockRender(placeId: string, name: string, extra?: { /** The last resort: make it from Google Street View at this spot (costs more). */ streetView?: boolean; lat?: number; lng?: number; /** The kind of place it is (a park has no building: its vault door lies in the ground). */ category?: string; kind?: string; metroId?: string | null; home?: boolean; flooded?: boolean; irradiated?: boolean; /** The number of the vault this place is the entrance to (its picture has the vault door in it). */ vault?: number }): Promise<UnlockResult> {

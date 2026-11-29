@@ -13,6 +13,7 @@
 // Secrets: GEMINI_API_KEY, STREETVIEW_API_KEY (Street View Static API and Places API (New) switched on).  Optional: GEMINI_MODEL, DAILY_RENDER_CAP.
 // Deploy: supabase functions deploy unlock-streetview
 
+import { imageModelError, isOutOfCredits } from '../_shared/modelError.ts';
 import { callerId, corsHeaders, reply, serviceClient, dailyRenderCap, nextRenderReset } from '../_shared/common.ts';
 import { rubblePrompt, streetPrompt } from '../_shared/streetPrompt.ts';
 import { findPhotoFor } from '../_shared/photoSources.ts';
@@ -147,7 +148,7 @@ async function generateRubble(picture: { bytes: Uint8Array; mime: string } | nul
     headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
     body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } }),
   });
-  if (!res.ok) throw new Error(`image model said ${res.status}`);
+  if (!res.ok) throw await imageModelError(res);
   const body = await res.json();
   const part = (body.candidates?.[0]?.content?.parts ?? []).find((p: any) => p.inlineData?.data || p.inline_data?.data);
   const b64: string | undefined = part?.inlineData?.data ?? part?.inline_data?.data;
@@ -167,7 +168,7 @@ async function generate(picture: { bytes: Uint8Array; mime: string }, kind: stri
       generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
     }),
   });
-  if (!res.ok) throw new Error(`image model said ${res.status}`);
+  if (!res.ok) throw await imageModelError(res);
   const body = await res.json();
   const part = (body.candidates?.[0]?.content?.parts ?? []).find((p: any) => p.inlineData?.data || p.inline_data?.data);
   const b64: string | undefined = part?.inlineData?.data ?? part?.inline_data?.data;
@@ -220,7 +221,7 @@ async function addVault(base: Uint8Array, number: string): Promise<Uint8Array> {
     method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
     body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/png', data: toBase64(base) } }] }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } }),
   });
-  if (!res.ok) throw new Error(`image model said ${res.status}`);
+  if (!res.ok) throw await imageModelError(res);
   const body = await res.json();
   // deno-lint-ignore no-explicit-any
   const part = (body.candidates?.[0]?.content?.parts ?? []).find((p: any) => p.inlineData?.data || p.inline_data?.data);
@@ -342,6 +343,7 @@ async function homeFlow(req: Request, db: any, user: string, googleId: string, c
     await db.from('home_renders').update({ status: 'failed' }).eq('user_id', user).eq('google_id', googleId);
     await giveBack();
     console.error('home render failed', googleId, e instanceof Error ? e.message : e);
+    if (isOutOfCredits(e)) return reply(req, { error: 'unavailable' }, 503);
     return reply(req, { error: 'failed' }, 502);
   }
 }
@@ -489,6 +491,7 @@ Deno.serve(async (req) => {
     await db.from('address_renders').update({ status: 'failed' }).eq('place_id', googleId);
     await giveBack();
     console.error('street snapshot failed', placeId, e instanceof Error ? e.message : e);
+    if (isOutOfCredits(e)) return reply(req, { error: 'unavailable' }, 503);
     return reply(req, { error: 'failed' }, 502);
   }
 });
