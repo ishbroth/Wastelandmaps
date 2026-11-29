@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
   const user = await callerId(req);
   if (!user) return reply(req, { error: 'sign_in' }, 401);
 
-  const b = (await req.json().catch(() => ({}))) as { class?: string };
+  const b = (await req.json().catch(() => ({}))) as { class?: string; payShort?: boolean };
   const cls = b.class as WeaponClass;
   if (!cls || !(cls in WEAPON_CLASSES)) return reply(req, { error: 'bad_class' }, 400);
 
@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
   const next = have + 1;
   const recipe = WEAPON_CLASSES[cls].tiers[next - 1].recipe;
 
-  const { data, error } = await db.rpc('craft_weapon', { p_user: user, p_class: cls, p_tier: next, p_cost: recipe });
+  const { data, error } = await db.rpc('craft_weapon', { p_user: user, p_class: cls, p_tier: next, p_cost: recipe, p_pay: b.payShort === true });
   if (error) return reply(req, { error: 'server' }, 500);
   return reply(req, data);
 });

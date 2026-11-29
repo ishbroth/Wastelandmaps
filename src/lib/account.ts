@@ -589,20 +589,20 @@ export async function saveAutoDiscover(userId: string, on: boolean): Promise<voi
 // ---- looting and guns ----
 
 /** Builds or upgrades the next gun in a class from loot. */
-export async function craftWeapon(weaponClass: WeaponClass): Promise<{ ok: boolean; tier?: number; reason?: string }> {
-  const { data, error } = await db().functions.invoke('craft', { body: { class: weaponClass } });
+export async function craftWeapon(weaponClass: WeaponClass, payShort = false): Promise<{ ok: boolean; tier?: number; reason?: string }> {
+  const { data, error } = await db().functions.invoke('craft', { body: { class: weaponClass, ...(payShort ? { payShort: true } : {}) } });
   return error || !data ? { ok: false, reason: 'server' } : (data as { ok: boolean; tier?: number; reason?: string });
 }
 
 /** Trades spare loot for stimpaks (the trade is one of STIMPAK_TRADES, and how many: the cost is multiplied). */
-export async function tradeStimpak(trade: string, qty = 1): Promise<{ ok: boolean; qty?: number; reason?: string }> {
-  const { data, error } = await db().functions.invoke('stimpak', { body: { action: 'trade', item: 'stimpak', trade, qty } });
+export async function tradeStimpak(trade: string, qty = 1, payShort = false): Promise<{ ok: boolean; qty?: number; reason?: string }> {
+  const { data, error } = await db().functions.invoke('stimpak', { body: { action: 'trade', item: 'stimpak', trade, qty, ...(payShort ? { payShort: true } : {}) } });
   return error || !data ? { ok: false, reason: 'server' } : (data as { ok: boolean; qty?: number; reason?: string });
 }
 
 /** Trades spare loot for Legendary Time (the trade is one of TIME_TRADES, and how many). */
-export async function tradeTime(trade: string, qty = 1): Promise<{ ok: boolean; qty?: number; reason?: string }> {
-  const { data, error } = await db().functions.invoke('stimpak', { body: { action: 'trade', item: 'time', trade, qty } });
+export async function tradeTime(trade: string, qty = 1, payShort = false): Promise<{ ok: boolean; qty?: number; reason?: string }> {
+  const { data, error } = await db().functions.invoke('stimpak', { body: { action: 'trade', item: 'time', trade, qty, ...(payShort ? { payShort: true } : {}) } });
   return error || !data ? { ok: false, reason: 'server' } : (data as { ok: boolean; qty?: number; reason?: string });
 }
 
@@ -759,8 +759,11 @@ export async function loadClearable(metroId: string): Promise<string[]> {
 export type VaultAnswer = { ok: true; vault: VaultHome; version: number; /** Loot paid back for a demolished room. */ refund?: Record<string, number>; /** Pieces of loot the settlers took (one entry each: the loot id). */ stolen?: string[]; /** Settlers who left because there were not enough rooms for them. */ left?: { kind: string; name?: string }[] } | { ok: false; reason: string };
 
 /** Asks the vault function to do something: 'visit', 'build', 'furnish' or 'settler'. */
+/** Set while a vault build or furnishing is being paid for with caps in place of the loot that is short (the question about it was answered yes). */
+export const spendFlags = { payShort: false };
+
 export async function vaultCall(body: ({ action: 'visit' } | { action: 'build'; type: string; level: number; col: number; row: number; dir?: 'up' | 'down'; shape?: 'straight' | 'u' } | { action: 'furnish'; room: number; item: string; at?: { u: number; v: number; swap?: boolean } } | { action: 'place'; room: number; item: string; at: { u: number; v: number; swap?: boolean } } | { action: 'settler'; kind: string; name?: string } | { action: 'rename'; id: number; name: string } | { action: 'demolish'; room: number } | { action: 'instrument'; room: number; choice: string }) & { vault?: string }): Promise<VaultAnswer> {
-  const { data, error } = await db().functions.invoke('vault', { body });
+  const { data, error } = await db().functions.invoke('vault', { body: spendFlags.payShort ? { ...body, payShort: true } : body });
   return error || !data ? { ok: false, reason: 'server' } : (data as VaultAnswer);
 }
 

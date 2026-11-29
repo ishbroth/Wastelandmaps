@@ -53,7 +53,7 @@ export default function VacationAsk({ choice, offer, account, onClose, onDone }:
     <ConfirmSpend
       tone="vault" title={`MAKE ${choice.name.toUpperCase()} A VACATION VAULT?`} what={choice.name.toUpperCase()} cost={vacationRecipe(vault, choice.placeId) as never} have={account.loot as never} verb="UNLOCK"
       onClose={onClose}
-      onConfirm={async () => {
+      onConfirm={async (_q, _pay) => {
         const msg = await offer.unlock(choice.placeId, choice.icon, replace ?? undefined);
         if (!msg) onDone();
         return msg;

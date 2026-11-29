@@ -9,7 +9,7 @@ import { describeBag, lootName, type LootBag, type LootId } from '../lib/raid/lo
  * `cost` is what ONE costs. `max` is how many can be bought at most (1 when it is a single thing). `onConfirm` does the buying with the number chosen and answers with a
  * message if it did not go through (or null when it did), after which the question closes by itself.
  */
-export default function ConfirmSpend({ title, what, cost, have, max = 1, owned, counted, verb = 'CONFIRM', tone, onConfirm, onClose }: {
+export default function ConfirmSpend({ title, what, cost, have, max = 1, owned, counted, verb = 'CONFIRM', tone, caps, onConfirm, onClose }: {
   title: string;
   /** What is being bought, as one thing: "STIMPAK", "KITCHEN". */
   what: string;
@@ -23,7 +23,10 @@ export default function ConfirmSpend({ title, what, cost, have, max = 1, owned, 
   verb?: string;
   /** 'vault' draws it in the vault's own green whatever look the map has. */
   tone?: 'vault';
-  onConfirm: (qty: number) => Promise<string | null>;
+  /** The caps held: a piece of loot that is missing can be paid for with 400 caps each, and the question says so. */
+  caps?: number;
+  /** `pay` is true when missing pieces are to be paid for in caps. */
+  onConfirm: (qty: number, pay: boolean) => Promise<string | null>;
   onClose: () => void;
 }) {
   const [qty, setQty] = useState(1);
@@ -33,9 +36,12 @@ export default function ConfirmSpend({ title, what, cost, have, max = 1, owned, 
   for (const [id, n] of Object.entries(cost)) total[id as LootId] = (n ?? 0) * qty;
   const left: LootBag = {};
   for (const [id, n] of Object.entries(total)) left[id as LootId] = Math.max(0, (have[id as LootId] ?? 0) - (n ?? 0));
+  const shortList = Object.entries(total).map(([id, n]) => ({ id, n: (n ?? 0) - (have[id as LootId] ?? 0) })).filter((x) => x.n > 0);
+  const price = shortList.reduce((n, x) => n + x.n, 0) * 400;
+  const poor = shortList.length > 0 && caps !== undefined && caps < price;
   const confirm = async () => {
     setBusy(true);
-    const problem = await onConfirm(qty);
+    const problem = await onConfirm(qty, shortList.length > 0);
     setBusy(false);
     if (problem) setNote(problem); else onClose();
   };
@@ -51,6 +57,7 @@ export default function ConfirmSpend({ title, what, cost, have, max = 1, owned, 
             <span>{what}{qty === 1 ? '' : 'S'}{owned !== undefined ? ` · YOU HAVE ${owned}` : ''}</span>
           </div>
         )}
+        {shortList.length > 0 && <p className="rm-confirm-note">YOU ARE SHORT. EXCHANGE <b>{price.toLocaleString('en-US')} CAPS</b> FOR {shortList.map((x) => `${x.n} ${lootName(x.id as LootId).toUpperCase()}`).join(', ')}?{caps !== undefined ? ` YOU HAVE ${caps.toLocaleString('en-US')}.` : ''}</p>}
         <p>SPEND <b>{describeBag(total).toUpperCase()}</b> TO GET {max > 1 || counted ? `${qty} ${what}${qty === 1 ? '' : 'S'}` : `THE ${what}`}?</p>
         <ul className="rm-confirm-lines">
           {Object.entries(total).map(([id, n]) => (
@@ -60,7 +67,7 @@ export default function ConfirmSpend({ title, what, cost, have, max = 1, owned, 
         {note && <p className="rm-confirm-note">{note}</p>}
         <div className="rm-confirm-row">
           <button type="button" className="rm-btn rm-btn-ghost" disabled={busy} onClick={onClose}>CANCEL</button>
-          <button type="button" className="rm-btn" disabled={busy} onClick={() => void confirm()}>{busy ? 'WORKING…' : verb}</button>
+          <button type="button" className="rm-btn" disabled={busy || poor} onClick={() => void confirm()}>{busy ? 'WORKING…' : poor ? `NEED ${price.toLocaleString('en-US')} CAPS` : shortList.length > 0 ? `EXCHANGE & ${verb}` : verb}</button>
         </div>
       </div>
     </div>,

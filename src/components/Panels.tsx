@@ -301,7 +301,7 @@ export function AccountPanel({ account, found, iconOf, locationOf, metroRows, on
         {offersFor('stimpak', board).filter((t) => !bought.has(`stimpak:${t.id}`)).map((t) => (
           <li key={t.id} className="rm-trade-row">
             <span className="rm-trade-icon"><StimpakIcon /></span>
-            <button type="button" className={`rm-btn rm-btn-ghost rm-arsenal-buy${bought.has(`stimpak:${t.id}`) ? ' spent' : ''}`} disabled={bought.has(`stimpak:${t.id}`) || !canAfford(account.loot, t.cost as LootBag)} onClick={() => setAsk({ kind: 'stimpak', id: t.id })}>
+            <button type="button" className={`rm-btn rm-btn-ghost rm-arsenal-buy${bought.has(`stimpak:${t.id}`) ? ' spent' : ''}`} disabled={bought.has(`stimpak:${t.id}`)} onClick={() => setAsk({ kind: 'stimpak', id: t.id })}>
               {describeBag(t.cost as LootBag).toUpperCase()}
             </button>
           </li>
@@ -312,7 +312,7 @@ export function AccountPanel({ account, found, iconOf, locationOf, metroRows, on
         {offersFor('time', board).filter((t) => !bought.has(`time:${t.id}`)).map((t) => (
           <li key={t.id} className="rm-trade-row">
             <span className="rm-trade-icon"><StopwatchIcon /></span>
-            <button type="button" className={`rm-btn rm-btn-ghost rm-arsenal-buy${bought.has(`time:${t.id}`) ? ' spent' : ''}`} disabled={bought.has(`time:${t.id}`) || !canAfford(account.loot, t.cost as LootBag)} onClick={() => setAsk({ kind: 'time', id: t.id })}>
+            <button type="button" className={`rm-btn rm-btn-ghost rm-arsenal-buy${bought.has(`time:${t.id}`) ? ' spent' : ''}`} disabled={bought.has(`time:${t.id}`)} onClick={() => setAsk({ kind: 'time', id: t.id })}>
               {describeBag(t.cost as LootBag).toUpperCase()}
             </button>
           </li>
@@ -329,7 +329,7 @@ export function AccountPanel({ account, found, iconOf, locationOf, metroRows, on
       </ul>
 
       {ask && (() => {
-        const failed = (reason?: string) => (reason === 'bought' ? 'THAT TRADE IS SPENT UNTIL THE BOARD CHANGES.' : reason === 'full' ? 'YOU CAN HOLD AT MOST 99.' : reason === 'loot' ? 'NOT ENOUGH LOOT.' : 'THAT DID NOT GO THROUGH. NOTHING WAS SPENT.');
+        const failed = (reason?: string) => (reason === 'bought' ? 'THAT TRADE IS SPENT UNTIL THE BOARD CHANGES.' : reason === 'full' ? 'YOU CAN HOLD AT MOST 99.' : reason === 'loot' ? 'NOT ENOUGH LOOT OR CAPS.' : 'THAT DID NOT GO THROUGH. NOTHING WAS SPENT.');
         if (ask.kind === 'gun') {
           const next = nextWeapon(account.arsenal, ask.id);
           if (!next) return null;
@@ -337,7 +337,7 @@ export function AccountPanel({ account, found, iconOf, locationOf, metroRows, on
             <ConfirmSpend
               title={account.arsenal[ask.id] === 0 ? 'UNLOCK A GUN' : 'UPGRADE A GUN'} what={next.name.toUpperCase()} cost={next.recipe} have={account.loot} verb={account.arsenal[ask.id] === 0 ? 'UNLOCK' : 'UPGRADE'}
               onClose={() => setAsk(null)}
-              onConfirm={async () => { const r = await craftWeapon(ask.id); if (r.ok && r.tier) equip(ask.id, r.tier as 1 | 2 | 3 | 4); await account.refresh(); return r.ok ? null : failed(r.reason); }}
+              caps={caps(account.credits ?? 0)} onConfirm={async (_q, pay) => { const r = await craftWeapon(ask.id, pay); if (r.ok && r.tier) equip(ask.id, r.tier as 1 | 2 | 3 | 4); await account.refresh(); return r.ok ? null : failed(r.reason); }}
             />
           );
         }
@@ -347,9 +347,9 @@ export function AccountPanel({ account, found, iconOf, locationOf, metroRows, on
         return (
           <ConfirmSpend
             title={ask.kind === 'time' ? 'BUY LEGENDARY TIME' : 'BUY A STIM PAK'} what={ask.kind === 'time' ? 'LEGENDARY TIME' : 'STIM PAK'} cost={trade.cost as LootBag} have={account.loot}
-            max={1} owned={owned} verb="BUY"
+            max={1} owned={owned} verb="BUY" caps={caps(account.credits ?? 0)}
             onClose={() => setAsk(null)}
-            onConfirm={async (qty) => { const r = await (ask.kind === 'time' ? tradeTime : tradeStimpak)(trade.id, qty); await account.refresh(); refreshBought(); return r.ok ? null : failed(r.reason); }}
+            onConfirm={async (qty, pay) => { const r = await (ask.kind === 'time' ? tradeTime : tradeStimpak)(trade.id, qty, pay); await account.refresh(); refreshBought(); return r.ok ? null : failed(r.reason); }}
           />
         );
       })()}

@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return reply(req, { error: 'POST only' }, 405);
   const user = await callerId(req);
   if (!user) return reply(req, { error: 'sign_in' }, 401);
-  const b = (await req.json().catch(() => ({}))) as { action?: string; item?: string; trade?: string; qty?: number };
+  const b = (await req.json().catch(() => ({}))) as { payShort?: boolean; action?: string; item?: string; trade?: string; qty?: number };
   const item = b.item === 'time' ? 'time' : 'stimpak';
   const db = serviceClient();
 
@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
     if (!trade) return reply(req, { error: 'bad_trade' }, 400);
     const mark = await db.from('trade_purchases').insert({ user_id: user, item, trade_id: trade.id, window_no: win });
     if (mark.error) return mark.error.code === '23505' ? reply(req, { ok: false, reason: 'bought' }) : reply(req, { error: 'server' }, 500);
-    const { data, error } = await db.rpc('trade_item', { p_user: user, p_item: item, p_cost: trade.cost, p_qty: 1 });
+    const { data, error } = await db.rpc('trade_item', { p_user: user, p_item: item, p_cost: trade.cost, p_qty: 1, p_pay: b.payShort === true });
     if (error || !(data as { ok?: boolean })?.ok) await db.from('trade_purchases').delete().eq('user_id', user).eq('item', item).eq('trade_id', trade.id).eq('window_no', win);
     return error ? reply(req, { error: 'server' }, 500) : reply(req, data);
   }

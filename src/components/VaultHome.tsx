@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isNative, saveBlob } from '../lib/native';
-import { vaultCall, type Account } from '../lib/account';
+import { spendFlags, vaultCall, type Account } from '../lib/account';
 import ConfirmSpend from './ConfirmSpend';
 import { canAfford, describeBag, lootName, type LootId } from '../lib/raid/loot';
 type Bag = Partial<Record<string, number>>;
@@ -151,15 +151,15 @@ function RecipeCard({ title, what, recipe, have, busy, onPay, onBack, verb }: { 
           );
         })}
       </ul>
-      {short.length > 0 && <p className="rm-vh-warn">YOU ARE SHORT {short.map((x) => `${x.need} ${lootName(x.id as LootId).toUpperCase()}`).join(', ')}. LOOT SOME MORE PLACES.</p>}
+      {short.length > 0 && <p className="rm-vh-warn">YOU ARE SHORT {short.map((x) => `${x.need} ${lootName(x.id as LootId).toUpperCase()}`).join(', ')}. YOU MAY PAY 400 CAPS FOR EACH MISSING PIECE.</p>}
       <div className="rm-vh-row">
         <button type="button" className="rm-btn rm-btn-ghost" onClick={onBack}>BACK</button>
-        <button type="button" className="rm-btn rm-vh-can" disabled={busy || short.length > 0} onClick={() => setAsking(true)}>{busy ? 'WORKING…' : verb}</button>
+        <button type="button" className="rm-btn rm-vh-can" disabled={busy} onClick={() => setAsking(true)}>{busy ? 'WORKING…' : verb}</button>
       </div>
       {asking && (
         <ConfirmSpend
           tone="vault" title="SPEND THIS LOOT?" what={what} cost={recipe as never} have={have as never} verb={verb}
-          onClose={() => setAsking(false)} onConfirm={async () => { await onPay(); return null; }}
+          onClose={() => setAsking(false)} onConfirm={async (_q, pay) => { spendFlags.payShort = pay; try { await onPay(); } finally { spendFlags.payShort = false; } return null; }}
         />
       )}
     </div>
