@@ -21,7 +21,9 @@ import ProjectorDown from './ProjectorDown';
 import { buzz } from '../lib/haptics';
 import VaultHome, { type VacationChoice, type VacationOffer } from './VaultHome';
 import VacationCog from './VacationCog';
-import { spawnsForSpot } from '../lib/raid/spawnData';
+import { spawnsForSpot, spawnsAreMarked } from '../lib/raid/spawnData';
+import { fetchSpawnTags } from '../lib/raid/spawnTags';
+import type { Spawns } from '../lib/raid/engine';
 import { lootSummary, planEnemies, type RaidPlan } from '../lib/raid/raid';
 import { lootName } from '../lib/raid/loot';
 
@@ -57,6 +59,16 @@ export default function SceneModal({ vacation, onVacation, zones = [], startOn =
   const blastDone = !gated || watched === spot.id || blastSeen(userId, spot.id);
   const [tab, setTab] = useState<Tab>(startOn === 'snapshot' ? 'snapshot' : 'scene');
   const [raiding, setRaiding] = useState(false);
+  /** The spots and person size tagged on this place's picture when it was made, asked for as a raid begins (the fight waits a moment for them). */
+  const [tags, setTags] = useState<{ id: string; spawns: Spawns | null } | null>(null);
+  useEffect(() => {
+    if (!raiding) { setTags(null); return; }
+    if (spawnsAreMarked(spot.id)) { setTags({ id: spot.id, spawns: null }); return; }
+    let off = false;
+    const timer = window.setTimeout(() => { if (!off) setTags({ id: spot.id, spawns: null }); }, 6000);
+    void fetchSpawnTags(spot.id).then((s) => { if (!off) { window.clearTimeout(timer); setTags({ id: spot.id, spawns: s }); } });
+    return () => { off = true; window.clearTimeout(timer); };
+  }, [raiding, spot.id]);
   const [entering, setEntering] = useState(false);
   /** The loot waiting at this cleared place (for the CLEARED button), and whether it is being shown. */
   const [showWaiting, setShowWaiting] = useState(false);
@@ -278,8 +290,8 @@ export default function SceneModal({ vacation, onVacation, zones = [], startOn =
       </div>
       {buying && <BuyCaps onClose={() => setBuying(false)} onBought={() => void account.refresh()} />}
       {entering && home && <VaultHome title={spot.name} account={account} onExit={() => setEntering(false)} vacation={vacation} />}
-      {raiding && reveal && raid && (
-        <RaidScreen metroId={metroId} plan={raid} placeId={spot.id} imageUrl={reveal.after} spawns={spawnsForSpot(spot)} account={account} sound={sound} onExit={() => setRaiding(false)} onSignIn={onAccount} guestPreview={!account.session && gated} />
+      {raiding && reveal && raid && tags?.id === spot.id && (
+        <RaidScreen metroId={metroId} plan={raid} placeId={spot.id} imageUrl={reveal.after} spawns={spawnsForSpot(spot, tags.spawns)} tagged={!!tags.spawns} account={account} sound={sound} onExit={() => setRaiding(false)} onSignIn={onAccount} guestPreview={!account.session && gated} />
       )}
     </div>
   );

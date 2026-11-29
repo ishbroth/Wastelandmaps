@@ -14,6 +14,7 @@ import { callerId, corsHeaders, reply, serviceClient, dailyRenderCap, nextRender
 import { renderPrompt } from '../_shared/renderPrompt.ts';
 import { findPhotoFor } from '../_shared/photoSources.ts';
 import { keepsBuilding } from '../_shared/verifyRender.ts';
+import { tagSpawns } from '../_shared/spawnVision.ts';
 import { bestStreetView } from '../_shared/streetViews.ts';
 import { streetPrompt } from '../_shared/streetPrompt.ts';
 
@@ -196,8 +197,10 @@ Deno.serve(async (req) => {
             if (up.error) throw new Error('could not store the image');
             // the render is part of the public atlas: a copy goes where its page can show it
             await db.storage.from('public-renders').upload(`wd/${entity}.png`, png, { contentType: 'image/png', upsert: true }).catch(() => null);
+            // where the enemies come from in this very picture, and how big a person looks there: looked for once, now
+            const spawns = await tagSpawns(png, 'a post-apocalyptic wasteland scene from a Fallout-style game');
             const done = await db.from('renders').update({
-              status: 'ready', storage_path: path, place_name: placeName, photo_title: photo.title, photo_author: photo.author,
+              ...(spawns ? { spawns } : {}), status: 'ready', storage_path: path, place_name: placeName, photo_title: photo.title, photo_author: photo.author,
               photo_license: photo.license, photo_page: photo.page, created_at: new Date().toISOString(), vault_number: vaultNum,
               ...(row?.metro_id ? {} : metro ? { metro_id: metro } : {}), ...(row?.discovered_by ? {} : { discovered_by: user }),
             }).eq('place_id', placeId).select().single();
@@ -216,8 +219,16 @@ Deno.serve(async (req) => {
     if (signed.error || !signed.data) { await giveBack(); return reply(req, { error: 'server' }, 500); }
     // a render exists for this person now: the earlier 'no photo, cleared' mark (a finished raid of no enemies) goes
     await db.from('raid_runs').delete().eq('user_id', user).eq('place_id', placeId).eq('enemies', 0);
+    let spawns = row.spawns ?? null;
+    if (!spawns) {
+      try {
+        const dl = await db.storage.from('renders').download(row.storage_path);
+        if (!dl.error && dl.data) { spawns = await tagSpawns(new Uint8Array(await dl.data.arrayBuffer()), 'a post-apocalyptic wasteland scene from a Fallout-style game'); if (spawns) await db.from('renders').update({ spawns }).eq('place_id', placeId); }
+      } catch { /* no tags: the fight looks at the picture itself */ }
+    }
     return reply(req, {
       status: 'ready',
+      spawns,
       url: signed.data.signedUrl,
       credit: { photo: row.photo_title, author: row.photo_author, license: row.photo_license, page: row.photo_page },
       discovered: await discoveredBy(db, row),

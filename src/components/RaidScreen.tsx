@@ -59,7 +59,7 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
  * The shooting gallery: the destroyed picture blown up to the whole screen, the place's enemies walking out of the ground in waves, a gun at the bottom
  * and a wheel to switch between the four classes of weapon. Winning pays the loot the server decided; dying sends the survivor back to try again.
  */
-export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, account, sound, onExit, onSignIn, guestPreview = false }: {
+export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, tagged = false, account, sound, onExit, onSignIn, guestPreview = false }: {
   /** A permanent landmark opened by someone not signed in: the gallery loads and wave 1 starts, then a second later they are asked to sign in or register. */
   guestPreview?: boolean;
   /** The metro on the map, kept with the raid so progress toward clearing each metro can be listed. */
@@ -68,6 +68,8 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, a
   placeId: string;
   imageUrl: string;
   spawns: Spawns;
+  /** The spots came from tags made with the picture (a look at the pixels is not needed). */
+  tagged?: boolean;
   account: Account;
   sound: boolean;
   onExit: () => void;
@@ -177,7 +179,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, a
       assets.current = art;
       run.current = 'runId' in started ? started.runId : null;
       // a place nobody marked by hand: the picture is looked at for sensible places to come from (not in the sky), and how far down the horizon is
-      const looked = spawnsAreMarked(placeId) ? null : analyzeSpawns(picture, spawns);
+      const looked = spawnsAreMarked(placeId) || tagged ? null : analyzeSpawns(picture, spawns);
       game.current = new Game({ plan, spawns: looked ?? spawns, arsenal, level: levelInfo(account.points).level });
       if (import.meta.env.DEV) (window as unknown as { __game?: Game }).__game = game.current; // for trying things out in development
       setPhase('fighting');
