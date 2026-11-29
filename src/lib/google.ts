@@ -141,7 +141,7 @@ export async function findLocations(center: LatLng, radiusMeters: number): Promi
   const out: Location[] = [];
   for (const list of lists) {
     for (const p of list) {
-      if (!p.id || !p.location || seen.has(p.id)) continue;
+      if (!p.id || !p.location || seen.has(p.id) || /^channel islands national park$/i.test((p.displayName ?? '').trim())) continue;
       seen.add(p.id);
       out.push(toLocation({ id: p.id, name: p.displayName ?? 'Unknown', position: p.location.toJSON(), primaryType: p.primaryType, types: p.types }));
     }
