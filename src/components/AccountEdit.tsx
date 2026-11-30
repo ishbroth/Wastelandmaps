@@ -60,7 +60,7 @@ export default function AccountEdit({ account, callsign, onDone, onChangeHome }:
       <label>CALLSIGN</label>
       <div className="rm-edit-row">
         <input value={name} maxLength={20} autoCapitalize="words" autoComplete="off" spellCheck={false} placeholder="Your callsign" aria-label="Your callsign" onChange={(e) => setName(e.target.value)} />
-        <button type="button" className="rm-btn rm-btn-ghost" disabled={busy} onClick={() => setName(randomCallsign())}>RANDOM</button>
+        <button type="button" className="rm-btn rm-btn-ghost" disabled={busy} onClick={() => setName(randomCallsign())}>CONCOCT</button>
       </div>
       <label>EMAIL</label>
       <input type="email" value={email} autoCapitalize="none" autoComplete="off" spellCheck={false} aria-label="Email" onChange={(e) => setEmail(e.target.value)} />

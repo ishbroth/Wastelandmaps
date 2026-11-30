@@ -171,7 +171,7 @@ export default function HomePrompt({ onChosen, onSkip, canSkip = true, startWith
                   <p>Then pick your callsign: the name other survivors see on the leaderboard and under every place you are first to discover. 3 to 20 letters, numbers and spaces.</p>
                   <input value={callsign} maxLength={20} autoCapitalize="words" autoComplete="off" spellCheck={false} placeholder="Your callsign" aria-label="Your callsign" onChange={(e) => setCallsignText(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') void build(); }} />
-                  <button type="button" className="rm-btn rm-btn-ghost" disabled={busy} onClick={() => setCallsignText(randomCallsign())}>RANDOM CALLSIGN</button>
+                  <button type="button" className="rm-btn rm-btn-ghost" disabled={busy} onClick={() => setCallsignText(randomCallsign())}>CONCOCT A CALLSIGN</button>
                 </>
               )}
               {note &&<p className="rm-account-note" role="alert" ref={noteRef}>{note}</p>}

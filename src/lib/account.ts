@@ -38,7 +38,7 @@ export const PACK = PACKS[0];
 /** Unlocking every rendered address in one metro. */
 export const METRO_COST = 48;
 
-export interface Home { placeId?: string; name?: string; address?: string; lat?: number; lng?: number; skipped: boolean; /** The four-digit number of their home vault. */ vaultNumber?: number; /** The home is one of the pre-plotted places (its id, "wd:Q..."): it is counted once, and its building's icon sits in the cog. */ preplottedId?: string; /** The metro the home is in. */ metro?: string; /** The icon inside the home cog when the home is not an ordinary house. */ icon?: string }
+export interface Home { placeId?: string; name?: string; address?: string; lat?: number; lng?: number; skipped: boolean; /** The four-digit number of their home vault. */ vaultNumber?: number; /** The name they gave their home vault (only they see it). */ vaultName?: string | null; /** The home is one of the pre-plotted places (its id, "wd:Q..."): it is counted once, and its building's icon sits in the cog. */ preplottedId?: string; /** The metro the home is in. */ metro?: string; /** The icon inside the home cog when the home is not an ordinary house. */ icon?: string }
 
 /** A place turned into a vacation vault: where it is, what it was called and the icon it had (it is drawn inside a vault cog now). */
 export interface Vacation { placeId: string; name: string; icon: string; lat: number; lng: number }
@@ -190,6 +190,8 @@ export function useAccount(): Account {
       else setHome(r.data ? { placeId: r.data.place_id ?? undefined, name: r.data.name ?? undefined, address: r.data.address ?? undefined, lat: r.data.lat ?? undefined, lng: r.data.lng ?? undefined, skipped: !!r.data.skipped, vaultNumber: r.data.vault_number ?? undefined, preplottedId: r.data.preplotted_id ?? undefined, metro: r.data.home_metro ?? undefined, icon: r.data.home_icon ?? undefined } : null);
       setHomeLoaded(true);
     });
+    // the name they gave the vault, asked apart so a missing column can never spoil the home
+    void db().from('user_home').select('vault_name').eq('user_id', s.user.id).maybeSingle().then((r) => { const n = (r.data as { vault_name?: string | null } | null)?.vault_name; if (n) setHome((h) => (h ? { ...h, vaultName: n } : h)); });
     void db().from('metro_clears').select('metro_id').eq('user_id', s.user.id).then((r) => setMetrosCleared(new Set(((r.data ?? []) as { metro_id: string }[]).map((x) => x.metro_id))));
     void db().from('metro_unlocks').select('metro_id').eq('user_id', s.user.id).then((r) => setMetros(new Set(((r.data ?? []) as { metro_id: string }[]).map((x) => x.metro_id))));
     const [bal, owned, found] = await Promise.all([
