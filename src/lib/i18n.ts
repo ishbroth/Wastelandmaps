@@ -31,6 +31,12 @@ const original = new WeakMap<Text, string>();
 const shown = new WeakMap<Text, string>();
 const tried = new Set<string>(); // (texts asked for in this visit, so a text that could not be translated is not asked again and again)
 let timer = 0;
+/** Arabic reads right to left: the text itself is set that way (each piece of text finds its own direction from its letters) while the layout of the page is left exactly as it is. */
+const fixDirection = (el: HTMLElement | null): void => {
+  if (!el || el.dataset.rtl) return;
+  el.dataset.rtl = '1';
+  if (/flex|grid/.test(getComputedStyle(el).display)) el.style.unicodeBidi = 'plaintext'; else el.dir = 'auto';
+};
 let busy = false;
 
 const keep = (): void => { try { const keys = Object.keys(cache); if (keys.length > 4000) { cache = Object.fromEntries(keys.slice(-3000).map((k) => [k, cache[k]])); } localStorage.setItem(`wastelandmaps:tr:${lang}`, JSON.stringify(cache)); } catch { /* fine */ } };
@@ -95,6 +101,7 @@ async function flush(): Promise<void> {
     const out = j.lead + lower(tr, j.nums) + j.trail;
     shown.set(j.node, out);
     j.node.nodeValue = out;
+    if (lang === 'ar') fixDirection(j.node.parentElement);
   }
   for (const j of attrs) { const tr = cache[j.key]; if (tr) { const out = lower(tr, j.nums); j.el.setAttribute(j.a, out); j.el.setAttribute(`data-tr-${j.a}`, out); } }
   busy = false;
