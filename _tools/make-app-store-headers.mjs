@@ -171,7 +171,7 @@ p{margin:calc(var(--u)*2.6) 0 0;font-size:calc(var(--u)*5.4);letter-spacing:calc
 </style><div class="f">
 <div class="tiles">${TILES.map((t, i) => `<div style="left:${i * 15.5}%;background-image:url(${t})"></div>`).join('')}</div>
 <div class="shade"></div><div class="tint"></div>${streetsSvg(W, H)}${(() => { const d = doorAt(W, H); return `<img class="door" src="${doorKeyed}" style="left:${d.x - d.size / 2}px;top:${d.y - d.size / 2}px;width:${d.size}px;transform:rotate(-9deg)">` + `<img class="rubf" src="${RUBBLE_FRONT[0]}" style="left:${d.x - d.size * 0.95}px;top:${d.y + d.size * 0.12}px;width:${d.size * 1.9}px">` + `<img class="rubf" src="${RUBBLE_FRONT[1]}" style="left:${d.x - d.size * 0.15}px;top:${d.y + d.size * 0.02}px;width:${d.size * 0.8}px">`; })()}<div class="scan"></div><div class="vig"></div><div class="frame"></div>
-<div class="text"><img class="cog" src="${COG}"><h1>WASTELAND<span>MAPS</span></h1><p>SEE WHERE YOU LIVE AFTER THE BOMBS FELL</p><div class="tags"><b>NAVIGATE</b><b>DISCOVER</b><b>LOOT</b><b>SURVIVE</b></div></div>
+<div class="text"><img class="cog" src="${COG}"><h1>WASTELAND<span>MAPS</span></h1><p>NAVIGATING LIFE IN THE POST-APOCALYPSE</p><div class="tags"><b>NAVIGATE</b><b>DISCOVER</b><b>LOOT</b><b>SURVIVE</b></div></div>
 </div>`;
 
 const port = 9600 + Math.floor(Math.random() * 30);

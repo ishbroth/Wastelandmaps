@@ -1657,7 +1657,7 @@ export default function App() {
         <div className="rm-title">
           <img className="rm-title-mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" aria-hidden="true" />
           <h1>WASTELAND<span>MAPS</span></h1>
-          <p>See where you live after the bombs fell</p>
+          <p>Navigating Life in the Post-Apocalypse</p>
         </div>
         <div className="rm-looks" role="group" aria-label="Map look">
           {(Object.keys(LOOKS) as LookId[]).map((id) => (
