@@ -172,6 +172,23 @@ export function progressAlong(route: NavRoute, pos: LatLng): Progress {
   return { step: best.step, toTurn, remaining, off: best.d };
 }
 
+/** Where on the road a position really is: the foot of the perpendicular on the nearest stretch of the route, and how far off it the position was. The marker is drawn there while the position is within a lane or two of the road (a phone's reading is a few metres to one side or the other), and the position itself is used when it is farther (the person has left the road). */
+export function snapToRoute(route: NavRoute, pos: LatLng, within = 28): { point: LatLng; off: number } | null {
+  const ky = 110_540, kx = 111_320 * Math.cos((pos.lat * Math.PI) / 180);
+  let best: { point: LatLng; d: number } | null = null;
+  for (const st of route.steps) {
+    const pts = st.path.length > 0 ? st.path : [st.start, st.end];
+    for (let j = 0; j + 1 < pts.length; j++) {
+      const ax = (pts[j].lng - pos.lng) * kx, ay = (pts[j].lat - pos.lat) * ky, bx = (pts[j + 1].lng - pos.lng) * kx, by = (pts[j + 1].lat - pos.lat) * ky;
+      const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+      const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2));
+      const d = Math.hypot(ax + dx * t, ay + dy * t);
+      if (!best || d < best.d) best = { d, point: { lat: pts[j].lat + (pts[j + 1].lat - pts[j].lat) * t, lng: pts[j].lng + (pts[j + 1].lng - pts[j].lng) * t } };
+    }
+  }
+  return best && best.d <= within ? { point: best.point, off: best.d } : null;
+}
+
 /** The Google Maps address for driving directions: the fallback when Google's directions service cannot be used from here. */
 export const googleMapsUrl = (to: LatLng): string => `https://www.google.com/maps/dir/?api=1&destination=${to.lat},${to.lng}&travelmode=driving`;
 

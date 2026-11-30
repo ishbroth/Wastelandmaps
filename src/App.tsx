@@ -57,7 +57,7 @@ import { carEnd, carUpdate, onCarEndRequested, type CarPayload } from './lib/car
 import { waitingLine } from './lib/waitingLoot';
 import { ROOMS_FOR_VACATION } from './lib/vaultHome';
 import { ferryUrl, isFerryByName, loadFerryIds, ROAD_STOPS_SHORT_M } from './lib/ferry';
-import { currentFix, flightsUrl, isOverseas, progressAlong, requestRoute, spokenInstruction, type NavRoute } from './lib/navigation';
+import { currentFix, flightsUrl, isOverseas, progressAlong, requestRoute, snapToRoute, spokenInstruction, type NavRoute } from './lib/navigation';
 import {
   VAULT_ID, distanceMeters, generateWasteland, locationFromData, spotFromLocation, vaultSpot,
   type CategoryId, type LatLng, type Location, type Spot, type Wasteland,
@@ -1532,6 +1532,9 @@ export default function App() {
         lastWork = Date.now();
         // the person's mark on the map moves when they have moved from where it was last drawn (a few metres while navigating, so walking is followed step by step; not from the last reading,
         // which is only a step away, so a slow walk would never add up to the distance)
+        // on a journey the mark sits ON the road: a reading a few metres to one side is drawn on the road itself
+        const snapped = navRef.current?.route && !navRef.current.walking ? snapToRoute(navRef.current.route, here, Math.max(22, Math.min(45, pos.accuracy * 1.5))) : null;
+        if (snapped) { here.lat = snapped.point.lat; here.lng = snapped.point.lng; }
         const shown = shownFix.current;
         const moved = !shown || !playerNow.current || distanceMeters(shown, here) > (navRef.current ? (navRef.current.walking ? 2 : 4) : 12);
         fixRef.current = here;

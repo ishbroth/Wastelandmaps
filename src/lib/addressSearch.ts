@@ -18,28 +18,38 @@ const AREA_TYPES = ['locality', 'administrative_area_level_1', 'administrative_a
 const PLACE_TYPES = ['street_address', 'premise', 'establishment', 'point_of_interest'];
 
 let token: google.maps.places.AutocompleteSessionToken | null = null;
+let tokenAt = 0;
+/** A typing session's token lives a few minutes at Google: one kept longer is refused, and every suggestion after it would come back empty. A fresh one is made after two minutes, and when a request fails. */
+const TOKEN_LIFE_MS = 120_000;
 
 /** Suggestions for what has been typed so far (a few, best first). Empty if Google cannot be asked. */
 export async function suggest(input: string): Promise<Suggestion[]> {
-  try {
-    const { AutocompleteSuggestion, AutocompleteSessionToken } = (await google.maps.importLibrary('places')) as google.maps.PlacesLibrary;
-    token ??= new AutocompleteSessionToken();
-    const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions({ input, sessionToken: token });
-    return suggestions
-      .map((s) => s.placePrediction)
-      .filter((p): p is google.maps.places.PlacePrediction => !!p)
-      .slice(0, 6)
-      .map((p) => {
-        const types = p.types ?? [];
-        return {
-          id: p.placeId, text: p.text.text, main: p.mainText?.text ?? p.text.text, secondary: p.secondaryText?.text ?? '',
-          area: types.some((t) => AREA_TYPES.includes(t)) && !types.some((t) => PLACE_TYPES.includes(t)),
-          types, prediction: p,
-        };
-      });
-  } catch {
-    return [];
+  let lib: google.maps.PlacesLibrary;
+  try { lib = (await google.maps.importLibrary('places')) as google.maps.PlacesLibrary; } catch { return []; }
+  const { AutocompleteSuggestion, AutocompleteSessionToken } = lib;
+  const ask = async (withToken: boolean) => {
+    if (withToken && (!token || Date.now() - tokenAt > TOKEN_LIFE_MS)) { token = new AutocompleteSessionToken(); tokenAt = Date.now(); }
+    const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions(withToken ? { input, sessionToken: token as google.maps.places.AutocompleteSessionToken } : { input });
+    return suggestions;
+  };
+  let suggestions: google.maps.places.AutocompleteSuggestion[] | null = null;
+  // a failed request (a token Google no longer accepts, a service that blinked) is tried again with a new token, and then once with none, so the list never stays dead
+  for (const withToken of [true, true, false]) {
+    try { suggestions = await ask(withToken); break; } catch { token = null; }
   }
+  if (!suggestions) return [];
+  return suggestions
+    .map((s) => s.placePrediction)
+    .filter((p): p is google.maps.places.PlacePrediction => !!p)
+    .slice(0, 6)
+    .map((p) => {
+      const types = p.types ?? [];
+      return {
+        id: p.placeId, text: p.text.text, main: p.mainText?.text ?? p.text.text, secondary: p.secondaryText?.text ?? '',
+        area: types.some((t) => AREA_TYPES.includes(t)) && !types.some((t) => PLACE_TYPES.includes(t)),
+        types, prediction: p,
+      };
+    });
 }
 
 export interface PickedPlace {
