@@ -5,6 +5,7 @@ import App from './App.tsx'
 import CarApp from './car/CarApp.tsx'
 import SceneGallery from './components/SceneGallery.tsx'
 import { startNative } from './lib/native.ts'
+import { startAutoTranslate } from './lib/i18n.ts'
 
 const gallery = new URLSearchParams(location.search).get('gallery')
 const galleryLook = gallery === 'pipboy' || gallery === 'parchment' ? gallery : null
@@ -22,3 +23,6 @@ createRoot(document.getElementById('root')!).render(
 )
 
 void startNative()
+
+// the words of the app in the language of the phone (nothing happens on an English phone)
+window.setTimeout(() => startAutoTranslate(), 0)
