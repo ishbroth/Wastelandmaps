@@ -563,8 +563,9 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation }
       }
       return false;
     };
+    // (the places to build show at the middle view only: with a room's menu open; not on the whole level and not close up)
     for (const [col, row] of openCells) {
-      if (!besideFocused(col, row)) continue;
+      if (!(panel?.kind === 'room' || panel?.kind === 'build') || !besideFocused(col, row)) continue;
       layers.push({
         key: `c${col}-${row}`, depth: col + row,
         el: (
@@ -584,7 +585,7 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation }
     const ghosts: React.ReactElement[] = [];
     const entry = vault.rooms.find((r) => r.type === 'entry' && r.level === level);
     return { layers, ghosts, entry, tapRoom };
-  }, [vault, fresh, level, say, openCells, focus]);
+  }, [vault, fresh, level, say, openCells, focus, panel?.kind]);
 
   // the furniture of each room, with where it stands (so it can be painted among the settlers, back to front); the piece being moved is drawn floating instead
   const movingKey = placing && placing.what === 'piece' && !placing.isNew ? `${placing.room}:${placing.item}` : '';
