@@ -269,7 +269,7 @@ export function AccountPanel({ account, found, iconOf, locationOf, metroRows, on
       </div>
       {editing && <AccountEdit account={account} callsign={callsign} onChangeHome={onChangeHome} onDone={(changed) => { setEditing(false); if (changed) { void myCallsign().then(setCallsign); void account.refresh(); } }} />}
       <div className="rm-acct-credits rm-acct-home">
-        <div><span>{account.home?.address ? `${account.home.vaultNumber !== undefined ? `${account.home.vaultName ? account.home.vaultName.toUpperCase() : 'VAULT'} ${String(account.home.vaultNumber).padStart(4, '0')} · ` : ''}${account.home.address}` : 'Home not set'}</span></div>
+        <div><span>{account.home?.address ? `${account.home.vaultNumber !== undefined ? `VAULT ${String(account.home.vaultNumber).padStart(4, '0')} · ` : ''}${account.home.address}` : 'Home not set'}</span></div>
         {!account.home?.address && <button type="button" className="rm-btn rm-btn-ghost" onClick={onChangeHome}>SET HOME</button>}
       </div>
       <div className="rm-acct-credits">

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isNative, saveBlob } from '../lib/native';
-import { db, spendFlags, vaultCall, type Account } from '../lib/account';
-import { concoctVaultName } from '../lib/vaultName';
+import { spendFlags, vaultCall, type Account } from '../lib/account';
 import ConfirmSpend from './ConfirmSpend';
 import { canAfford, describeBag, lootName, type LootId } from '../lib/raid/loot';
 type Bag = Partial<Record<string, number>>;
@@ -674,31 +673,14 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation }
   const room: VaultRoom | undefined = panel?.kind === 'room' ? vault?.rooms[panel.idx] : undefined;
   const ownLoot = account.loot;
   const rooms = vault ? countRooms(vault) : 0;
-  const [renaming, setRenaming] = useState(false);
-  const [draft, setDraft] = useState('');
 
   return createPortal(
     <div className="rm-vh" role="dialog" aria-label="Your home vault" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <div className="rm-vh-top">
-        <div className="rm-vh-title">
-          <b>{!vaultKey && account.home?.vaultName ? account.home.vaultName : title}</b>
-          {!vaultKey && <button type="button" className="rm-vh-quill" aria-label="Rename your vault" title="Name your vault" onClick={() => { setDraft(account.home?.vaultName ?? ''); setRenaming(true); }}><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20.6 2.4C14.4 2.9 9.6 6 7.6 11.2c-.6 1.6-.8 3.2-.7 4.6L3 21.2l.9.7 3.9-4.6c1.3.1 2.8-.1 4.4-.7 4.7-1.9 7.7-6.6 8.4-13.4Z" /></svg></button>}
-        </div>
+        <b>{title}</b>
         {vacation && !vaultKey && rooms >= ROOMS_FOR_VACATION && <button type="button" className="rm-btn rm-vh-exit rm-vh-vac" onClick={() => setPanel({ kind: 'vacation' })}>VACATION VAULT</button>}
         <button type="button" className={`rm-btn rm-vh-exit${vacation && !vaultKey && rooms >= ROOMS_FOR_VACATION ? ' rm-vh-leave' : ''}`} onClick={onExit}>LEAVE</button>
       </div>
-      {renaming && (
-        <div className="rm-vh-namer" role="dialog" aria-label="Name your vault" onClick={() => setRenaming(false)}>
-          <div className="rm-vh-namer-card" onClick={(e) => e.stopPropagation()}>
-            <p>NAME YOUR VAULT</p>
-            <input value={draft} maxLength={40} autoFocus autoComplete="off" spellCheck={false} placeholder={title} onChange={(e) => setDraft(e.target.value)} />
-            <div className="rm-vh-namer-row">
-              <button type="button" className="rm-btn rm-btn-ghost" onClick={() => setDraft(concoctVaultName())}>CONCOCT</button>
-              <button type="button" className="rm-btn" onClick={async () => { const who = account.session?.user.id; if (!who) return; const clean = draft.trim().slice(0, 40); const { error: e } = await db().from('user_home').update({ vault_name: clean || null }).eq('user_id', who); if (e) { setError('THE NAME COULD NOT BE SAVED. TRY AGAIN.'); return; } await account.refresh(); setRenaming(false); }}>INSCRIBE</button>
-            </div>
-          </div>
-        </div>
-      )}
       {mood && vault && vault.settlers.length > 0 && (
         <div className="rm-vh-mood" title={`Baseline ${mood.baseline}, lowest ${mood.floor}`}>
           <Face word={mood.word} />
