@@ -1370,3 +1370,8 @@ html.rm-shell[data-look='pipboy'] .rm-head {
 }
 html.rm-shell[data-look='pipboy'] .rm-head ~ .rm-device { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
 html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating .rm-device { background: none; box-shadow: none; }
+
+/* the mini-games (the raid and the vault) keep the Pip-Boy look of their buttons and text whatever look the map has */
+html[data-look='parchment'] .rm-raid, html[data-look='parchment'] .rm-vh {
+  --panel: #031209; --ink: #3dff8a; --ink-dim: #13a550; --line: #0f6d33; --glow: rgba(61, 255, 138, 0.5); --on-ink: #012b0f; --danger: #ff9d3d;
+}
