@@ -257,6 +257,9 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation }
   /** Moving the picture with a finger (when a room is blown up and its upgrades are closed): where the touch began, and whether it has moved far enough to be a drag. */
   const drag = useRef<{ x: number; y: number; moved: boolean; id: number } | null>(null);
   const dragged = useRef(false);
+  /** Two fingers on the picture zoom it (with the room's menu closed and no piece in hand): from the whole floor down to the closest view. */
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ d: number; vb: number[]; fx: number; fy: number } | null>(null);
   const prevFocus = useRef<number | null>(null);
   // The camera: the picture is an svg whose window (its viewBox) is fitted to the floorplan, so a vault of one room is close up and a bigger one farther back.
   const setWindow = (w: number[]) => {
@@ -734,9 +737,31 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation }
             );
           })() }));
           return (
-            <svg ref={svgRef} className="rm-vh-svg" style={{ width: size.w, height: size.h, touchAction: focus !== null ? 'none' : undefined }} fill="none" stroke={INK} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"
-              onPointerDown={(e) => { if (placingRef.current) { placeDrag.current = e.pointerId; (e.currentTarget as SVGSVGElement).setPointerCapture?.(e.pointerId); dragPlaceTo(e.clientX, e.clientY); return; } if (focus !== null && !animating.current) drag.current = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId }; }}
+            <svg ref={svgRef} className="rm-vh-svg" style={{ width: size.w, height: size.h, touchAction: focus !== null ? 'none' : 'pan-x pan-y' }} fill="none" stroke={INK} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"
+              onPointerDown={(e) => {
+                fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (fingers.current.size === 2 && !placingRef.current && !panel && vbRef.current && size && !animating.current) {
+                  const [a, b2] = [...fingers.current.values()];
+                  const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
+                  pinch.current = { d: Math.max(20, Math.hypot(a.x - b2.x, a.y - b2.y)), vb: [...vbRef.current], fx: ((a.x + b2.x) / 2 - r.left) / size.w, fy: ((a.y + b2.y) / 2 - r.top) / size.h };
+                  drag.current = null; dragged.current = true; return;
+                }
+                if (placingRef.current) { placeDrag.current = e.pointerId; (e.currentTarget as SVGSVGElement).setPointerCapture?.(e.pointerId); dragPlaceTo(e.clientX, e.clientY); return; } if (focus !== null && !animating.current) drag.current = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId }; }}
               onPointerMove={(e) => {
+                if (fingers.current.has(e.pointerId)) fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (pinch.current && size) {
+                  const [a, b2] = [...fingers.current.values()];
+                  const p = pinch.current;
+                  if (a && b2) {
+                    dragged.current = true;
+                    const fit = fitWindow();
+                    const wMax = (fit ? fit[2] : p.vb[2]) * 1.15, wMin = size.w / 4;
+                    const w = Math.max(wMin, Math.min(wMax, p.vb[2] * p.d / Math.max(20, Math.hypot(a.x - b2.x, a.y - b2.y))));
+                    const h = w * size.h / size.w;
+                    setWindow([p.vb[0] + p.fx * p.vb[2] - p.fx * w, p.vb[1] + p.fy * p.vb[3] - p.fy * h, w, h]);
+                  }
+                  return;
+                }
                 if (placeDrag.current !== null) { dragPlaceTo(e.clientX, e.clientY); return; }
                 if (hold.current && Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 10) { window.clearTimeout(hold.current.timer); hold.current = null; }
                 const d = drag.current;
@@ -751,8 +776,8 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation }
                 d.x = e.clientX;
                 d.y = e.clientY;
               }}
-              onPointerUp={() => { placeDrag.current = null; if (hold.current) { window.clearTimeout(hold.current.timer); hold.current = null; } const d = drag.current; drag.current = null; if (d?.moved) { dragged.current = true; window.setTimeout(() => { dragged.current = false; }, 60); } }}
-              onPointerCancel={() => { drag.current = null; placeDrag.current = null; if (hold.current) { window.clearTimeout(hold.current.timer); hold.current = null; } }}
+              onPointerUp={(e) => { fingers.current.delete(e.pointerId); if (pinch.current) { if (fingers.current.size < 2) { pinch.current = null; window.setTimeout(() => { dragged.current = false; }, 80); } drag.current = null; return; } placeDrag.current = null; if (hold.current) { window.clearTimeout(hold.current.timer); hold.current = null; } const d = drag.current; drag.current = null; if (d?.moved) { dragged.current = true; window.setTimeout(() => { dragged.current = false; }, 60); } }}
+              onPointerCancel={(e) => { fingers.current.delete(e.pointerId); pinch.current = null; drag.current = null; placeDrag.current = null; if (hold.current) { window.clearTimeout(hold.current.timer); hold.current = null; } }}
               onClick={() => { if (dragged.current || placingRef.current) return; if (focus !== null) { if (panel) setPanel(null); else setFocus(null); } }}>
               <g className="rm-vh-ghosts">{scene.ghosts}</g>
               {scene.layers.map((l) => {

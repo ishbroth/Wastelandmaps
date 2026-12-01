@@ -91,6 +91,12 @@ async function findPreplotted(place: { name: string; address: string; position: 
   return { id: best.l.id, icon: own, metro: metro.id };
 }
 
+/** Back to the very top of the home screen (the map), and once more a moment later, in case a popup or the keyboard moved the page after. */
+function toScreenTop() {
+  const go = () => { if (window.scrollY > 2 || document.documentElement.scrollTop > 2) window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  go(); window.setTimeout(go, 350);
+}
+
 export default function App() {
   const [initial] = useState(() => readShareState());
   const [status, setStatus] = useState<Status>('loading');
@@ -980,17 +986,13 @@ export default function App() {
   /** Back up to the map (upright phone): used when an icon on the part of the map still in view is tapped, even if its card was already the open one. */
   const showMapNow = useCallback(() => {
     if (!window.matchMedia('(orientation: portrait)').matches) return;
-    const screen = document.querySelector('.rm-screen'); if (!screen) return;
-    if (Math.abs(screen.getBoundingClientRect().top) > 12) screen.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toScreenTop();
   }, []);
   const popupKey = `${selectedId ?? ''}|${sceneId ?? ''}|${homeOpen ? 'home' : ''}|${resetOpen ? 'reset' : ''}|${vacationAsk ? 'vacation' : ''}|${accountOpen && !account.session ? 'account' : ''}|${vaultOpen !== null ? `vault${vaultOpen.key ?? ''}` : ''}|${account.session && account.homeLoaded && (!account.home || (!!account.home.address && account.home.vaultNumber === undefined)) && !homeSkipped ? 'homefirst' : ''}`;
   useEffect(() => {
     if (!popupKey.replace(/\|/g, '') || !window.matchMedia('(orientation: portrait)').matches) return;
-    const screen = document.querySelector('.rm-screen');
-    if (!screen) return;
-    const r = screen.getBoundingClientRect();
-    // wherever the page was scrolled to (the map half out of sight above, or below it), the map comes back to the top of the screen, so the popup is in view
-    if (Math.abs(r.top) > 12) screen.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // wherever the page was scrolled to (the map half out of sight above, or below it), the screen goes back to the top of the home screen: the popup opens on the map, the view stays on the map
+    toScreenTop();
   }, [popupKey]);
 
   const shareMap = useCallback(async () => {
@@ -1217,7 +1219,7 @@ export default function App() {
   }, [locations, busy, personalLocs]);
   const openFound = useCallback(async (place: FoundPlace, scene: boolean) => {
     // on a phone the map is above the tabs: bring it into view
-    document.querySelector('.rm-screen')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toScreenTop();
     if (locationsRef.current.some((l) => l.id === place.id) || (place.id.startsWith('me:') && personalLocsRef.current.some((l) => l.id === place.id))) {
       setSelectedId(place.id);
       if (scene) { setSceneStart('snapshot'); setSceneId(place.id); }
