@@ -226,6 +226,8 @@ export class Game {
   private spawnGap = 0;
   private pause = 1.2;
   private bossDone = false;
+  /** Seconds before another enemy in the survivor's face may begin its blow (they take turns). */
+  private strikeGate = 0;
   private cooldown = 0;
   private order: { type: EnemyType; boss: boolean }[][];
   /** The waves as sent at this level, how many enemies that is in all, and how much stronger each is than at level 0. */
@@ -450,9 +452,8 @@ export class Game {
     }
     // they come out staggered, a little closer together in each wave
     this.spawnGap -= edt;
-    const weight = (t: EnemyType, boss: boolean): number => (!boss && t.size < 0.8 ? 0.6 : 1);
-    const crowd = this.alive.reduce((n, e) => n + weight(e.type, e.boss), 0);
-    if (this.toSpawn.length > 0 && this.spawnGap <= 0 && crowd + weight(this.toSpawn[0].type, this.toSpawn[0].boss) <= 3.01) {
+    this.strikeGate = Math.max(0, this.strikeGate - edt);
+    if (this.toSpawn.length > 0 && this.spawnGap <= 0) {
       const next = this.toSpawn.shift() as { type: EnemyType; boss: boolean };
       this.spawn(next.type, next.boss);
       this.spawnGap = Math.max(0.4, 1.5 - 0.1 * Math.max(0, this.wave)) + this.random() * 0.6;
@@ -477,9 +478,13 @@ export class Game {
         e.stepT -= edt;
         if (e.stepT <= 0) {
           e.stepT = e.stepGap;
-          if (e.step < e.steps) e.step++;
+          if (e.step < e.steps) {
+            // no more than three of the bigger kind, or five of the small, may be in the survivor's face at once: the others hold back a step away and wait their turn
+            if (e.step === e.steps - 1 && !this.hasRoom(e)) e.stepT = 0.3; else e.step++;
+          }
         }
-        if (e.step >= e.steps && e.p > 0.97) { e.state = 'striking'; e.t = 0; }
+        // those in the face take turns: a blow is never begun while another has only just been struck
+        if (e.step >= e.steps && e.p > 0.97 && this.strikeGate <= 0) { e.state = 'striking'; e.t = 0; this.strikeGate = 0.55; }
       } else if (e.state === 'striking') {
         // a moment of wind-up at the screen, and then the blow lands
         if (e.t >= 0.32) {
@@ -503,6 +508,13 @@ export class Game {
     for (const s of this.strikes) s.t += dt;
     this.strikes = this.strikes.filter((s) => s.t < s.life);
   }
+
+  /** The weight of an enemy at the survivor's face: a small one (a roach, a mole rat, a fly) counts three fifths of a bigger one, so five small fill the same room as three big. */
+  private weightOf(e: Enemy): number { return !e.boss && e.type.size < 0.8 ? 0.6 : 1; }
+  /** Who is in the survivor's face now: at the last step, striking, or stepping back to come again. */
+  private inFace(e: Enemy): boolean { return e.state === 'striking' || e.state === 'retreating' || (e.state === 'walking' && e.step >= e.steps); }
+  /** Is there room for this enemy among those in the survivor's face. */
+  private hasRoom(e: Enemy): boolean { return this.enemies.reduce((n, o) => (o !== e && o.state !== 'dying' && this.inFace(o) ? n + this.weightOf(o) : n), 0) + this.weightOf(e) <= 3.01; }
 
   /** A grenade or missile goes off: a big blast, and everything near it is hurt, whether or not it was aimed at one (the rubble will do). */
   private detonate(p: Projectile) {
