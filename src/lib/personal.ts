@@ -73,5 +73,6 @@ export function describePersonal(name: string, address: string, kind: PersonalKi
   for (const c of `${name}|${address}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
   h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
   const pick = options[(h >>> 0) % options.length];
-  return [`${name}, ${regionName}. ${address}.`, pick];
+  void name; void address; void regionName; // (the name and address are already at the top of the card: the text does not say them again)
+  return [pick];
 }

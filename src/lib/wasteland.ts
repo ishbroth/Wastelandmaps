@@ -355,12 +355,12 @@ function presentDay(plan: PlaceInhabitants): string {
 export function describeSpot(spot: Spot, regionName: string, plan?: PlaceInhabitants): string[] {
   if (spot.personal?.home) {
     const number = Number(spot.name.replace(/\D/g, '')) || 0;
-    return [`${spot.name}, ${regionName}. Your home: ${spot.personal.address}.`, ...vaultStory(`home-${number}`, number)];
+    return [...vaultStory(`home-${number}`, number)];
   }
   if (spot.personal) return describePersonal(spot.name, spot.personal.address, spot.personal.kind, regionName, spot.icon);
   const rand = seeded(hashString(`${spot.id}|journal`));
   if (spot.lore && !spot.vault) {
-    return [`${spot.name}, ${regionName}. ${spot.lore.town}.`, spot.lore.text, 'The ruins keep it quieter than the stories do.'];
+    return [spot.lore.text, 'The ruins keep it quieter than the stories do.'];
   }
   if (spot.vault) {
     const number = String(spot.vault.number).padStart(3, '0');
