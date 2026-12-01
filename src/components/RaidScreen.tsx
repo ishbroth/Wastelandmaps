@@ -742,7 +742,6 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
           {hud.bossHp !== null && (
             <div className="rm-raid-boss"><b>{hud.bossName.toUpperCase()}</b><div><div style={{ width: `${Math.round(hud.bossHp * 100)}%` }} /></div></div>
           )}
-          {hud.banner && <div className="rm-raid-banner" key={hud.banner}>{hud.banner}</div>}
           {hud.mag !== null
             ? <button type="button" className={`rm-raid-ammo${hud.reload !== null ? ' rm-raid-reloading' : ''}`} onClick={() => game.current?.reload()} disabled={wheelOpen || downed} aria-label="Ammo: tap to reload" title="Tap to reload">{hud.reload !== null ? 'RELOADING…' : `AMMO ${hud.mag}/${hud.magSize}`}{hud.reserve !== null && hud.reserve > 0 && <small> +{hud.reserve}</small>}{hud.reload !== null && <span className="rm-raid-reload-bar"><span style={{ width: `${Math.round(hud.reload * 100)}%` }} /></span>}</button>
             : hud.ammo !== null && <div className="rm-raid-ammo">AMMO {hud.ammo}</div>}

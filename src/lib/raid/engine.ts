@@ -450,7 +450,9 @@ export class Game {
     }
     // they come out staggered, a little closer together in each wave
     this.spawnGap -= edt;
-    if (this.toSpawn.length > 0 && this.spawnGap <= 0) {
+    const weight = (t: EnemyType, boss: boolean): number => (!boss && t.size < 0.8 ? 0.6 : 1);
+    const crowd = this.alive.reduce((n, e) => n + weight(e.type, e.boss), 0);
+    if (this.toSpawn.length > 0 && this.spawnGap <= 0 && crowd + weight(this.toSpawn[0].type, this.toSpawn[0].boss) <= 3.01) {
       const next = this.toSpawn.shift() as { type: EnemyType; boss: boolean };
       this.spawn(next.type, next.boss);
       this.spawnGap = Math.max(0.4, 1.5 - 0.1 * Math.max(0, this.wave)) + this.random() * 0.6;
@@ -482,17 +484,16 @@ export class Game {
         // a moment of wind-up at the screen, and then the blow lands
         if (e.t >= 0.32) {
           this.strike(e);
-          if (e.boss) { e.state = 'retreating'; e.t = 0; e.stepT = 0.45; }
-          else { e.state = 'leaving'; e.t = 0; this.escaped++; }
+          e.state = 'retreating'; e.t = 0; e.stepT = 0.45;
         }
       } else if (e.state === 'retreating') {
-        // the boss backs off three steps, then comes on again
+        // it backs off a few steps (three, or fewer for one that has few to give), then comes on again, until it is killed
         e.stepT -= edt;
         if (e.stepT <= 0) {
           e.stepT = 0.45;
           e.step = Math.max(0, e.step - 1);
         }
-        if (e.step <= e.steps - 3) { e.state = 'walking'; e.stepT = e.stepGap; }
+        if (e.step <= e.steps - Math.min(3, Math.max(1, e.steps - 1))) { e.state = 'walking'; e.stepT = e.stepGap; }
       }
     }
     this.enemies = this.enemies.filter((e) => (e.state === 'dying' ? e.t < 1.2 : e.state === 'leaving' ? e.t < 0.9 : true));
