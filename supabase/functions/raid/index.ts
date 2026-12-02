@@ -14,6 +14,7 @@
 
 import { callerId, corsHeaders, reply, serviceClient } from '../_shared/common.ts';
 import { FREE_LANDMARKS as FREE } from '../_shared/freeLandmarks.ts';
+import { fightTenths } from '../_shared/combatXp.ts';
 import { VAULT_ZERO_BOSSES, VAULT_ZERO_ID, VAULT_ZERO_LOOT, VAULT_ZERO_RAID_XP, VAULT_ZERO_RAID_XP_ID, rollVaultZeroLoot } from '../_shared/vaultZero.ts';
 
 const LOOT = ['steel', 'wood', 'springs', 'adhesive', 'screws', 'concrete', 'glass', 'circuitry', 'oil', 'gears', 'plastic', 'nuclear'];
@@ -59,7 +60,7 @@ Deno.serve(async (req) => {
   const user = await callerId(req);
   if (!user) return reply(req, { error: 'sign_in' }, 401);
   const db = serviceClient();
-  const b = (await req.json().catch(() => ({}))) as { action?: string; placeId?: string; worth?: number; enemies?: number; lootTypes?: string[]; runId?: string; won?: boolean; metroId?: string };
+  const b = (await req.json().catch(() => ({}))) as { action?: string; placeId?: string; worth?: number; enemies?: number; lootTypes?: string[]; runId?: string; won?: boolean; metroId?: string; kills?: Record<string, unknown> };
 
   if (b.action === 'start') {
     const placeId = String(b.placeId ?? '');
@@ -118,6 +119,17 @@ Deno.serve(async (req) => {
     const believable = seconds >= Math.max(10, (run.enemies as number) * 1.4) && seconds <= 3600;
     const won = b.won === true && believable;
     await db.from('raid_runs').update({ finished_at: new Date().toISOString(), won }).eq('id', run.id);
+    // experience for the fight itself (see _shared/combatXp.ts): only a win pays (the place fully cleared), by the kills the phone reports (capped) and the clear bonus; a lost or abandoned fight pays nothing
+    const isZero = String(run.place_id) === VAULT_ZERO_ID;
+    let fightXp = 0;
+    if (won && !isZero && b.kills && typeof b.kills === 'object') {
+      const tenths = fightTenths(b.kills, Number(run.worth) || 10);
+      const pts = Math.round(tenths / 10);
+      if (pts >= 1) {
+        const { data: got } = await db.rpc('record_discovery', { p_user: user, p_place: `bonus:fight:${run.place_id}`, p_points: pts });
+        fightXp = Number((got as { added?: number } | null)?.added ?? 0);
+      }
+    }
     if (!won) return reply(req, { ok: true, won: false });
     // a permanent landmark fought from afar pays only once the person has discovered it
     const place = String(run.place_id);
@@ -132,7 +144,7 @@ Deno.serve(async (req) => {
     const owner = vault || (await discovered(db, user, place));
     if (!owner) {
       await db.from('raid_runs').update({ paid: false }).eq('id', run.id);
-      return reply(req, { ok: true, won: true, pending: true, waiting: run.loot });
+      return reply(req, { ok: true, won: true, pending: true, waiting: run.loot, ...(fightXp ? { xp: fightXp } : {}) });
     }
     // the pack holds 99 of each kind: what does not fit is lost
     // the first time an account clears its home vault it also gets 5 extra pieces of loot (once per account: a new address later gets no second bonus)
@@ -149,12 +161,12 @@ Deno.serve(async (req) => {
     const { data: paid, error } = await db.rpc('grant_loot', { p_user: user, p_loot: loot });
     if (error) return reply(req, { error: 'server' }, 500);
     // beating Vault 0 is worth XP too (once: a won raid clears the place for good). The XP is a bonus row, not a discovery: the vault stays undiscovered.
-    let xp = 0;
+    let xp = fightXp;
     if (vault) {
       const { data: bonus } = await db.rpc('record_discovery', { p_user: user, p_place: VAULT_ZERO_RAID_XP_ID, p_points: VAULT_ZERO_RAID_XP });
-      xp = Number((bonus as { added?: number } | null)?.added ?? 0);
+      xp += Number((bonus as { added?: number } | null)?.added ?? 0);
     }
-    return reply(req, { ok: true, won: true, loot: (paid as { granted: unknown }).granted, lost: (paid as { lost: unknown }).lost, ...(vault ? { xp } : {}), ...(firstClear ? { firstClear: true } : {}) });
+    return reply(req, { ok: true, won: true, loot: (paid as { granted: unknown }).granted, lost: (paid as { lost: unknown }).lost, ...(xp ? { xp } : {}), ...(firstClear ? { firstClear: true } : {}) });
   }
 
   if (b.action === 'claim') {

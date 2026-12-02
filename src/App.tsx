@@ -24,6 +24,7 @@ import { personalId, personalLocation, type PersonalPlace } from './lib/personal
 import { enableNotifications, onNoticeTapped, pushNotice } from './lib/notify';
 import { levelInfo, pointsFor } from './lib/points';
 import { enemiesLine, homePlan, raidFor } from './lib/raid/raid';
+import XpPopups from './components/XpPopups';
 import { freeRenderFor } from './lib/renders';
 import { GLOBAL_LANDMARKS } from './lib/globalLandmarks';
 import { VAULT_ZERO, VAULT_ZERO_ID } from './lib/vaultZero';
@@ -1636,6 +1637,7 @@ export default function App() {
 
   return (
     <div className={`rm-app${nav ? ' rm-navigating' : ''}`}>
+      <XpPopups />
       <header className="rm-head">
         <div className="rm-title">
           <img className="rm-title-mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" aria-hidden="true" />
@@ -1732,7 +1734,7 @@ export default function App() {
               startRaid={sceneRaid}
               metroId={metroInfo?.id}
               spot={sceneSpot} regionName={liveName || wasteland.regionName} look={look} visited={shownVisited.has(sceneSpot.id)}
-              account={account} plan={(() => { const place = mapLocations.find((l) => l.id === sceneSpot.id); return place ? raidFor(place) : undefined; })()} raid={(() => { const place = mapLocations.find((l) => l.id === sceneSpot.id); return place && !place.lore && (place.id.startsWith('wd:') || place.id.startsWith('famous:') || place.personal) ? (place.personal?.home ? homePlan() : raidFor(place)) : undefined; })()} level={levelInfo(account.points).level} sound={soundOn} onAccount={openAccount} onClose={() => { setSceneId(null); setSceneRaid(false); }} onNeedDiscover={() => say('YOU MUST DISCOVER THIS LOCATION FIRST', true)}
+              account={account} plan={(() => { const place = mapLocations.find((l) => l.id === sceneSpot.id); return place ? raidFor(place, (account.home?.changes ?? 0) <= 3) : undefined; })()} raid={(() => { const place = mapLocations.find((l) => l.id === sceneSpot.id); return place && !place.lore && (place.id.startsWith('wd:') || place.id.startsWith('famous:') || place.personal) ? (place.personal?.home ? homePlan() : raidFor(place)) : undefined; })()} level={levelInfo(account.points).level} sound={soundOn} onAccount={openAccount} onClose={() => { setSceneId(null); setSceneRaid(false); }} onNeedDiscover={() => say('YOU MUST DISCOVER THIS LOCATION FIRST', true)}
             />
           )}
           {walking && <StreetWalk center={walking} radiated={!!wasteland && isIrradiated(walking, wasteland.zones)} places={locations.filter((l) => l.id.startsWith('wd:') && (account.unlocked.has(l.id) || !!freeRenderFor(l.id))).map((l) => ({ id: l.id, lat: l.position.lat, lng: l.position.lng, name: l.name }))} onClose={() => setWalking(null)} />}

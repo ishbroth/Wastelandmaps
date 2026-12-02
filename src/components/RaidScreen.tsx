@@ -131,7 +131,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
 
   // the guns taken into this battle: the tier chosen in each class on the Data tab (never above what is owned)
   const arsenal = useMemo(() => battleArsenal(account.arsenal, loadEquipped(account.session?.user.id)), [account.arsenal, account.session?.user.id]);
-  const ownedGuns = useMemo(() => WEAPON_CLASS_IDS.filter((c) => arsenal[c] > 0).map((c) => weaponAt(c, arsenal[c] as 1 | 2 | 3 | 4).id), [arsenal]);
+  const ownedGuns = useMemo(() => WEAPON_CLASS_IDS.filter((c) => arsenal[c] > 0).map((c) => weaponAt(c, arsenal[c] as 1 | 2 | 3 | 4 | 5).id), [arsenal]);
 
   const end = useCallback(async (won: boolean) => {
     if (finished.current) return;
@@ -139,7 +139,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
     const g = game.current;
     if (g) { setPhase(won ? 'won' : 'lost'); buzz(won ? 'victory' : 'defeat'); }
     if (run.current) {
-      const result = await finishRaid(run.current, won);
+      const result = await finishRaid(run.current, won, g ? { ...g.killedBy } : undefined);
       if (won) { setPending(result.pending === true); setWaiting(result.waiting ?? {}); setLoot(result.won ? (result.loot ?? {}) : {}); setLost(result.lost ?? {}); setXp(result.xp ?? 0); }
       void account.refresh();
     }
@@ -271,8 +271,8 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
       const w = (pointer.current.y - v.y) / v.h;
       const weapon = g.weapon;
       if (g.fire(u, w, picture.naturalWidth / picture.naturalHeight, ratioOf)) {
-        if (weapon) playSound(weapon.splash && !weapon.auto ? 'explosive' : weapon.auto && weapon.splash ? 'flame' : (g.selected as 'pistol' | 'automatic' | 'sniper'), sound);
-        if (weapon) buzz(weapon.splash && !weapon.auto ? 'explosive' : weapon.auto && weapon.splash ? 'flame' : (g.selected as 'pistol' | 'automatic' | 'sniper'));
+        if (weapon) playSound(weapon.beam ? 'automatic' : weapon.splash && !weapon.auto ? 'explosive' : weapon.auto && weapon.splash ? 'flame' : (g.selected as 'pistol' | 'automatic' | 'sniper'), sound);
+        if (weapon) buzz(weapon.beam ? 'automatic' : weapon.splash && !weapon.auto ? 'explosive' : weapon.auto && weapon.splash ? 'flame' : (g.selected as 'pistol' | 'automatic' | 'sniper'));
       }
     };
     (canvas.current as HTMLCanvasElement & { __shoot?: () => void }).__shoot = shoot;
@@ -400,6 +400,16 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
             const sz = Math.max(2, vw * (0.006 + 0.012 * h2));
             ctx.save(); ctx.translate(x, y); ctx.rotate(tm * (2 + h3 * 6) + i); ctx.fillRect(-sz / 2, -sz / 3, sz, sz * 0.66); ctx.restore();
           }
+        } else if (fx.kind === 'laser') {
+          // the gatling laser: a hot red-white beam from the muzzle to where it struck, with a bright bloom at the end
+          const mx = vx + vw * 0.5, my = vy + vh * 1.0;
+          ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = Math.max(0, 1 - p);
+          ctx.strokeStyle = 'rgba(255,40,30,0.55)'; ctx.lineWidth = Math.max(3, vw * 0.012); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(fxx, fxy); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,235,220,0.95)'; ctx.lineWidth = Math.max(1.4, vw * 0.0042); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(fxx, fxy); ctx.stroke();
+          const bl = ctx.createRadialGradient(fxx, fxy, 0, fxx, fxy, Math.max(8, fx.size * vw * 0.9));
+          bl.addColorStop(0, 'rgba(255,255,255,0.95)'); bl.addColorStop(0.35, 'rgba(255,90,60,0.6)'); bl.addColorStop(1, 'rgba(255,20,10,0)');
+          ctx.fillStyle = bl; ctx.beginPath(); ctx.arc(fxx, fxy, Math.max(8, fx.size * vw * 0.9), 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
         } else if (fx.kind === 'flame') {
           for (let i = 0; i < 5; i++) {
             const a = time * 20 + i * 1.7;
@@ -774,7 +784,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
             <div className="rm-raid-wheel" role="group" aria-label="Weapons" onClick={(e) => e.stopPropagation()}>
               {WEAPON_CLASS_IDS.map((cls) => {
                 const tier = arsenal[cls];
-                const w = tier > 0 ? weaponAt(cls, tier as 1 | 2 | 3 | 4) : null;
+                const w = tier > 0 ? weaponAt(cls, tier as 1 | 2 | 3 | 4 | 5) : null;
                 return (
                   <button
                     key={cls}

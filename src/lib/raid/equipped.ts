@@ -4,12 +4,22 @@
 import type { Arsenal, WeaponClass } from './weapons';
 import { WEAPON_CLASS_IDS } from './weapons';
 
-export type Equipped = Partial<Record<WeaponClass, 1 | 2 | 3 | 4>>;
-const key = (userId: string): string => `wastelandmaps:guns:v1:${userId}`;
+export type Equipped = Partial<Record<WeaponClass, 1 | 2 | 3 | 4 | 5>>;
+const key = (userId: string): string => `wastelandmaps:guns:v2:${userId}`;
+const oldKey = (userId: string): string => `wastelandmaps:guns:v1:${userId}`;
 
 export function loadEquipped(userId: string | undefined): Equipped {
   if (!userId) return {};
-  try { return JSON.parse(localStorage.getItem(key(userId)) ?? '{}') as Equipped; } catch { return {}; }
+  try {
+    const now = localStorage.getItem(key(userId));
+    if (now) return JSON.parse(now) as Equipped;
+    // the first time with five guns a class: a choice of the third gun or above (pistols, automatics, heavy weapons) is the gun above it now, a new gun was put in the middle
+    const was = JSON.parse(localStorage.getItem(oldKey(userId)) ?? '{}') as Equipped;
+    const out: Equipped = { ...was };
+    for (const cls of ['pistol', 'automatic', 'explosive'] as WeaponClass[]) { const t = was[cls]; if (t && t >= 3) out[cls] = Math.min(5, t + 1) as 1 | 2 | 3 | 4 | 5; }
+    localStorage.setItem(key(userId), JSON.stringify(out));
+    return out;
+  } catch { return {}; }
 }
 
 export function saveEquipped(userId: string | undefined, eq: Equipped): void {

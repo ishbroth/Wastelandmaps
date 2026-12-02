@@ -110,7 +110,8 @@ export function vaultZeroPlan(): RaidPlan {
 }
 
 /** The plan for a place on the map (a person's own home vault is always the first fight: radroaches in waves of 1, 2 and 4). */
-export const raidFor = (loc: Location): RaidPlan => (loc.id === VAULT_ZERO_ID ? vaultZeroPlan() : loc.personal?.home ? homePlan() : planFor(loc.id, pointsFor(loc)));
+/** What waits in a place. The home vault is the easy first fight only while the survivor has moved it three times or fewer; after that it fights like any other place. */
+export const raidFor = (loc: Location, easyHome = true): RaidPlan => (loc.id === VAULT_ZERO_ID ? vaultZeroPlan() : loc.personal?.home && easyHome ? homePlan() : planFor(loc.id, pointsFor(loc)));
 
 /** What a win there really pays, as a line: "Steel, Gears: 7 to 10 pieces". */
 export function lootSummary(plan: RaidPlan): string {
@@ -146,4 +147,4 @@ export const planEnemies = (plan: { enemies: (EnemyId | BossId)[]; boss: BossId 
   const list = plan.enemies.map((e) => cap(enemyById(e).plural)).join(', ');
   return plan.boss ? `${list} · Boss: ${enemyById(plan.boss).name}` : list;
 };
-export const enemiesLine = (loc: Location): string => planEnemies(raidFor(loc));
+export const enemiesLine = (loc: Location, easyHome = true): string => planEnemies(raidFor(loc, easyHome));

@@ -133,7 +133,7 @@ export function LocationsPanel({ found, metro, account, region, locations: every
               <span className="rm-row-text">
                 <b>{l.name}{visited.has(l.id) ? ' ✓' : ''}</b>
                 <i>{subtitle(l)}</i>
-                <small>{cleared.has(l.id) ? '[CLEARED]' : <>{enemiesLine(l)}{l.rads > 60 ? ` · ${l.rads} RADS` : ''} · loot: {lootSummary(raidFor(l))}</>}</small>
+                <small>{cleared.has(l.id) ? '[CLEARED]' : <>{enemiesLine(l, (account.home?.changes ?? 0) <= 3)}{l.rads > 60 ? ` · ${l.rads} RADS` : ''} · loot: {lootSummary(raidFor(l, (account.home?.changes ?? 0) <= 3))}</>}</small>
                 {cleared.has(l.id) && !visited.has(l.id) && waitingLine(account.waiting.get(l.id)) && <small className="rm-waiting">HELD: {waitingLine(account.waiting.get(l.id))}</small>}
               </span>
               <span className="rm-row-dist">{miles(d)}</span>
@@ -219,7 +219,7 @@ export function AccountPanel({ account, metroRows, onChangeHome, onAccount }: {
   const who = account.session?.user.id;
   const [equipped, setEquipped] = useState<Equipped>(() => loadEquipped(who));
   useEffect(() => { setEquipped(loadEquipped(who)); }, [who]);
-  const equip = (cls: WeaponClass, tier: 1 | 2 | 3 | 4) => { const next = { ...equipped, [cls]: tier }; setEquipped(next); saveEquipped(who, next); };
+  const equip = (cls: WeaponClass, tier: 1 | 2 | 3 | 4 | 5) => { const next = { ...equipped, [cls]: tier }; setEquipped(next); saveEquipped(who, next); };
   const [callsign, setCallsign] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const signedInId = account.session?.user.id;
@@ -333,7 +333,7 @@ export function AccountPanel({ account, metroRows, onChangeHome, onAccount }: {
             <ConfirmSpend
               title={account.arsenal[ask.id] === 0 ? 'UNLOCK A GUN' : 'UPGRADE A GUN'} what={next.name.toUpperCase()} cost={next.recipe} have={account.loot} verb={account.arsenal[ask.id] === 0 ? 'UNLOCK' : 'UPGRADE'}
               onClose={() => setAsk(null)}
-              caps={caps(account.credits ?? 0)} onConfirm={async (_q, pay) => { const r = await craftWeapon(ask.id, pay); if (r.ok && r.tier) equip(ask.id, r.tier as 1 | 2 | 3 | 4); await account.refresh(); return r.ok ? null : failed(r.reason); }}
+              caps={caps(account.credits ?? 0)} onConfirm={async (_q, pay) => { const r = await craftWeapon(ask.id, pay); if (r.ok && r.tier) equip(ask.id, r.tier as 1 | 2 | 3 | 4 | 5); await account.refresh(); return r.ok ? null : failed(r.reason); }}
             />
           );
         }
@@ -521,19 +521,19 @@ function GunIcon({ id, dim }: { id: string; dim: boolean }) {
   const [ok, setOk] = useState(true);
   return ok ? <img className={`rm-gun-img${dim ? ' dim' : ''}`} src={`${import.meta.env.BASE_URL}raid/gunicons/${id}.webp`} alt="" draggable={false} onError={() => setOk(false)} /> : null;
 }
-function GunPicker({ cls, owned, chosen, loot, onEquip, onUnlock }: { cls: WeaponClass; owned: number; chosen?: number; loot: Account['loot']; onEquip: (tier: 1 | 2 | 3 | 4) => void; onUnlock: () => void }) {
+function GunPicker({ cls, owned, chosen, loot, onEquip, onUnlock }: { cls: WeaponClass; owned: number; chosen?: number; loot: Account['loot']; onEquip: (tier: 1 | 2 | 3 | 4 | 5) => void; onUnlock: () => void }) {
   const best = Math.max(1, owned);
   const [shown, setShown] = useState<number>(Math.max(1, Math.min(chosen ?? best, best)));
   // a gun that has just been unlocked is shown
   const lastOwned = useRef(owned);
   useEffect(() => { if (owned > lastOwned.current) setShown(owned); lastOwned.current = owned; }, [owned]);
-  const w = weaponAt(cls, shown as 1 | 2 | 3 | 4);
+  const w = weaponAt(cls, shown as 1 | 2 | 3 | 4 | 5);
   const have = shown <= owned;
   const go = (to: number) => {
     const t = Math.max(1, Math.min(4, to));
     if (t === shown) return;
     setShown(t);
-    if (t <= owned) onEquip(t as 1 | 2 | 3 | 4);
+    if (t <= owned) onEquip(t as 1 | 2 | 3 | 4 | 5);
   };
   const next = shown === owned + 1;
   const affordable = canAfford(loot, w.recipe);
@@ -561,7 +561,7 @@ function GunPicker({ cls, owned, chosen, loot, onEquip, onUnlock }: { cls: Weapo
         <GunIcon id={w.id} dim={!have} />
       </div>
       <div className="rm-gun-arrows">
-        <button type="button" aria-label="Next gun up" disabled={shown >= 4} onClick={() => go(shown + 1)}>▲</button>
+        <button type="button" aria-label="Next gun up" disabled={shown >= 5} onClick={() => go(shown + 1)}>▲</button>
         <button type="button" aria-label="Gun below" disabled={shown <= 1} onClick={() => go(shown - 1)}>▼</button>
       </div>
     </div>

@@ -134,7 +134,7 @@ export interface Enemy {
 }
 
 export interface Effect {
-  kind: 'explosion' | 'spark' | 'flame' | 'muzzle' | 'nuke';
+  kind: 'explosion' | 'spark' | 'flame' | 'muzzle' | 'nuke' | 'laser';
   u: number;
   v: number;
   /** Radius in the picture's widths (explosions, flames). */
@@ -210,6 +210,8 @@ export class Game {
   /** Seconds of reload still to go, per class, while one is under way. It runs on whichever weapon is in hand, and pauses when the game does. */
   reloadLeft: Partial<Record<WeaponClass, number>> = {};
   killed = 0;
+  /** What was killed, by kind (the server pays experience for it). */
+  killedBy: Record<string, number> = {};
   /** Enemies that got to the survivor and left the screen. */
   escaped = 0;
   /** What the banner says ("WAVE 2", "BOSS"), and for how long. */
@@ -244,7 +246,7 @@ export class Game {
     for (const cls of WEAPON_CLASS_IDS) {
       const tier = opts.arsenal[cls];
       if (tier > 0) {
-        const w = weaponAt(cls, tier as 1 | 2 | 3 | 4);
+        const w = weaponAt(cls, tier as 1 | 2 | 3 | 4 | 5);
         if (w.ammo) this.ammo[cls] = w.ammo;
         if (usesMagazine(w)) this.mag[cls] = Math.min(magazineOf(w), w.ammo ?? magazineOf(w));
       }
@@ -261,7 +263,7 @@ export class Game {
   /** The weapon in hand (null if the class has none built). */
   get weapon(): Weapon | null {
     const tier = this.arsenal[this.selected];
-    return tier > 0 ? weaponAt(this.selected, tier as 1 | 2 | 3 | 4) : null;
+    return tier > 0 ? weaponAt(this.selected, tier as 1 | 2 | 3 | 4 | 5) : null;
   }
 
   /** Is the weapon in hand being reloaded? (Then pulling the trigger does nothing until it is done.) */
@@ -278,7 +280,7 @@ export class Game {
   /** Rounds one magazine of this class holds (0 if the class has none). */
   capacity(cls: WeaponClass): number {
     const tier = this.arsenal[cls];
-    return tier === 0 ? 0 : magazineOf(weaponAt(cls, tier as 1 | 2 | 3 | 4));
+    return tier === 0 ? 0 : magazineOf(weaponAt(cls, tier as 1 | 2 | 3 | 4 | 5));
   }
 
   /** Reloads the weapon in hand now (tapping the ammo): when its magazine is not full and it is not being reloaded already. */
@@ -289,7 +291,7 @@ export class Game {
   /** Starts a reload of this class's magazine, if it has a magazine and anything left to load. */
   private startReload(cls: WeaponClass) {
     const tier = this.arsenal[cls];
-    if (tier === 0 || !usesMagazine(weaponAt(cls, tier as 1 | 2 | 3 | 4))) return;
+    if (tier === 0 || !usesMagazine(weaponAt(cls, tier as 1 | 2 | 3 | 4 | 5))) return;
     if ((this.mag[cls] ?? 0) >= this.capacity(cls) || (this.reloadLeft[cls] ?? 0) > 0) return;
     if (this.ammo[cls] !== undefined && (this.ammo[cls] ?? 0) <= 0) return; // the flamethrower's last fuel is gone: nothing to load
     this.reloadLeft[cls] = RELOAD_SECONDS;
@@ -597,6 +599,7 @@ export class Game {
       e.state = 'dying';
       e.t = 0;
       this.killed++;
+      this.killedBy[e.type.id] = (this.killedBy[e.type.id] ?? 0) + 1;
     }
   }
 
@@ -640,7 +643,7 @@ export class Game {
     if (w.splash) {
       const radius = w.splash;
       const flame = w.auto;
-      this.effects.push({ kind: flame ? 'flame' : 'explosion', u, v, size: radius, t: 0, life: flame ? 0.35 : 0.6 });
+      this.effects.push({ kind: flame ? (w.beam ? 'laser' : 'flame') : 'explosion', u, v, size: radius, t: 0, life: flame ? (w.beam ? 0.1 : 0.35) : 0.6 });
       if (!flame) this.shake = Math.max(this.shake, w.splash > 0.12 ? 1 : 0.6);
       for (const e of this.alive) {
         const [l, t, r, b] = this.box(e, aspect, ratio(e));
@@ -661,6 +664,19 @@ export class Game {
       const headshot = v < top + (bottom - top) * 0.25;
       this.damage(e, w.damage * (headshot ? 1.5 : 1));
       this.effects.push({ kind: 'spark', u, v, size: 0.015, t: 0, life: 0.2 });
+    }
+    // explosive rounds: where the bullet struck, a very small nuclear blast that hurts what stands in it
+    if (w.blast) {
+      const radius = w.blast;
+      this.effects.push({ kind: 'nuke', u, v, size: radius, t: 0, life: 1.3 });
+      this.shake = Math.max(this.shake, 0.5);
+      for (const e of this.alive) {
+        const [l, t, r, b] = this.box(e, aspect, ratio(e));
+        const cx = (l + r) / 2, cy = (t + b) / 2;
+        const d = Math.hypot((cx - u) * aspect, cy - v);
+        const reach = radius * 1.3 * aspect + Math.max(r - l, 0) * aspect * 0.4;
+        if (d <= reach) this.damage(e, (w.blastDamage ?? 100) * (1 - 0.5 * (d / reach)));
+      }
     }
     return true;
   }

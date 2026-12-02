@@ -14,9 +14,17 @@
 // Deploy: supabase functions deploy vault
 
 import { callerId, corsHeaders, reply, serviceClient } from '../_shared/common.ts';
+import { furnitureXp, piecesOf, roomXp } from '../_shared/combatXp.ts';
 import { applyBuild, applyDemolish, applyFurnish, applyInstrument, applyPlace, applyRename, applySettler, checkIn, neglectAt, newVault, normalize, type LootBag, type VaultHome } from '../_shared/vaultHome.ts';
 
 const newSeed = (): number => Math.floor(Math.random() * 2147483646) + 1;
+
+/** What a build or a furnishing cost, without the loot the settlers took in the same step. */
+function spendOnly(spend: LootBag, taken: LootBag): LootBag {
+  const out: LootBag = {};
+  for (const [k, n] of Object.entries(spend)) { const left = (n ?? 0) - (taken[k] ?? 0); if (left > 0) out[k] = left; }
+  return out;
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });
@@ -121,5 +129,22 @@ Deno.serve(async (req) => {
   if (error) return reply(req, { error: 'server' }, 500);
   const res = data as { ok: boolean; version?: number; reason?: string };
   if (!res.ok) return reply(req, { ok: false, reason: res.reason });
-  return reply(req, { ok: true, vault: next, version: res.version, ...(refund ? { refund } : {}), ...(stolen.length ? { stolen } : {}), ...(neglect.left.length ? { left: neglect.left.map((x) => ({ kind: x.kind, ...(x.name ? { name: x.name } : {}) })) } : {}) });
+  // a little experience for building a room or furnishing it, every time (building uses up loot: half of it comes back when a room is demolished). The key carries the vault's version so each build is its own award.
+  let xp = 0;
+  if (!refund && (b.action === 'build' || b.action === 'furnish')) {
+    const pieces = piecesOf(b.action === 'build' || b.action === 'furnish' ? (spendOnly(spend, taken)) : {});
+    let xpKey = '', pts = 0;
+    if (b.action === 'build') {
+      const type = String(b.type);
+      if (type !== 'entry') { xpKey = `bonus:room:${String(key).slice(0, 40)}:${type}:v${res.version}`; pts = roomXp(pieces); }
+    } else {
+      const room = next.rooms[Number(b.room)];
+      if (room) { xpKey = `bonus:furn:${String(key).slice(0, 40)}:${room.type}:${String(b.item)}:v${res.version}`; pts = furnitureXp(pieces); }
+    }
+    if (xpKey && pts > 0) {
+      const { data: got } = await db.rpc('record_discovery', { p_user: user, p_place: xpKey, p_points: pts });
+      xp = Number((got as { added?: number } | null)?.added ?? 0);
+    }
+  }
+  return reply(req, { ok: true, vault: next, version: res.version, ...(xp ? { xp } : {}), ...(refund ? { refund } : {}), ...(stolen.length ? { stolen } : {}), ...(neglect.left.length ? { left: neglect.left.map((x) => ({ kind: x.kind, ...(x.name ? { name: x.name } : {}) })) } : {}) });
 });

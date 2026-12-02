@@ -38,7 +38,7 @@ export const PACK = PACKS[0];
 /** Unlocking every rendered address in one metro. */
 export const METRO_COST = 48;
 
-export interface Home { placeId?: string; name?: string; address?: string; lat?: number; lng?: number; skipped: boolean; /** The four-digit number of their home vault. */ vaultNumber?: number; /** The home is one of the pre-plotted places (its id, "wd:Q..."): it is counted once, and its building's icon sits in the cog. */ preplottedId?: string; /** The metro the home is in. */ metro?: string; /** The icon inside the home cog when the home is not an ordinary house. */ icon?: string }
+export interface Home { /** How many times the home place has been changed to another place (the server counts it); the home vault is the easy first fight only for the first three. */ changes?: number; placeId?: string; name?: string; address?: string; lat?: number; lng?: number; skipped: boolean; /** The four-digit number of their home vault. */ vaultNumber?: number; /** The home is one of the pre-plotted places (its id, "wd:Q..."): it is counted once, and its building's icon sits in the cog. */ preplottedId?: string; /** The metro the home is in. */ metro?: string; /** The icon inside the home cog when the home is not an ordinary house. */ icon?: string }
 
 /** A place turned into a vacation vault: where it is, what it was called and the icon it had (it is drawn inside a vault cog now). */
 export interface Vacation { placeId: string; name: string; icon: string; lat: number; lng: number }
@@ -153,7 +153,7 @@ export function useAccount(): Account {
       const bag: LootBag = {};
       for (const r of (l.data ?? []) as { loot: LootId; qty: number }[]) bag[r.loot] = r.qty;
       const guns: Arsenal = { ...STARTING_ARSENAL };
-      for (const r of (w.data ?? []) as { weapon_class: WeaponClass; tier: 1 | 2 | 3 | 4 }[]) guns[r.weapon_class] = r.tier;
+      for (const r of (w.data ?? []) as { weapon_class: WeaponClass; tier: 1 | 2 | 3 | 4 | 5 }[]) guns[r.weapon_class] = r.tier;
       setLoot(bag);
       setArsenal(guns);
     });
@@ -189,6 +189,7 @@ export function useAccount(): Account {
       if (r.error) setHome({ skipped: true });
       else setHome(r.data ? { placeId: r.data.place_id ?? undefined, name: r.data.name ?? undefined, address: r.data.address ?? undefined, lat: r.data.lat ?? undefined, lng: r.data.lng ?? undefined, skipped: !!r.data.skipped, vaultNumber: r.data.vault_number ?? undefined, preplottedId: r.data.preplotted_id ?? undefined, metro: r.data.home_metro ?? undefined, icon: r.data.home_icon ?? undefined } : null);
       setHomeLoaded(true);
+      void db().from('user_home').select('changes').eq('user_id', s.user.id).maybeSingle().then((c) => { if (!c.error && c.data) setHome((h) => (h ? { ...h, changes: Number((c.data as { changes?: number }).changes ?? 0) } : h)); });
     });
     void db().from('metro_clears').select('metro_id').eq('user_id', s.user.id).then((r) => setMetrosCleared(new Set(((r.data ?? []) as { metro_id: string }[]).map((x) => x.metro_id))));
     void db().from('metro_unlocks').select('metro_id').eq('user_id', s.user.id).then((r) => setMetros(new Set(((r.data ?? []) as { metro_id: string }[]).map((x) => x.metro_id))));
@@ -521,12 +522,14 @@ export async function flushPendingDiscoveries(userId: string): Promise<number> {
 }
 
 /** Tells the server a place was reached on foot, worth `points`. Each new level reached gives a free snapshot credit. Null if it could not be recorded (with no connection it is kept and sent later). */
+import { showXp } from './xpPop';
 export async function reportDiscovery(placeId: string, place: { lat: number; lng: number }, here: { lat: number; lng: number }, points = 10, userId?: string): Promise<DiscoveryResult | null> {
   const { data, error } = await db().functions.invoke('report-discovery', { body: { placeId, lat: place.lat, lng: place.lng, userLat: here.lat, userLng: here.lng, points } });
   if (error && userId && offlineError(error)) {
     const p = readPending(userId);
     if (!p.reports.some((r) => r.placeId === placeId)) { p.reports.push({ placeId, place, here, points }); writePending(userId, p); }
   }
+  if (!error && data) showXp((data as { added?: number }).added);
   return error || !data ? null : (data as DiscoveryResult);
 }
 
@@ -589,9 +592,10 @@ export async function saveAutoDiscover(userId: string, on: boolean): Promise<voi
 // ---- looting and guns ----
 
 /** Builds or upgrades the next gun in a class from loot. */
-export async function craftWeapon(weaponClass: WeaponClass, payShort = false): Promise<{ ok: boolean; tier?: number; reason?: string }> {
+export async function craftWeapon(weaponClass: WeaponClass, payShort = false): Promise<{ ok: boolean; tier?: number; reason?: string; xp?: number }> {
   const { data, error } = await db().functions.invoke('craft', { body: { class: weaponClass, ...(payShort ? { payShort: true } : {}) } });
-  return error || !data ? { ok: false, reason: 'server' } : (data as { ok: boolean; tier?: number; reason?: string });
+  if (!error && data && (data as { xp?: number }).xp) showXp((data as { xp?: number }).xp);
+  return error || !data ? { ok: false, reason: 'server' } : (data as { ok: boolean; tier?: number; reason?: string; xp?: number });
 }
 
 /** Trades spare loot for stimpaks (the trade is one of STIMPAK_TRADES, and how many: the cost is multiplied). */
@@ -631,8 +635,9 @@ export async function startRaid(placeId: string, worth: number, enemies: number,
 }
 
 /** Ends a raid. A win pays the loot the server decided at the start. */
-export async function finishRaid(runId: string, won: boolean): Promise<{ won: boolean; /** XP a win paid (only Vault 0 pays any). */ xp?: number; loot?: LootBag; lost?: LootBag; /** A permanent landmark fought from afar: the loot waits until it is discovered. */ pending?: boolean; /** What is waiting for them. */ waiting?: LootBag }> {
-  const { data, error } = await db().functions.invoke('raid', { body: { action: 'finish', runId, won } });
+export async function finishRaid(runId: string, won: boolean, kills?: Record<string, number>): Promise<{ won: boolean; /** XP a win paid (only Vault 0 pays any). */ xp?: number; loot?: LootBag; lost?: LootBag; /** A permanent landmark fought from afar: the loot waits until it is discovered. */ pending?: boolean; /** What is waiting for them. */ waiting?: LootBag }> {
+  const { data, error } = await db().functions.invoke('raid', { body: { action: 'finish', runId, won, ...(kills ? { kills } : {}) } });
+  if (!error && data?.xp) showXp(Number(data.xp));
   return error || !data?.ok ? { won: false } : { won: data.won === true, loot: data.loot as LootBag | undefined, lost: data.lost as LootBag | undefined, pending: data.pending === true, waiting: data.waiting as LootBag | undefined, xp: typeof data.xp === 'number' ? data.xp : undefined };
 }
 
@@ -764,6 +769,7 @@ export const spendFlags = { payShort: false };
 
 export async function vaultCall(body: ({ action: 'visit' } | { action: 'build'; type: string; level: number; col: number; row: number; dir?: 'up' | 'down'; shape?: 'straight' | 'u' } | { action: 'furnish'; room: number; item: string; at?: { u: number; v: number; swap?: boolean } } | { action: 'place'; room: number; item: string; at: { u: number; v: number; swap?: boolean } } | { action: 'settler'; kind: string; name?: string } | { action: 'rename'; id: number; name: string } | { action: 'demolish'; room: number } | { action: 'instrument'; room: number; choice: string }) & { vault?: string }): Promise<VaultAnswer> {
   const { data, error } = await db().functions.invoke('vault', { body: spendFlags.payShort ? { ...body, payShort: true } : body });
+  if (!error && data && (data as { xp?: number }).xp) showXp((data as { xp?: number }).xp);
   return error || !data ? { ok: false, reason: 'server' } : (data as VaultAnswer);
 }
 
