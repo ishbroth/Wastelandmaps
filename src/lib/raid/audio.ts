@@ -53,13 +53,25 @@ function whoosh(c: AudioContext) {
   src.start();
 }
 
-export type SoundKind = 'pistol' | 'automatic' | 'sniper' | 'explosive' | 'flame' | 'boom' | 'hurt' | 'kill' | 'empty' | 'reloadOut' | 'reloadIn';
+/** The AA-12: the little pump-action chk-chk, then the boom of the shell. */
+function shotgun(c: AudioContext) {
+  const click = (at: number, hz: number) => {
+    const o = c.createOscillator(); o.type = 'square'; o.frequency.value = hz;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, c.currentTime + at); g.gain.exponentialRampToValueAtTime(0.22, c.currentTime + at + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + at + 0.035);
+    o.connect(g).connect(c.destination); o.start(c.currentTime + at); o.stop(c.currentTime + at + 0.05);
+  };
+  click(0, 1800); click(0.07, 1300);
+  window.setTimeout(() => { burst(c, 0.38, 0.95, 2800, 0.08); burst(c, 0.12, 0.6, 7000, 0.3); }, 150);
+}
+
+export type SoundKind = 'shotgun' | 'pistol' | 'automatic' | 'sniper' | 'explosive' | 'flame' | 'boom' | 'hurt' | 'kill' | 'empty' | 'reloadOut' | 'reloadIn';
 
 export function playSound(kind: SoundKind, on: boolean) {
   if (!on) return;
   const c = context();
   if (!c) return;
   switch (kind) {
+    case 'shotgun': return shotgun(c);
     case 'pistol': return burst(c, 0.16, 0.5, 5200, 0.2);
     case 'automatic': return burst(c, 0.09, 0.4, 6500, 0.3);
     case 'sniper': return burst(c, 0.45, 0.7, 3600, 0.08);

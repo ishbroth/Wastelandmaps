@@ -14,8 +14,8 @@ const wavesFor = (total) => { const waves = []; let left = total, next = 1; whil
 
 // the guns: damage per shot, shots a second, splash share of a few enemies hit at once, and an accuracy (a share of shots that land)
 const GUNS = {
-  'pistol1 Colt': [14, 3, 1, 0.55], 'pistol2 S&W29': [26, 2.2, 1, 0.55], 'pistol3 Python': [33, 2.4, 1, 0.55], 'pistol4 Deagle': [40, 2, 1, 0.55], 'pistol5 SW500': [65, 1.5, 1, 0.55],
-  'auto1 Uzi': [7, 10, 1, 0.45], 'auto2 MP5': [10, 11, 1, 0.45], 'auto3 M16': [13, 10, 1, 0.45], 'auto4 AK': [16, 9, 1, 0.45], 'auto5 M249': [20, 12, 1, 0.45],
+  'pistol1 SW29': [14, 3, 1, 0.55], 'pistol2 M1911': [26, 2.2, 1, 0.55], 'pistol3 Deagle': [40, 2, 1, 0.55], 'pistol4 SW500': [65, 1.5, 1, 0.55], 'pistol5 Dual500': [84, 1.5, 1, 0.55],
+  'auto1 Uzi': [7, 10, 1, 0.45], 'auto2 MP5': [10, 11, 1, 0.45], 'auto3 AK': [16, 9, 1, 0.45], 'auto4 M249': [20, 12, 1, 0.45], 'auto5 AA12': [110, 2.2, 1.35, 0.5],
   'sniper3 SVD': [150, 1.4, 1.3, 0.5], 'sniper4 M82': [300, 0.7, 1.8, 0.5], 'sniper5 M82x': [300 + 100, 0.7, 2.6, 0.5],
   'heavy2 M79': [120, 0.7, 2.2, 0.7], 'heavy3 GatLaser': [8, 14, 1.4, 0.8], 'heavy4 Missile': [260, 0.5, 2.8, 0.75], 'heavy5 FatMan': [360, 0.25, 4.5, 0.8],
 };
@@ -54,10 +54,10 @@ function fight(worth, level, gun, sc) {
 }
 
 const CASES = [
-  ['L5  worth10 starter pistol', 10, 5, 'pistol1 Colt'], ['L10 worth20 pistol3 Python', 20, 10, 'pistol3 Python'], ['L20 worth30 auto3 M16', 30, 20, 'auto3 M16'],
-  ['L20 worth30 pistol3 Python', 30, 20, 'pistol3 Python'], ['L20 worth30 heavy3 GatLaser', 30, 20, 'heavy3 GatLaser'], ['L30 worth50 auto4 AK', 50, 30, 'auto4 AK'],
-  ['L40 worth75 auto5 M249', 75, 40, 'auto5 M249'], ['L40 worth75 heavy5 FatMan', 75, 40, 'heavy5 FatMan'], ['L40 worth75 sniper5 M82x', 75, 40, 'sniper5 M82x'],
-  ['L40 worth75 pistol5 SW500', 75, 40, 'pistol5 SW500'], ['L60 worth75 heavy5 FatMan', 75, 60, 'heavy5 FatMan'], ['L60 worth75 auto5 M249', 75, 60, 'auto5 M249'],
+  ['L5  worth10 starter pistol', 10, 5, 'pistol1 SW29'], ['L10 worth20 pistol3 Deagle', 20, 10, 'pistol3 Deagle'], ['L20 worth30 auto3 AK', 30, 20, 'auto3 AK'],
+  ['L20 worth30 pistol3 Deagle', 30, 20, 'pistol3 Deagle'], ['L20 worth30 heavy3 GatLaser', 30, 20, 'heavy3 GatLaser'], ['L30 worth50 auto4 M249', 50, 30, 'auto4 M249'],
+  ['L40 worth75 auto5 AA12', 75, 40, 'auto5 AA12'], ['L40 worth75 auto4 M249', 75, 40, 'auto4 M249'], ['L40 worth75 heavy5 FatMan', 75, 40, 'heavy5 FatMan'], ['L40 worth75 sniper5 M82x', 75, 40, 'sniper5 M82x'],
+  ['L40 worth75 pistol5 Dual500', 75, 40, 'pistol5 Dual500'], ['L40 worth75 pistol4 SW500', 75, 40, 'pistol4 SW500'], ['L60 worth75 heavy5 FatMan', 75, 60, 'heavy5 FatMan'], ['L60 worth75 auto5 AA12', 75, 60, 'auto5 AA12'],
 ];
 console.log('case'.padEnd(34), 'old: foes/secs/%health'.padEnd(26), 'new: foes/secs/%health');
 for (const [name, w, l, g] of CASES) {

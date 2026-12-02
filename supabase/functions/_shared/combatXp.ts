@@ -1,7 +1,7 @@
 // Experience from the things a survivor does, besides reaching places (a place pays 10 to 75 points). The numbers here are the whole of it; the server is the only one that awards it.
 //
-//   fighting   only when the place is fully cleared (a win): what was killed, in tenths of a point (so a roach is nothing and a Behemoth is a lot), plus 1.5 x the place's worth in tenths;
-//              at most 60 points. A lost or abandoned fight pays nothing at all. A place pays once, ever (it can be cleared only once), so a fight cannot be farmed.
+//   fighting   only when the place is fully cleared (a win): the sum of what was killed, in tenths of a point (a roach is 0.3, a Behemoth 10). There is no bonus for the clear.
+//              A lost or abandoned fight pays nothing at all. A place pays once, ever (it can be cleared only once), so a fight cannot be farmed. At most 60 points a fight.
 //   building   a gun: 2, 3, 4, 6 and 8 points for tiers 1 to 5 of a class (each gun once);
 //              a room: half the pieces it cost (at least 2), every time one is built;
 //              a piece of furniture: a quarter of the pieces (at least 1), every time one is made. (Building uses loot up: a demolished room gives half of it back.)
@@ -12,8 +12,8 @@ export const KILL_TENTHS: Record<string, number> = {
   gangrenousghoul: 70, glowingbloatfly: 70, mirelurkqueen: 90, behemoth: 100,
 };
 
-/** What a WON fight is worth, in tenths of a point: the kills reported (capped: the phone reports them) and a bonus for clearing the place. A lost fight is worth nothing: do not call this for one. */
-export function fightTenths(kills: Record<string, unknown>, worth: number): number {
+/** What a WON fight is worth, in tenths of a point: the kills reported (capped: the phone reports them), nothing more. A lost fight is worth nothing: do not call this for one. */
+export function fightTenths(kills: Record<string, unknown>): number {
   let total = 0, count = 0;
   for (const [id, n] of Object.entries(kills)) {
     const each = KILL_TENTHS[id];
@@ -23,7 +23,6 @@ export function fightTenths(kills: Record<string, unknown>, worth: number): numb
     if (count > 60) break;
     total += each * k;
   }
-  total += Math.round(worth * 1.5);
   return Math.min(total, 600);
 }
 

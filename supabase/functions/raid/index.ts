@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
     const isZero = String(run.place_id) === VAULT_ZERO_ID;
     let fightXp = 0;
     if (won && !isZero && b.kills && typeof b.kills === 'object') {
-      const tenths = fightTenths(b.kills, Number(run.worth) || 10);
+      const tenths = fightTenths(b.kills);
       const pts = Math.round(tenths / 10);
       if (pts >= 1) {
         const { data: got } = await db.rpc('record_discovery', { p_user: user, p_place: `bonus:fight:${run.place_id}`, p_points: pts });

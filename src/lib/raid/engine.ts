@@ -220,6 +220,12 @@ export class Game {
   /** Screen shake and recoil. */
   shake = 0;
   recoil = 0;
+  /** The dual pistols: the kick of each hand's gun on its own, and which hand fires first on the next pull. */
+  recoilR = 0;
+  recoilL = 0;
+  startHand: 'R' | 'L' = 'R';
+  /** Things that happen a moment after a trigger pull (the second pistol's shot). */
+  private delayed: { t: number; run: () => void }[] = [];
   hitFlash = 0;
   private random: () => number;
   private nextId = 1;
@@ -421,6 +427,9 @@ export class Game {
       this.mag[cls] = Math.min(this.capacity(cls), this.ammo[cls] ?? this.capacity(cls));
     }
     this.recoil = Math.max(0, this.recoil - dt * 6);
+    this.recoilR = Math.max(0, this.recoilR - dt * 7);
+    this.recoilL = Math.max(0, this.recoilL - dt * 7);
+    if (this.delayed.length) { for (const d of this.delayed) d.t -= dt; const due = this.delayed.filter((d) => d.t <= 0); this.delayed = this.delayed.filter((d) => d.t > 0); for (const d of due) d.run(); }
     this.shake = Math.max(0, this.shake - dt * 3);
     this.hitFlash = Math.max(0, this.hitFlash - dt * 2.5);
     this.bannerT = Math.max(0, this.bannerT - dt);
@@ -619,21 +628,18 @@ export class Game {
       if ((this.mag[this.selected] ?? 0) <= 0) { this.startReload(this.selected); return false; }
     }
     if (w.ammo !== undefined) this.ammo[this.selected] = (ammoLeft ?? 0) - 1;
+    let pulls = 1; // (shots in this pull: two for the dual pistols while there are two rounds left)
     if (magazine) {
-      const rounds = (this.mag[this.selected] ?? 0) - 1;
+      if (w.dual) pulls = Math.min(2, this.mag[this.selected] ?? 0);
+      const rounds = (this.mag[this.selected] ?? 0) - pulls;
       this.mag[this.selected] = rounds;
       if (rounds <= 0) this.startReload(this.selected); // empty: the reload begins at once, by itself
     }
     this.cooldown = 1 / w.rate;
-    this.recoil = this.selected === 'sniper' || this.selected === 'explosive' ? 1 : 0.5;
-    this.effects.push({ kind: 'muzzle', u: 0.5, v: 1.02, size: 0.03, t: 0, life: 0.07 });
+    this.recoil = this.selected === 'sniper' || this.selected === 'explosive' || w.shotgun ? 1 : 0.5;
+    this.effects.push({ kind: 'muzzle', u: 0.5, v: 1.02, size: w.shotgun ? 0.07 : 0.03, t: 0, life: w.shotgun ? 0.12 : 0.07 });
+    if (w.shotgun) this.shake = Math.max(this.shake, 0.55);
 
-    // the nearest enemy under the crosshair takes the bullet; being small and far away is what makes the early ones hard
-    const inBox = (e: Enemy) => {
-      const [l, t, r, b] = this.box(e, aspect, ratio(e));
-      const pad = 0.012; // a little forgiveness for a fingertip
-      return u >= l - pad && u <= r + pad && v >= t - pad && v <= b + pad;
-    };
     if (w.splash && !w.auto) {
       // a grenade is lobbed and a missile flies: each goes off where it lands, some moments after the shot (see detonate)
       const grenade = w.id === 'm79';
@@ -654,15 +660,49 @@ export class Game {
       }
       return true;
     }
+    this.bullet(w, u, v, aspect, ratio, 1);
+    if (w.dual && pulls === 2) {
+      // the second gun, a hair behind the first: the right hand then the left, or the left then the right, the other way round on the next pull
+      const first = this.startHand, second = first === 'R' ? 'L' : 'R';
+      if (first === 'R') this.recoilR = 1; else this.recoilL = 1;
+      this.effects.push({ kind: 'muzzle', u: first === 'R' ? 0.66 : 0.34, v: 1.02, size: 0.03, t: 0, life: 0.07 });
+      this.startHand = second;
+      this.delayed.push({ t: 0.09, run: () => {
+        if (this.outcome !== 'fighting') return;
+        if (second === 'R') this.recoilR = 1; else this.recoilL = 1;
+        this.effects.push({ kind: 'muzzle', u: second === 'R' ? 0.66 : 0.34, v: 1.02, size: 0.03, t: 0, life: 0.07 });
+        this.bullet(w, u, v, aspect, ratio, 1);
+        this.dualShot++;
+      } });
+      this.dualShot++;
+    } else if (w.dual) {
+      // one round left: one gun, one shot
+      if (this.startHand === 'R') this.recoilR = 1; else this.recoilL = 1;
+      this.startHand = this.startHand === 'R' ? 'L' : 'R';
+    }
+    return true;
+  }
+
+  /** A count of the dual pistols' shots (the screen plays a shot sound for each). */
+  dualShot = 0;
+
+  /** One bullet, shot or blast at a point of the picture: the nearest enemy under it takes it (all in line for a piercing one), and explosive rounds and shotgun blasts reach the ones near it. */
+  private bullet(w: Weapon, u: number, v: number, aspect: number, ratio: (e: Enemy) => number, scale: number): void {
+    // being small and far away is what makes the early ones hard
+    const inBox = (e: Enemy) => {
+      const [l, t, r, b] = this.box(e, aspect, ratio(e));
+      const pad = 0.012; // a little forgiveness for a fingertip
+      return u >= l - pad && u <= r + pad && v >= t - pad && v <= b + pad;
+    };
     const hit = this.alive.filter(inBox).sort((a, b) => b.v - a.v);
     if (hit.length === 0) {
       this.effects.push({ kind: 'spark', u, v, size: 0.012, t: 0, life: 0.2 });
-      return true;
+      return;
     }
     for (const e of w.pierce ? hit : [hit[0]]) {
       const [, top, , bottom] = this.box(e, aspect, ratio(e));
       const headshot = v < top + (bottom - top) * 0.25;
-      this.damage(e, w.damage * (headshot ? 1.5 : 1));
+      this.damage(e, w.damage * scale * (headshot ? 1.5 : 1));
       this.effects.push({ kind: 'spark', u, v, size: 0.015, t: 0, life: 0.2 });
     }
     // explosive rounds: where the bullet struck, a very small nuclear blast that hurts what stands in it
@@ -678,6 +718,16 @@ export class Game {
         if (d <= reach) this.damage(e, (w.blastDamage ?? 100) * (1 - 0.5 * (d / reach)));
       }
     }
-    return true;
+    // a shotgun blast hurts the ones near the one it hit, for half
+    if (w.shotgun && w.spread) {
+      const target = hit[0];
+      for (const e of this.alive) {
+        if (e === target) continue;
+        const [l, t, r, b] = this.box(e, aspect, ratio(e));
+        const d = Math.hypot(((l + r) / 2 - u) * aspect, (t + b) / 2 - v);
+        if (d <= w.spread * aspect + Math.max(r - l, 0) * aspect * 0.4) this.damage(e, w.damage * 0.5);
+      }
+      this.effects.push({ kind: 'explosion', u, v, size: w.spread * 0.8, t: 0, life: 0.25 });
+    }
   }
 }

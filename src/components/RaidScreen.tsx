@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { finishRaid, startRaid, useStimpak, useTime, type Account } from '../lib/account';
 import { loadRaidAssets, type RaidAssets } from '../lib/raid/assets';
 import { playSound } from '../lib/raid/audio';
+import { artOf } from '../lib/raid/weapons';
 import { blastFiles, enemyFiles, hasVoice, nextBlast, playBlast, playEnemy, preloadSfx } from '../lib/sfx';
 import { mushroom } from './BlowApart';
 import { StimpakIcon } from './ItemIcons';
@@ -38,8 +39,8 @@ interface Hud {
 
 /** How far each gun's picture leans to the left of straight up (degrees): they were drawn held across the body, and are turned back toward the screen. */
 const GUN_LEAN: Record<string, number> = {
-  sw29: 44, m1911: 15, deagle: 45, sw500: 38, uzi: 50, mp5: 33, ak47: -12, m249: 28,
-  model70: 50, rem700: 35, svd: 38, m82: 60, flamethrower: 20, m79: 30, missile: 8, fatman: 25,
+  sw29: 44, m1911: 15, deagle: 45, sw500: 38, uzi: 50, mp5: 33, ak47: -12, m249: 28, aa12: 52,
+  model70: 50, rem700: 35, svd: 38, m82: 60, m82x: 60, flamethrower: 20, m79: 30, gatlaser: 30, missile: 8, fatman: 25,
 };
 
 /** Placeholder colors for an enemy whose art is missing. */
@@ -131,7 +132,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
 
   // the guns taken into this battle: the tier chosen in each class on the Data tab (never above what is owned)
   const arsenal = useMemo(() => battleArsenal(account.arsenal, loadEquipped(account.session?.user.id)), [account.arsenal, account.session?.user.id]);
-  const ownedGuns = useMemo(() => WEAPON_CLASS_IDS.filter((c) => arsenal[c] > 0).map((c) => weaponAt(c, arsenal[c] as 1 | 2 | 3 | 4 | 5).id), [arsenal]);
+  const ownedGuns = useMemo(() => WEAPON_CLASS_IDS.filter((c) => arsenal[c] > 0).map((c) => artOf(weaponAt(c, arsenal[c] as 1 | 2 | 3 | 4 | 5))), [arsenal]);
 
   const end = useCallback(async (won: boolean) => {
     if (finished.current) return;
@@ -271,7 +272,8 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
       const w = (pointer.current.y - v.y) / v.h;
       const weapon = g.weapon;
       if (g.fire(u, w, picture.naturalWidth / picture.naturalHeight, ratioOf)) {
-        if (weapon) playSound(weapon.beam ? 'automatic' : weapon.splash && !weapon.auto ? 'explosive' : weapon.auto && weapon.splash ? 'flame' : (g.selected as 'pistol' | 'automatic' | 'sniper'), sound);
+        if (weapon?.dual) window.setTimeout(() => playSound('pistol', sound), 90);
+        if (weapon) playSound(weapon.shotgun ? 'shotgun' : weapon.beam ? 'automatic' : weapon.splash && !weapon.auto ? 'explosive' : weapon.auto && weapon.splash ? 'flame' : (g.selected as 'pistol' | 'automatic' | 'sniper'), sound);
         if (weapon) buzz(weapon.beam ? 'automatic' : weapon.splash && !weapon.auto ? 'explosive' : weapon.auto && weapon.splash ? 'flame' : (g.selected as 'pistol' | 'automatic' | 'sniper'));
       }
     };
@@ -471,15 +473,38 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
 
       // the gun, bottom of the screen, turning toward where the survivor is aiming
       const weapon = g.weapon;
-      const gunArt = weapon ? assets.current.guns[weapon.id] : undefined;
+      const gunArt = weapon ? assets.current.guns[artOf(weapon)] : undefined;
       const gh = Math.min(cssH * (cssW > cssH ? 0.42 : 0.34), 330);
       const gw = gunArt ? gh * (gunArt.image.naturalWidth / gunArt.image.naturalHeight) : gh * 0.5;
       // anchored in the middle of the bottom of the screen with its edges off screen (the pictures are cut off at their edges), turning a little toward where the survivor aims
       const pivotX = cssW / 2, pivotY = cssH + gh * 0.64;
       // held out toward the screen with a little lean so it can be told what it is: it swings from leaning left, through straight, to leaning right as the aim goes from the left of the screen to the right
       const across = Math.max(-1, Math.min(1, (pointer.current.x - cssW / 2) / (cssW / 2)));
-      const lean = ((GUN_LEAN[weapon?.id ?? ''] ?? 30) * Math.PI) / 180;
+      const lean = ((GUN_LEAN[weapon ? artOf(weapon) : ''] ?? 30) * Math.PI) / 180;
       const aim = lean * 0.92 + across * 0.4;
+      if (weapon?.dual && gunArt) {
+        // two revolvers, one in each hand, held low and a little apart (the left one the right one turned round), each kicking back on its own
+        const dh = gh * 0.86, dw = dh * (gunArt.image.naturalWidth / gunArt.image.naturalHeight);
+        const reloadK = g.reloadProgress === null ? 0 : Math.sin(Math.min(1, g.reloadProgress) * Math.PI);
+        for (const side of ['L', 'R'] as const) {
+          const sgn = side === 'R' ? 1 : -1;
+          const kick = side === 'R' ? g.recoilR : g.recoilL;
+          const px = cssW / 2 + sgn * Math.min(cssW * 0.27, dw * 0.62), py = cssH + dh * 0.6;
+          const a = lean * 0.92 + sgn * across * 0.4 - reloadK * 0.18;
+          ctx.save();
+          ctx.translate(px - (py - cssH) * Math.sin(sgn * a), py + kick * 26 - reloadK * dh * 0.12);
+          ctx.rotate(sgn * a);
+          if (sgn < 0) ctx.scale(-1, 1);
+          ctx.drawImage(gunArt.image, -dw / 2, -dh, dw, dh);
+          if (kick > 0.55) {
+            const tx = (gunArt.tipX - 0.5) * dw, ty = -dh + 4;
+            const grad = ctx.createRadialGradient(tx, ty, 0, tx, ty, dh * 0.2);
+            grad.addColorStop(0, 'rgba(255,250,200,0.95)'); grad.addColorStop(0.35, 'rgba(255,170,50,0.7)'); grad.addColorStop(1, 'rgba(255,100,0,0)');
+            ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(tx, ty, dh * 0.2, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
       ctx.save();
       // reloading: the gun tips up and away while the magazine (or fuel tank) is swapped by a hand coming up from below the screen
       const reload = g.reloadProgress;
@@ -487,7 +512,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
       // the gun turns about a point below the screen; its base is kept where it was, so turning it does not slide it off the side of the screen
       ctx.translate(pivotX - (pivotY - cssH) * Math.sin(aim - tip * 0.16), pivotY + g.recoil * 22 - tip * gh * 0.1);
       ctx.rotate(aim - tip * 0.16);
-      if (gunArt) {
+      if (gunArt && !weapon?.dual) {
         ctx.drawImage(gunArt.image, -gw / 2, -gh, gw, gh);
         if (g.recoil > 0.55) {
           const tx = (gunArt.tipX - 0.5) * gw, ty = -gh + 4;
@@ -498,11 +523,11 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
           ctx.fillStyle = grad;
           ctx.beginPath(); ctx.arc(tx, ty, gh * 0.22, 0, Math.PI * 2); ctx.fill();
         }
-      } else {
+      } else if (!weapon?.dual) {
         ctx.fillStyle = '#2a2a2a';
         ctx.fillRect(-18, -gh * 0.6, 36, gh * 0.6);
       }
-      if (reload !== null) drawReload(ctx, reload, gw, gh, weapon?.id === 'flamethrower');
+      if (reload !== null && !weapon?.dual) drawReload(ctx, reload, gw, gh, weapon?.id === 'flamethrower');
       ctx.restore();
 
       // what the survivor was struck by: a bullet hole, claw marks, or a blast, flashing across the picture

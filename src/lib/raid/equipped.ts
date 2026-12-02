@@ -13,10 +13,10 @@ export function loadEquipped(userId: string | undefined): Equipped {
   try {
     const now = localStorage.getItem(key(userId));
     if (now) return JSON.parse(now) as Equipped;
-    // the first time with five guns a class: a choice of the third gun or above (pistols, automatics, heavy weapons) is the gun above it now, a new gun was put in the middle
+    // the first time with five guns a class: in the heavy weapons a new gun (the Gatling Laser) was put in the middle, so a choice of the third gun or above is the gun above it now; the other classes got theirs on top
     const was = JSON.parse(localStorage.getItem(oldKey(userId)) ?? '{}') as Equipped;
     const out: Equipped = { ...was };
-    for (const cls of ['pistol', 'automatic', 'explosive'] as WeaponClass[]) { const t = was[cls]; if (t && t >= 3) out[cls] = Math.min(5, t + 1) as 1 | 2 | 3 | 4 | 5; }
+    for (const cls of ['explosive'] as WeaponClass[]) { const t = was[cls]; if (t && t >= 3) out[cls] = Math.min(5, t + 1) as 1 | 2 | 3 | 4 | 5; }
     localStorage.setItem(key(userId), JSON.stringify(out));
     return out;
   } catch { return {}; }

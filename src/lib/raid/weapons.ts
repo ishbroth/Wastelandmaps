@@ -27,6 +27,11 @@ export interface Weapon {
   blastDamage?: number;
   /** An energy weapon: its shots are beams of light, not bullets or flame. */
   beam?: boolean;
+  /** Two guns, one in each hand: a trigger pull fires two shots a hair apart (the right hand then the left, or the other way round, alternating), each its own hit. `damage` is each shot's. */
+  dual?: boolean;
+  /** A shotgun: a blast with a big flash that also hurts the enemies near the one it hit, for half the damage (the spread is a share of the picture's width). */
+  shotgun?: boolean;
+  spread?: number;
   /** Shots per fight, for the weapons that cannot fire forever. */
   ammo?: number;
   /** Rounds before it has to be reloaded (the pistols, the automatics and the sniper rifles; the flamethrower's tank is the default magazine). */
@@ -52,9 +57,9 @@ export const WEAPON_CLASSES: Record<WeaponClass, { label: string; /** Where it s
     tiers: [
       { id: 'sw29', name: 'Smith & Wesson Model 29', real: 'Smith & Wesson Model 29, .44 Magnum revolver', tier: 1, damage: 14, rate: 3, mag: 6, recipe: {} },
       { id: 'm1911', name: 'Colt M1911', real: 'Colt M1911, .45 ACP semi-automatic pistol', tier: 2, damage: 26, rate: 2.2, mag: 16, recipe: { steel: 3, springs: 2, screws: 2 } },
-      { id: 'python', name: 'Colt Python', real: 'Colt Python, .357 Magnum revolver', tier: 3, damage: 33, rate: 2.4, mag: 6, recipe: { steel: 4, springs: 2, screws: 2, adhesive: 1, oil: 1 } },
-      { id: 'deagle', name: 'Desert Eagle', real: 'IMI Desert Eagle, .50 Action Express pistol', tier: 4, damage: 40, rate: 2, mag: 16, recipe: { steel: 4, springs: 3, screws: 2, adhesive: 1, gears: 2, oil: 1 } },
-      { id: 'sw500', name: 'Smith & Wesson Model 500', real: 'Smith & Wesson Model 500, .500 S&W Magnum revolver', tier: 5, damage: 65, rate: 1.5, mag: 6, recipe: { steel: 5, springs: 3, gears: 3, screws: 2, oil: 2, adhesive: 1, glass: 1 } },
+      { id: 'deagle', name: 'Desert Eagle', real: 'IMI Desert Eagle, .50 Action Express pistol', tier: 3, damage: 40, rate: 2, mag: 16, recipe: { steel: 4, springs: 3, screws: 2, adhesive: 1 } },
+      { id: 'sw500', name: 'Smith & Wesson Model 500', real: 'Smith & Wesson Model 500, .500 S&W Magnum revolver', tier: 4, damage: 65, rate: 1.5, mag: 6, recipe: { steel: 5, springs: 3, gears: 3, screws: 2, oil: 2 } },
+      { id: 'dual500', name: 'Dual S&W Model 500', real: 'Two Smith & Wesson Model 500 revolvers, one in each hand', tier: 5, damage: 42, rate: 1.5, dual: true, mag: 12, recipe: { steel: 6, springs: 4, gears: 3, screws: 2, oil: 2 } },
     ],
   },
   automatic: {
@@ -63,9 +68,9 @@ export const WEAPON_CLASSES: Record<WeaponClass, { label: string; /** Where it s
     tiers: [
       { id: 'uzi', name: 'Uzi', real: 'IMI Uzi, 9mm submachine gun', tier: 1, damage: 7, rate: 10, auto: true, mag: 60, recipe: { steel: 2, springs: 1, plastic: 1 } },
       { id: 'mp5', name: 'Heckler & Koch MP5', real: 'Heckler & Koch MP5, 9mm submachine gun', tier: 2, damage: 10, rate: 11, auto: true, mag: 80, recipe: { steel: 3, springs: 2, gears: 1, plastic: 1 } },
-      { id: 'm16', name: 'Colt M16A2', real: 'Colt M16A2, 5.56mm assault rifle', tier: 3, damage: 13, rate: 10, auto: true, mag: 80, recipe: { steel: 4, gears: 2, springs: 2, plastic: 1, oil: 1 } },
-      { id: 'ak47', name: 'AK-47', real: 'Kalashnikov AK-47, 7.62mm assault rifle', tier: 4, damage: 16, rate: 9, auto: true, mag: 80, recipe: { steel: 5, gears: 3, springs: 2, plastic: 2, oil: 1 } },
-      { id: 'm249', name: 'M249 SAW', real: 'FN M249 SAW, 5.56mm light machine gun', tier: 5, damage: 20, rate: 12, auto: true, mag: 100, recipe: { steel: 6, gears: 3, springs: 3, plastic: 2, oil: 2, screws: 1 } },
+      { id: 'ak47', name: 'AK-47', real: 'Kalashnikov AK-47, 7.62mm assault rifle', tier: 3, damage: 16, rate: 9, auto: true, mag: 80, recipe: { steel: 4, gears: 2, springs: 2, plastic: 1, oil: 1 } },
+      { id: 'm249', name: 'M249 SAW', real: 'FN M249 SAW, 5.56mm light machine gun', tier: 4, damage: 20, rate: 12, auto: true, mag: 100, recipe: { steel: 5, gears: 3, springs: 2, plastic: 2, oil: 2, screws: 1 } },
+      { id: 'aa12', name: 'Atchisson AA-12', real: 'Atchisson AA-12, automatic 12-gauge combat shotgun', tier: 5, damage: 110, rate: 2.2, auto: true, shotgun: true, spread: 0.06, mag: 20, recipe: { steel: 6, gears: 3, springs: 3, plastic: 2, oil: 2, screws: 1 } },
     ],
   },
   sniper: {
@@ -91,6 +96,9 @@ export const WEAPON_CLASSES: Record<WeaponClass, { label: string; /** Where it s
     ],
   },
 };
+
+/** The picture a gun is drawn from: the dual pistols are two of the S&W Model 500's. */
+export const artOf = (w: Weapon): string => (w.dual ? 'sw500' : w.id);
 
 export const WEAPON_CLASS_IDS: WeaponClass[] = ['pistol', 'automatic', 'sniper', 'explosive'];
 
