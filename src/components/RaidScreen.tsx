@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { finishRaid, startRaid, useStimpak, useTime, type Account } from '../lib/account';
 import { loadRaidAssets, type RaidAssets } from '../lib/raid/assets';
+import LoadBar from './LoadBar';
 import { playSound } from '../lib/raid/audio';
 import { artOf } from '../lib/raid/weapons';
 import { blastFiles, enemyFiles, hasVoice, nextBlast, playBlast, playEnemy, preloadSfx } from '../lib/sfx';
@@ -89,6 +90,9 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
   /** Looking through the sniper scope: how far zoomed in (1 to 1.5, eased), and which point of the picture (as a share of its width and height) is in the middle of the scope. */
   const scope = useRef({ zoom: 1, pu: 0.5, pv: 0.62, drag: null as null | { x: number; y: number; pu: number; pv: number; moved: boolean } });
   const [phase, setPhase] = useState<'loading' | 'fighting' | 'won' | 'lost' | 'error'>('loading');
+  /** The fight is slow to come up: a way out is offered (the screen is never left black with nothing to press). */
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = window.setTimeout(() => setSlow(true), 9000); return () => window.clearTimeout(t); }, []);
   // the size of the screen right now: turning the phone gives the new size a moment late (the viewport units lag behind on some phones), so it is read again a few times after every turn
   const [screenBox, setScreenBox] = useState({ w: window.innerWidth, h: window.innerHeight });
   useEffect(() => {
@@ -749,7 +753,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
         }}
         onPointerCancel={() => { pointer.current.down = false; aiming.current = false; scope.current.drag = null; }}
       />
-      {phase === 'loading' && <div className="rm-raid-center">GETTING READY…</div>}
+      {phase === 'loading' && <div className="rm-raid-center rm-raid-wait"><LoadBar label="LOADING" />{slow && <button type="button" className="rm-btn" style={{ marginTop: 18 }} onClick={onExit}>BACK</button>}</div>}
       {guestGate && (
         <div className="rm-raid-center rm-raid-gate" role="dialog" aria-label="Sign in to fight">
           <p>SIGN IN OR REGISTER YOUR VAULT TO FIGHT, CLEAR THIS PLACE AND KEEP THE LOOT.</p>

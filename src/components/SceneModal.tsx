@@ -24,6 +24,7 @@ import VacationCog from './VacationCog';
 import { spawnsForSpot, spawnsAreMarked } from '../lib/raid/spawnData';
 import { fetchSpawnTags } from '../lib/raid/spawnTags';
 import type { Spawns } from '../lib/raid/engine';
+import LoadBar from './LoadBar';
 import { lootSummary, planEnemies, type RaidPlan } from '../lib/raid/raid';
 import { lootName } from '../lib/raid/loot';
 
@@ -180,6 +181,14 @@ export default function SceneModal({ vacation, onVacation, zones = [], startOn =
     if (startRaid && reveal && raid && !autoRaided.current && !account.cleared.has(spot.id)) { autoRaided.current = true; setRaiding(true); }
   }, [startRaid, reveal, raid, account.cleared, spot.id]);
 
+  const [bootGaveUp, setBootGaveUp] = useState(false);
+  const [bootSlow, setBootSlow] = useState(false);
+  useEffect(() => { if (!startRaid) return; const t = window.setTimeout(() => setBootSlow(true), 9000); return () => window.clearTimeout(t); }, [startRaid]);
+  useEffect(() => { if (!startRaid) return; const t = window.setTimeout(() => setBootGaveUp(true), 30_000); return () => window.clearTimeout(t); }, [startRaid]);
+  /** Opened by CLEAR: the loading bar covers everything until the fight itself is on the screen (which then has its own bar while it gets ready). */
+  const fightUp = raiding && !!reveal && !!raid && tags?.id === spot.id;
+  const booting = !!startRaid && !account.cleared.has(spot.id) && !fightUp && !bootGaveUp;
+
   // a snapshot that has just been unlocked opens by itself
   useEffect(() => {
     // only a snapshot that has just been paid for opens by itself; one that was already theirs waits for the SNAPSHOT button
@@ -254,7 +263,7 @@ export default function SceneModal({ vacation, onVacation, zones = [], startOn =
               {!ownershipKnown ? (
                 <button type="button" className="rm-btn rm-developing" disabled><CogSpinner /> CHECKING YOUR FILM…</button>
               ) : paid.state.kind === 'working' || (ownedAlready && paid.state.kind !== 'error') ? (
-                <button type="button" className="rm-btn rm-developing" disabled><CogSpinner /> RETRIEVING FILM… 20 SECONDS</button>
+                <button type="button" className="rm-btn rm-developing" disabled><CogSpinner /> RETRIEVING FILM<LoadBar seconds={20} /></button>
               ) : (
                 <button type="button" className="rm-btn" onClick={() => (!account.session ? onAccount() : (account.credits ?? 0) < cost ? setBuying(true) : void paid.run())}>{home ? 'BLOW UP MY HOME' : 'UNLOCK'} FOR <Caps n={account.session ? `${caps(cost)}/${caps(account.credits ?? 0).toLocaleString('en-US')}` : caps(cost)} /></button>
               )}
@@ -290,6 +299,7 @@ export default function SceneModal({ vacation, onVacation, zones = [], startOn =
       </div>
       {buying && <BuyCaps onClose={() => setBuying(false)} onBought={() => void account.refresh()} />}
       {entering && home && <VaultHome title={spot.name} account={account} onExit={() => setEntering(false)} vacation={vacation} />}
+      {booting && <div className="rm-raid rm-raid-boot"><div style={{ display: 'grid', justifyItems: 'center', gap: 18 }}><LoadBar label="LOADING" />{bootSlow && <button type="button" className="rm-btn" onClick={() => setBootGaveUp(true)}>BACK</button>}</div></div>}
       {raiding && reveal && raid && tags?.id === spot.id && (
         <RaidScreen metroId={metroId} plan={raid} placeId={spot.id} imageUrl={reveal.after} spawns={spawnsForSpot(spot, tags.spawns)} tagged={!!tags.spawns} account={account} sound={sound} onExit={() => setRaiding(false)} onSignIn={onAccount} guestPreview={!account.session && gated} />
       )}
