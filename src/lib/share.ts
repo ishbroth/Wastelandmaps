@@ -47,8 +47,9 @@ export async function shareMapView(state: ShareState): Promise<'shared' | 'copie
   try {
     if (isNative()) { await Share.share({ title, text: title, url: url.href, dialogTitle: title }); return 'shared'; }
     if (navigator.share) { await navigator.share({ title, text: title, url: url.href }); return 'shared'; }
-    await navigator.clipboard.writeText(url.href);
-    return 'copied';
+    // on a computer with no share menu: the mail program, with the link in it
+    window.location.href = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(`${title}: ${url.href}`)}`;
+    return 'shared';
   } catch (e) {
     return (e as Error)?.name === 'AbortError' ? 'shared' : 'failed';
   }

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { galleryUrl, loadGallery, type Account, type GalleryItem } from '../lib/account';
 import { distanceMeters } from '../lib/wasteland';
 import { loadIndex, metroAt } from '../lib/metros';
-import { shareImage } from '../lib/poster';
+import { saveImage, shareImage } from '../lib/poster';
 import { loadMetro } from '../lib/metros';
 import { PERSONAL_CATEGORY, type PersonalKind } from '../lib/personal';
 import { type CategoryId } from '../lib/wasteland';
@@ -110,6 +110,16 @@ export default function Gallery({ account, onNow }: { account: Account; onNow: (
     if (i !== index) setIndex(Math.max(0, Math.min(shown.length - 1, i)));
   };
 
+  /** A picture opened large (tap it). */
+  const [big, setBig] = useState<{ url: string; name: string } | null>(null);
+  const saveIt = async (it: GalleryItem) => {
+    const url = urls[it.id];
+    if (!url || url === 'none') return;
+    try {
+      const blob = await (await fetch(url)).blob();
+      await saveImage(blob, `${it.name.replace(/[^A-Za-z0-9]+/g, '-')}-wastelandmaps.png`, it.name);
+    } catch { setNote('That could not be saved'); window.setTimeout(() => setNote(''), 2600); }
+  };
   const share = async (it: GalleryItem) => {
     const url = urls[it.id];
     if (!url || url === 'none') return;
@@ -149,11 +159,16 @@ export default function Gallery({ account, onNow }: { account: Account; onNow: (
                   return (
                     <figure className="rm-gallery-slide" key={it.id}>
                       <div className="rm-gallery-frame">
-                        {url && url !== 'none' ? <img src={url} alt={it.name} draggable={false} /> : <div className="rm-gallery-wait">{url === 'none' ? 'THIS PICTURE IS NOT AVAILABLE RIGHT NOW' : 'LOADING…'}</div>}
+                        {url && url !== 'none' ? <img src={url} alt={it.name} draggable={false} className="rm-gallery-img" onClick={() => setBig({ url, name: it.name })} /> : <div className="rm-gallery-wait">{url === 'none' ? 'THIS PICTURE IS NOT AVAILABLE RIGHT NOW' : 'LOADING…'}</div>}
                         {url && url !== 'none' && (
+                          <>
+                          <button type="button" className="rm-gallery-share rm-gallery-save" onClick={() => void saveIt(it)} aria-label={`Save the picture of ${it.name}`} title="Save this picture">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                          </button>
                           <button type="button" className="rm-gallery-share" onClick={() => void share(it)} aria-label={`Share the picture of ${it.name}`} title="Share this picture">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                           </button>
+                        </>
                         )}
                       </div>
                       <figcaption><b>{it.name}</b>{cities[it.id] ? <i>{cities[it.id]}</i> : null}</figcaption>
@@ -161,6 +176,7 @@ export default function Gallery({ account, onNow }: { account: Account; onNow: (
                   );
                 })}
               </div>
+              {big && <div className="rm-lightbox" role="dialog" aria-label={big.name} onClick={() => setBig(null)}><img src={big.url} alt={big.name} /><button type="button" className="rm-lightbox-x" aria-label="Close" onClick={() => setBig(null)}>×</button></div>}
               <p className="rm-gallery-count" aria-live="polite">{Math.min(index + 1, shown.length)} OF {shown.length}{note ? ` · ${note}` : ''}</p>
             </>
           )}

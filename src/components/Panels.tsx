@@ -394,9 +394,8 @@ export function SharePanel({ query, look, account, mapPoster, atlasFocus }: { at
   };
   return (
     <div className="rm-share">
-      <input className="rm-link" readOnly value={link || 'Pick a place first'} onFocus={(e) => e.currentTarget.select()} aria-label="Share link" />
       <div className="rm-row-buttons">
-        <button type="button" className="rm-btn" disabled={!link} onClick={copy}>{copied ? 'COPIED' : 'COPY'}</button>
+        <button type="button" className="rm-btn" disabled={!link} onClick={copy}>{copied ? 'COPIED' : 'COPY LINK'}</button>
         <button type="button" className="rm-btn" disabled={!link || working} onClick={() => void print()}>PRINT</button>
         <button type="button" className="rm-btn" disabled={!link || working} onClick={() => void save()}>{working ? 'WORKING…' : 'SAVE'}</button>
       </div>
@@ -405,8 +404,8 @@ export function SharePanel({ query, look, account, mapPoster, atlasFocus }: { at
       <p className="rm-fine">
         Map imagery belongs to Google and is for your own use; WastelandMaps is an unofficial fan project and is not affiliated with any game publisher or developer.
       </p>
-      <Leaderboard account={account} />
       <AtlasProgress focus={atlasFocus ?? null} />
+      <Leaderboard account={account} />
     </div>
   );
 }
