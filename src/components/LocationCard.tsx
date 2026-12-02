@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { placeIcon } from '../lib/placeIcons';
 import BinocButton from './BinocButton';
 import { iconHtmlFor } from '../lib/landmarkIcons';
+import { estimateSeconds, formatMinutes } from '../lib/navigation';
 import { distanceMeters, subtitle, type LatLng, type Spot, type Wasteland } from '../lib/wasteland';
 
 const miles = (m: number) => (m < 160 ? `${Math.round(m * 3.281)} ft` : `${(m / 1609.34).toFixed(1)} mi`);
@@ -72,7 +73,7 @@ export default function LocationCard({ waiting, spot, from, here, visited, clear
       {waiting && !visited && <p className="rm-waiting">WAITING FOR YOU: {waiting}</p>}
       {!here && from && (
         <p className="rm-card-trip">
-          <span>{miles(away)} from you</span>
+          <span>{miles(away)} from you · {formatMinutes(estimateSeconds(away))}</span>
         </p>
       )}
       {onWalk && <BinocButton className="rm-card-walk" on={!!walkOn} onClick={onWalk} title={walkOn ? undefined : 'Unlock the snapshot of this place to walk its street'} />}

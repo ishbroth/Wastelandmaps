@@ -214,6 +214,12 @@ export function formatDistance(m: number, walking = false): string {
   return mi < 10 ? `${mi.toFixed(1)} mi` : `${Math.round(mi)} mi`;
 }
 
+/** About how long it takes to get a straight-line distance (metres): on foot when it is near, by road otherwise (slower in a town, faster on the long roads). */
+export function estimateSeconds(m: number): number {
+  if (m < 1200) return m / 1.35;
+  return (m * 1.3) / (m < 15000 ? 11 : 20);
+}
+
 /** "12 min", "1 h 5 min". */
 export function formatMinutes(seconds: number): string {
   const min = Math.max(1, Math.round(seconds / 60));
