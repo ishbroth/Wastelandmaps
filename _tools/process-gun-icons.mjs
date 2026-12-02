@@ -5,7 +5,8 @@ import sharp from 'sharp';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const IN = path.join(ROOT, '_data', 'gunicons'), OUT = path.join(ROOT, 'public', 'raid', 'gunicons');
 fs.mkdirSync(OUT, { recursive: true });
-for (const f of fs.readdirSync(IN).filter((x) => x.endsWith('.png'))) {
+const only = process.argv.slice(2);
+for (const f of fs.readdirSync(IN).filter((x) => x.endsWith('.png') && (!only.length || only.includes(x.replace('.png', ''))))) {
   const { data, info } = await sharp(path.join(IN, f)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   let x0 = info.width, y0 = info.height, x1 = 0, y1 = 0;
   for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) {

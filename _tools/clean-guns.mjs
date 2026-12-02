@@ -7,7 +7,8 @@ const dir = 'public/raid/guns/';
 const manifestPath = 'public/raid/manifest.json';
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 
-for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.webp'))) {
+const only = process.argv.slice(2);
+for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.webp') && (!only.length || only.includes(f.replace('.webp', ''))))) {
   const id = file.replace('.webp', '');
   const { data, info } = await sharp(fs.readFileSync(dir + file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width: w, height: h } = info;

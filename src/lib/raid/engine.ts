@@ -38,17 +38,17 @@ export const MAX_HITS = 3;
 /** The survivor's health bar at level 0 (a blow takes 25 to 40 of it, so about three blows end it), and how much more it holds at each level: one per cent. The weakest enemy cannot take three blows' worth (99) once the bar passes it, around level 10. */
 export const BASE_HEALTH = 91;
 /**
- * How the fights grow with the survivor's level. Each wave sends 10% more enemies per level (counted from the wave's own starting number and rounded down: a wave of 5 sends a sixth
- * at level 2, a wave of one needs level 10 for its second), every enemy is half of one per cent stronger per level (health and the blows it lands), and every 20 levels one more
+ * How the fights grow with the survivor's level. Each wave sends 6% more enemies per level, up to three and a half times as many (counted from the wave's own starting number and rounded down), every enemy is eight tenths of one per cent stronger per level (health and the blows it lands), and every 25 levels one more
  * full wave (as big as the last) is sent before the boss. Vault 0, all bosses, is left as it is.
  */
 export function scaledWaves(plan: RaidPlan, level: number): number[] {
   if (plan.bossOnly || level <= 0) return plan.waves;
-  const waves = plan.waves.map((size) => Math.max(size, Math.floor(size * (1 + 0.1 * level) + 1e-9)));
-  for (let i = 0; i < Math.floor(level / 20); i++) waves.push(waves[waves.length - 1]);
+  const mult = Math.min(3.5, 1 + 0.06 * level);
+  const waves = plan.waves.map((size) => Math.max(size, Math.floor(size * mult + 1e-9)));
+  for (let i = 0; i < Math.floor(level / 25); i++) waves.push(waves[waves.length - 1]);
   return waves;
 }
-export const strengthForLevel = (level: number): number => 1 + 0.005 * Math.max(0, level);
+export const strengthForLevel = (level: number): number => 1 + 0.008 * Math.max(0, level);
 export const scaledTotal = (plan: RaidPlan, level: number): number => scaledWaves(plan, level).reduce((a, b) => a + b, 0) + (plan.boss ? 1 : 0);
 
 export const healthForLevel = (level: number): number => BASE_HEALTH * (1 + 0.01 * Math.max(0, level));

@@ -41,9 +41,11 @@ const GUNS = {
   m1911: GUN('a Colt M1911 .45 pistol'),
   sw29: GUN('a Smith & Wesson Model 29 .44 Magnum revolver with a long barrel'),
   deagle: GUN('an IMI Desert Eagle .50 pistol, big and angular'),
+  python: GUN('a Colt Python .357 Magnum revolver with a long ribbed barrel, blued steel and wooden grips'),
   sw500: GUN('a Smith & Wesson Model 500 revolver with a very long barrel and a compensator'),
   uzi: GUN('an IMI Uzi submachine gun with the stock folded'),
   mp5: GUN('a Heckler & Koch MP5 submachine gun'),
+  m16: GUN('a Colt M16A2 assault rifle with a triangular handguard, a carrying handle and a black stock, only the hands and forearms and the rifle visible (no head, no helmet, no body, nothing else in the picture)'),
   ak47: GUN('a Kalashnikov AK-47 assault rifle with a wooden stock and curved magazine'),
   m249: GUN('an FN M249 SAW belt-fed light machine gun with its bipod folded'),
   model70: GUN('a Winchester Model 70 bolt-action hunting rifle with a wooden stock and a scope'),
@@ -53,6 +55,7 @@ const GUNS = {
   flamethrower: GUN('an M2 flamethrower: a long wand with a nozzle and pilot flame, fed by a hose from a backpack'),
   m79: GUN('an M79 grenade launcher with a short wooden stock and a fat single barrel'),
   missile: GUN('an M72 LAW rocket launcher, a long olive-drab tube held on the shoulder'),
+  gatlaser: GUN('a Fallout Gatling Laser: a heavy rotary energy weapon with six glowing red lenses on a rotating barrel cluster, a big battery pack and chunky metal housing'),
   fatman: GUN('a Fallout Fat Man mini-nuke launcher, a bulky catapult-like launcher loaded with a small nuclear warhead'),
 };
 
