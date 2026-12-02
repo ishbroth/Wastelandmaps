@@ -89,7 +89,9 @@ export function planFor(id: string, worth: number): RaidPlan {
 
   // never more kinds than pieces (a win pays at least one of each kind)
   const kinds = Math.min(lootRangeFor(worth)[0], 1 + Math.floor(rand() * 3));
-  const loot = [...LOOT_TYPES].map((l) => l.id).sort(() => rand() - 0.5).slice(0, kinds) as LootId[];
+  const loot = LOOT_TYPES.filter((l) => l.id !== 'nuclear').map((l) => l.id).sort(() => rand() - 0.5).slice(0, kinds) as LootId[];
+  // nuclear material turns up only in the richer places (about one in four of them), in place of one of the usual kinds
+  if (worth >= 40 && hashString(`${id}|nuclear`) % 4 === 0) loot[loot.length - 1] = 'nuclear';
   const waves = wavesFor(total);
   return { worth, enemies, boss, waves, total: waves.reduce((a, b) => a + b, 0), lootTypes: loot, lootRange: lootRangeFor(worth) };
 }

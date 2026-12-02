@@ -16,7 +16,9 @@ import { callerId, corsHeaders, reply, serviceClient } from '../_shared/common.t
 import { FREE_LANDMARKS as FREE } from '../_shared/freeLandmarks.ts';
 import { VAULT_ZERO_BOSSES, VAULT_ZERO_ID, VAULT_ZERO_LOOT, VAULT_ZERO_RAID_XP, VAULT_ZERO_RAID_XP_ID, rollVaultZeroLoot } from '../_shared/vaultZero.ts';
 
-const LOOT = ['steel', 'wood', 'springs', 'adhesive', 'screws', 'concrete', 'glass', 'circuitry', 'oil', 'gears', 'plastic'];
+const LOOT = ['steel', 'wood', 'springs', 'adhesive', 'screws', 'concrete', 'glass', 'circuitry', 'oil', 'gears', 'plastic', 'nuclear'];
+/** The kinds the first-clear bonus is dealt from (nuclear material is only found in the richer places). */
+const BONUS_LOOT = LOOT.filter((k) => k !== 'nuclear');
 const WORTHS = [10, 15, 20, 30, 50, 75];
 const MAX_RAIDS_PER_HOUR = 30;
 
@@ -141,7 +143,7 @@ Deno.serve(async (req) => {
       if (first === true) {
         firstClear = true;
         const pick = new Uint32Array(5); crypto.getRandomValues(pick);
-        for (const n of pick) { const kind = LOOT[n % LOOT.length]; loot[kind] = (loot[kind] ?? 0) + 1; }
+        for (const n of pick) { const kind = BONUS_LOOT[n % BONUS_LOOT.length]; loot[kind] = (loot[kind] ?? 0) + 1; }
       }
     }
     const { data: paid, error } = await db.rpc('grant_loot', { p_user: user, p_loot: loot });
@@ -167,7 +169,7 @@ Deno.serve(async (req) => {
       const { data: home } = await db.from('user_home').select('place_id').eq('user_id', user).maybeSingle();
       if (home && home.place_id === placeId.slice(3)) {
         const { data: first } = await db.rpc('claim_home_clear_bonus', { p_user: user });
-        if (first === true) { const pick = new Uint32Array(5); crypto.getRandomValues(pick); for (const n of pick) { const kind = LOOT[n % LOOT.length]; total[kind] = (total[kind] ?? 0) + 1; } }
+        if (first === true) { const pick = new Uint32Array(5); crypto.getRandomValues(pick); for (const n of pick) { const kind = BONUS_LOOT[n % BONUS_LOOT.length]; total[kind] = (total[kind] ?? 0) + 1; } }
       }
     }
     const { data: paid, error } = await db.rpc('grant_loot', { p_user: user, p_loot: total });

@@ -11,6 +11,7 @@ export const STIMPAK_TRADES: Trade[] = [
   { id: 'glass', cost: { glass: 3, oil: 2, wood: 2 } },
   { id: 'concrete', cost: { concrete: 3, screws: 2, steel: 2 } },
   { id: 'circuitry', cost: { circuitry: 2, adhesive: 3, springs: 2 } },
+  { id: 'nuclear', cost: { nuclear: 1, glass: 2, adhesive: 2 } },
 ];
 
 /** Three ways to buy Legendary Time (slows the enemies for four seconds). */
@@ -21,6 +22,7 @@ export const TIME_TRADES: Trade[] = [
   { id: 'oilgears', cost: { circuitry: 2, gears: 3, oil: 2 } },
   { id: 'steelconcrete', cost: { concrete: 3, springs: 2, steel: 2 } },
   { id: 'plasticgears', cost: { plastic: 3, gears: 2, screws: 2 } },
+  { id: 'nuclearclock', cost: { nuclear: 1, circuitry: 2, gears: 2 } },
 ];
 
 /** How many of a trade the loot pays for: the most whole multiples of its cost that the bag holds. */

@@ -12,6 +12,7 @@ export const LOOT_TYPES = [
   { id: 'oil', name: 'Oil' },
   { id: 'gears', name: 'Gears' },
   { id: 'plastic', name: 'Plastic' },
+  { id: 'nuclear', name: 'Nuclear Material' },
 ] as const;
 
 /** The most of each kind a survivor can store. */

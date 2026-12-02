@@ -4,10 +4,8 @@ import { freeRenderFor } from '../lib/renders';
 import { LOOT_CAP } from '../lib/raid/loot';
 import { waitingLine } from '../lib/waitingLoot';
 import { enemiesLine, lootSummary, raidFor } from '../lib/raid/raid';
-import LockIcon from './LockIcon';
 import VacationCog from './VacationCog';
 import type { VacationChoice, VacationOffer } from './VaultHome';
-import { personalId, personalLocation } from '../lib/personal';
 import { isNative, purchasesAvailable } from '../lib/native';
 import Leaderboard from './Leaderboard';
 import AtlasProgress, { type AtlasFocus } from './AtlasProgress';
@@ -45,7 +43,9 @@ function snapshotUnlocked(account: Account, id: string): boolean {
 
 const miles = (m: number) => (m < 160 ? `${Math.round(m * 3.281)} ft` : `${(m / 1609.34).toFixed(1)} mi`);
 
-export function LocationsPanel({ metro, account, region, locations: everywhere, hidden, onToggleCategory, atlasOn, onToggleAtlas, atlasCount, selectedId, visited, cleared, onSelect, vacation, onVacation }: {
+export function LocationsPanel({ found, metro, account, region, locations: everywhere, hidden, onToggleCategory, atlasOn, onToggleAtlas, atlasCount, selectedId, visited, cleared, onSelect, vacation, onVacation }: {
+  /** The places discovered in person (for the order of the completed list by time). */
+  found: FoundPlace[];
   /** Vacation vaults: a cog beside [CLEARED] on a cleared place outside the home metro. */
   vacation?: VacationOffer;
   onVacation?: (choice: VacationChoice) => void;
@@ -85,24 +85,29 @@ export function LocationsPanel({ metro, account, region, locations: everywhere, 
     return m;
   }, [locations]);
 
-  // The list is a window that always shows ten places and scrolls through the rest: the window keeps its size (the height of the first ten rows)
-  // while the Pip-Boy stays where it is.
-  const listRef = useRef<HTMLUListElement | null>(null);
-  const [listHeight, setListHeight] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const ul = listRef.current;
-    if (!ul) return;
-    const measure = () => {
-      const items = Array.from(ul.children).slice(0, 10) as HTMLElement[];
-      if (rows.length <= 10 || items.length < 10) { setListHeight(null); return; }
-      const h = Math.ceil(items[9].getBoundingClientRect().bottom - items[0].getBoundingClientRect().top);
-      setListHeight((prev) => (prev !== null && Math.abs(prev - h) < 2 ? prev : h));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(ul);
-    return () => ro.disconnect();
-  }, [rows]);
+  // the three lists of the missions (available, active, completed), each a window of five rows with the fifth cut off a little
+  const [sort, setSort] = useState<'dist' | 'time'>('dist');
+  const foundAt = useMemo(() => new Map(found.map((f) => [f.id, f.foundAt])), [found]);
+  const sections = useMemo(() => {
+    const available: typeof rows = [], completed: typeof rows = [];
+    const active: { r: (typeof rows)[number]; g: number }[] = [];
+    for (const r of rows) {
+      const id = r.l.id, disc = visited.has(id), purged = cleared.has(id), glim = snapshotUnlocked(account, id);
+      // active: purged but not discovered (the loot is held), then discovered and glimpsed, then glimpsed only, then discovered only
+      if (purged && !disc) active.push({ r, g: 1 });
+      else if (purged) completed.push(r);
+      else if (disc && glim) active.push({ r, g: 2 });
+      else if (glim) active.push({ r, g: 3 });
+      else if (disc) active.push({ r, g: 4 });
+      else available.push(r);
+    }
+    active.sort((x, y) => x.g - y.g || x.r.d - y.r.d);
+    if (sort === 'time') completed.sort((x, y) => ((foundAt.get(x.l.id) ?? '') < (foundAt.get(y.l.id) ?? '') ? 1 : -1));
+    return { available, active: active.map((a) => a.r), completed };
+  }, [rows, visited, cleared, account.unlocked, account.cleared, sort, foundAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  const availWin = useFiveWindow(sections.available.length, sections.available);
+  const activeWin = useFiveWindow(sections.active.length, sections.active);
+  const doneWin = useFiveWindow(sections.completed.length, sections.completed);
 
   const selectedRow = useRef<HTMLLIElement | null>(null);
   useEffect(() => {
@@ -119,15 +124,9 @@ export function LocationsPanel({ metro, account, region, locations: everywhere, 
     else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
   }, [selectedId]);
 
-  if (!region) return <p className="rm-empty">No locations discovered. Pick a place to scan the wasteland.</p>;
-
-  return (
-    <div>
-      <p className="rm-foundline"><span>LANDMARKS</span> <b>{locations.length}</b></p>
-      <CategoryChips counts={counts} hidden={hidden} onToggle={onToggleCategory} />
-      {account.session && metro?.id && <AtlasBox account={account} metro={{ id: metro.id, name: metro.name ?? metro.id }} on={atlasOn} onToggle={onToggleAtlas} placed={atlasCount} />}
-      <ul className="rm-list" ref={listRef} style={listHeight ? { height: listHeight } : undefined}>
-        {rows.map(({ l, d }) => (
+  const renderRows = (list: typeof rows) => (
+    <>
+      {list.map(({ l, d }) => (
           <li key={l.id} ref={l.id === selectedId ? selectedRow : null} className="rm-row-li">
             <button type="button" className={`rm-row ${l.id === selectedId ? 'rm-row-selected' : ''}`} onClick={() => onSelect(l.id)}>
               <span className={`rm-row-icon${visited.has(l.id) ? ' rm-icon-filled' : ''}`} dangerouslySetInnerHTML={{ __html: iconHtmlFor(l.id, placeIcon(l.icon)) }} />
@@ -135,7 +134,7 @@ export function LocationsPanel({ metro, account, region, locations: everywhere, 
                 <b>{l.name}{visited.has(l.id) ? ' ✓' : ''}</b>
                 <i>{subtitle(l)}</i>
                 <small>{cleared.has(l.id) ? '[CLEARED]' : <>{enemiesLine(l)}{l.rads > 60 ? ` · ${l.rads} RADS` : ''} · loot: {lootSummary(raidFor(l))}</>}</small>
-                {waitingLine(account.waiting.get(l.id)) && <small className="rm-waiting">WAITING FOR YOU: {waitingLine(account.waiting.get(l.id))}</small>}
+                {cleared.has(l.id) && !visited.has(l.id) && waitingLine(account.waiting.get(l.id)) && <small className="rm-waiting">HELD: {waitingLine(account.waiting.get(l.id))}</small>}
               </span>
               <span className="rm-row-dist">{miles(d)}</span>
             </button>
@@ -144,52 +143,69 @@ export function LocationsPanel({ metro, account, region, locations: everywhere, 
             )}
           </li>
         ))}
-        {rows.length === 0 && <li className="rm-empty">Nothing here. Turn a category back on.</li>}
+    </>
+  );
+  if (!region) return <p className="rm-empty">No missions yet. Pick a place to scan the wasteland.</p>;
+
+  return (
+    <div>
+      <p className="rm-foundline"><span>LANDMARKS</span> <b>{locations.length}</b></p>
+      <CategoryChips counts={counts} hidden={hidden} onToggle={onToggleCategory} />
+      {account.session && metro?.id && <AtlasBox account={account} metro={{ id: metro.id, name: metro.name ?? metro.id }} on={atlasOn} onToggle={onToggleAtlas} placed={atlasCount} />}
+      <h3 className="rm-mission-head">AVAILABLE ({sections.available.length})</h3>
+      <ul className="rm-list rm-mission-list" ref={availWin.ref} style={availWin.style}>
+        {renderRows(sections.available)}
+        {sections.available.length === 0 && <li className="rm-empty">Nothing new here. Turn a category back on.</li>}
+      </ul>
+      <h3 className="rm-mission-head">ACTIVE ({sections.active.length})</h3>
+      <ul className="rm-list rm-mission-list" ref={activeWin.ref} style={activeWin.style}>
+        {renderRows(sections.active)}
+        {sections.active.length === 0 && <li className="rm-empty">Nothing under way.</li>}
+      </ul>
+      <h3 className="rm-mission-head">COMPLETED ({sections.completed.length})</h3>
+      {sections.completed.length > 1 && (
+        <div className="rm-sort-toggle" role="group" aria-label="Order of the completed missions">
+          <button type="button" className={sort === 'dist' ? 'on' : ''} aria-pressed={sort === 'dist'} onClick={() => setSort('dist')}>DIST</button>
+          <button type="button" className={sort === 'time' ? 'on' : ''} aria-pressed={sort === 'time'} onClick={() => setSort('time')}>TIME</button>
+        </div>
+      )}
+      <ul className="rm-list rm-mission-list" ref={doneWin.ref} style={doneWin.style}>
+        {renderRows(sections.completed)}
+        {sections.completed.length === 0 && <li className="rm-empty">Nothing completed yet.</li>}
       </ul>
     </div>
   );
 }
 
-/** A list that shows this many rows at a time and scrolls through the rest (the window keeps the height of its first rows). */
-function useRowWindow(count: number, max: number) {
+/** A list that shows five rows at a time and scrolls through the rest, the fifth cut off a little to show there is more. */
+function useFiveWindow(count: number, key: unknown) {
   const ref = useRef<HTMLUListElement | null>(null);
   const [height, setHeight] = useState<number | null>(null);
   useLayoutEffect(() => {
     const ul = ref.current;
     if (!ul) return;
     const measure = () => {
-      const items = Array.from(ul.children).slice(0, max) as HTMLElement[];
-      if (count <= max || items.length < max) { setHeight(null); return; }
-      const h = Math.ceil(items[max - 1].getBoundingClientRect().bottom - items[0].getBoundingClientRect().top);
+      const items = Array.from(ul.children) as HTMLElement[];
+      if (count <= 5 || items.length < 5) { setHeight(null); return; }
+      const h = Math.ceil(items[3].getBoundingClientRect().bottom - items[0].getBoundingClientRect().top + items[4].getBoundingClientRect().height * 0.55);
       setHeight((prev) => (prev !== null && Math.abs(prev - h) < 2 ? prev : h));
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(ul);
     return () => ro.disconnect();
-  }, [count, max]);
+  }, [count, key]);
   return { ref, style: height ? { height } : undefined };
 }
 
 /** The Data tab: credits, and every place found, newest first; a place opens on the map, and an unlocked snapshot opens ready to play. */
-export function AccountPanel({ account, found, iconOf, locationOf, metroRows, onChangeHome, onAccount, onGoTo, vacation, onVacation }: {
-  /** The place itself (what is there: enemies and loot), when it is known. */
-  locationOf: (id: string) => Location | undefined;
-  vacation?: VacationOffer;
-  onVacation?: (choice: VacationChoice) => void;
+export function AccountPanel({ account, metroRows, onChangeHome, onAccount }: {
   account: Account;
   onChangeHome: () => void;
-  found: FoundPlace[];
   /** How far along each metro is: the places looted out of the places that count, and whether it is cleared. */
   metroRows: { id: string; name: string; done: number; total: number; cleared: boolean }[];
-  /** The icon (as drawn on the map) of a found place. */
-  iconOf: (id: string) => string;
   onAccount: () => void;
-  onGoTo: (place: FoundPlace) => void;
-  onSnapshot?: (place: FoundPlace) => void;
 }) {
-  /** How the discovered places are ordered: by distance from home, or the newest first. */
-  const [sort, setSort] = useState<'dist' | 'time'>('dist');
   /** The "spend this loot?" question that is open, if any. */
   const [ask, setAsk] = useState<{ kind: 'stimpak' | 'time'; id: string } | { kind: 'gun'; id: WeaponClass } | null>(null);
   // the trade board: three offers each for stim paks and Legendary Time, each bought once, the board changing every four hours
@@ -204,32 +220,6 @@ export function AccountPanel({ account, found, iconOf, locationOf, metroRows, on
   const [equipped, setEquipped] = useState<Equipped>(() => loadEquipped(who));
   useEffect(() => { setEquipped(loadEquipped(who)); }, [who]);
   const equip = (cls: WeaponClass, tier: 1 | 2 | 3 | 4) => { const next = { ...equipped, [cls]: tier }; setEquipped(next); saveEquipped(who, next); };
-  // every place found, in the order found, starting with home
-  const homeId = account.home?.placeId ? personalId(account.home.placeId) : null;
-  const recent = useMemo(() => {
-    const oldest = [...found].sort((x, y) => (x.foundAt > y.foundAt ? 1 : x.foundAt < y.foundAt ? -1 : 0));
-    if (!homeId || !account.home) return oldest;
-    const mine = oldest.find((p) => p.id === homeId) ?? {
-      id: homeId, name: account.home.name || account.home.address || 'Home', oldName: null, metroId: null, city: null, state: null, country: null,
-      lat: account.home.lat ?? 0, lng: account.home.lng ?? 0, foundAt: '', worth: 10,
-    };
-    return [mine, ...oldest.filter((p) => p.id !== homeId)];
-  }, [found, homeId, account.home]);
-  const homeAt = account.home?.lat !== undefined && account.home?.lng !== undefined ? { lat: account.home.lat, lng: account.home.lng } : null;
-  const places = useMemo(() => {
-    const rows = recent.map((p) => ({ p, d: homeAt ? distanceMeters(homeAt, { lat: p.lat, lng: p.lng }) : 0 }));
-    rows.sort(sort === 'dist' ? (x, y) => x.d - y.d : (x, y) => (x.p.foundAt < y.p.foundAt ? 1 : x.p.foundAt > y.p.foundAt ? -1 : 0));
-    return rows;
-  }, [recent, sort, homeAt?.lat, homeAt?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // the addresses whose snapshot was paid for but that have not been visited yet, nearest to home first
-  const foundIds = new Set(found.map((f) => f.id));
-  const waitingPlaces = account.personal
-    .filter((q) => { const id = personalId(q.placeId); return id !== homeId && !foundIds.has(id) && snapshotUnlocked(account, id); })
-    .map((q) => ({ q, loc: personalLocation(q, true), d: homeAt ? distanceMeters(homeAt, { lat: q.lat, lng: q.lng }) : 0 }))
-    .sort((x, y) => x.d - y.d);
-  const foundWindow = useRowWindow(places.length, 6);
-  const waitingWindow = useRowWindow(waitingPlaces.length, 6);
   const [callsign, setCallsign] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const signedInId = account.session?.user.id;
@@ -278,9 +268,15 @@ export function AccountPanel({ account, found, iconOf, locationOf, metroRows, on
       <Packs onBought={() => void account.refresh()} />
 
       <h3>LOOT</h3>
-      <div className="rm-loot">
-        {LOOT_TYPES.map((l) => (
-          <span key={l.id} className={`rm-loot-item${(account.loot[l.id] ?? 0) === 0 ? ' rm-loot-none' : ''}${(account.loot[l.id] ?? 0) >= LOOT_CAP ? ' rm-loot-full' : ''}`} title={`Storage holds ${LOOT_CAP} of each`}>{l.name} [<b>{account.loot[l.id] ?? 0}</b>]</span>
+      <div className="rm-loot-screen" role="table" aria-label="Loot" title={`Storage holds ${LOOT_CAP} of each`}>
+        {[LOOT_TYPES.slice(0, 6), LOOT_TYPES.slice(6, 12)].map((col, i) => (
+          <div key={i} className="rm-loot-col" role="rowgroup">
+            {col.map((l) => (
+              <div key={l.id} role="row" className={`rm-loot-line${(account.loot[l.id] ?? 0) === 0 ? ' rm-loot-none' : ''}${(account.loot[l.id] ?? 0) >= LOOT_CAP ? ' rm-loot-full' : ''}`}>
+                <span role="cell">{l.name.toUpperCase()}</span><b role="cell">{String(account.loot[l.id] ?? 0).padStart(2, '0')}</b>
+              </div>
+            ))}
+          </div>
         ))}
       </div>
       {metroRows.length > 0 && (
@@ -354,74 +350,6 @@ export function AccountPanel({ account, found, iconOf, locationOf, metroRows, on
         );
       })()}
 
-      <h3>DISCOVERED LOCATIONS ({recent.length})</h3>
-      {recent.length === 0 && <p className="rm-empty">Nothing found yet. Fast travel to a place, or turn on AUTO-DISCOVER and go for a walk.</p>}
-      {recent.length > 1 && (
-        <div className="rm-sort-toggle" role="group" aria-label="Order of the discovered locations">
-          <button type="button" className={sort === 'dist' ? 'on' : ''} aria-pressed={sort === 'dist'} onClick={() => setSort('dist')}>DIST</button>
-          <button type="button" className={sort === 'time' ? 'on' : ''} aria-pressed={sort === 'time'} onClick={() => setSort('time')}>TIME</button>
-        </div>
-      )}
-      <ul className="rm-list rm-found-list" ref={foundWindow.ref} style={foundWindow.style}>
-        {places.map(({ p, d }) => {
-          const unlocked = snapshotUnlocked(account, p.id);
-          const cleared = account.cleared.has(p.id);
-          const loc = locationOf(p.id);
-          const waiting = waitingLine(account.waiting.get(p.id));
-          const choice = vacation?.ready ? vacation.choices.find((c) => c.placeId === p.id) : undefined;
-          return (
-            <li key={p.id} className="rm-row-li">
-              <button type="button" className="rm-row" onClick={() => onGoTo(p)}>
-                <span className="rm-row-icon rm-icon-filled" dangerouslySetInnerHTML={{ __html: iconOf(p.id) }} />
-                <span className="rm-row-text">
-                  <b>{p.name}</b>
-                  {p.city && <i>{[p.city, p.state].filter(Boolean).join(', ')}</i>}
-                  {cleared
-                    ? <small>[CLEARED]</small>
-                    : (
-                      <>
-                        {loc && <small>{enemiesLine(loc)}{loc.rads > 60 ? ` · ${loc.rads} RADS` : ''} · loot: {lootSummary(raidFor(loc))}</small>}
-                        <small><LockIcon open={unlocked} /> SNAPSHOT {unlocked ? 'UNLOCKED' : 'LOCKED'}</small>
-                      </>
-                    )}
-                  {waiting && <small className="rm-waiting">WAITING FOR YOU: {waiting}</small>}
-                </span>
-                {homeAt && <span className="rm-row-dist">{miles(d)}</span>}
-              </button>
-              {choice && onVacation && <VacationCog name={p.name} onClick={() => onVacation(choice)} />}
-            </li>
-          );
-        })}
-      </ul>
-
-      {waitingPlaces.length > 0 && (
-        <>
-          <h3>WAITING ({waitingPlaces.length})</h3>
-          <p className="rm-fine">Snapshots you have unlocked of places you have not been to yet, nearest to home first.</p>
-          <ul className="rm-list rm-found-list" ref={waitingWindow.ref} style={waitingWindow.style}>
-            {waitingPlaces.map(({ q, loc, d }) => {
-              const cleared = account.cleared.has(loc.id);
-              const waiting = waitingLine(account.waiting.get(loc.id));
-              const place: FoundPlace = { id: loc.id, name: q.name, oldName: null, metroId: null, city: null, state: null, country: null, lat: q.lat, lng: q.lng, foundAt: '', worth: 0 };
-              return (
-                <li key={loc.id} className="rm-row-li">
-                  <button type="button" className="rm-row" onClick={() => onGoTo(place)}>
-                    <span className="rm-row-icon" dangerouslySetInnerHTML={{ __html: iconHtmlFor(loc.id, placeIcon(loc.icon)) }} />
-                    <span className="rm-row-text">
-                      <b>{q.name}</b>
-                      <i>{q.address}</i>
-                      {cleared
-                        ? <small>[CLEARED]{waiting && <span className="rm-waiting"> · WAITING FOR YOU: {waiting}</span>}</small>
-                        : <small>{enemiesLine(loc)} · loot: {lootSummary(raidFor(loc))}</small>}
-                    </span>
-                    {homeAt && <span className="rm-row-dist">{miles(d)}</span>}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
       <LegalLinks />
       <DeleteLine balance={account.credits ?? 0} />
     </div>

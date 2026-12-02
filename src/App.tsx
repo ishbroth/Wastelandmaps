@@ -17,7 +17,7 @@ import { keepScreenOn } from './lib/awake';
 import { askForLocation, getFix, locationState, openLocationSettings, watchFixes, type GeoError } from './lib/geo';
 import { isNative, onAppUrl, onResume, openExternal, storeUrl } from './lib/native';
 import { addressAt, resolveSuggestion, type PickedPlace, type Suggestion } from './lib/addressSearch';
-import { iconHtmlFor, landmarkIcon } from './lib/landmarkIcons';
+import { landmarkIcon } from './lib/landmarkIcons';
 import type { MapPosterInput } from './lib/poster';
 import { addressIcon, placeIcon } from './lib/placeIcons';
 import { personalId, personalLocation, type PersonalPlace } from './lib/personal';
@@ -295,11 +295,6 @@ export default function App() {
       },
     };
   }, [account, found, mapLocations]);
-  /** The icon of a found place, for the Data tab's list: the place's own when it is on the loaded map, the landmark's when it is a permanent one. */
-  const iconOfFound = useCallback((id: string): string => {
-    const loc = mapLocations.find((l) => l.id === id);
-    return iconHtmlFor(id, placeIcon(loc?.icon ?? 'monument'));
-  }, [mapLocations]);
   // every place of this metro that counts (buildings and landmarks with a photograph) looted: the metro is cleared, and 400 caps are paid, once
   const claimingClear = useRef<string | null>(null);
   useEffect(() => {
@@ -403,7 +398,7 @@ export default function App() {
   }, [visited, homeId, found]);
   const visitedRef = useRef(visited);
   /** The places they have found in metros other than the one on the map (loaded for the Data tab, so each row can say what is there). */
-  const [foundLocs, setFoundLocs] = useState<Map<string, Location>>(new Map());
+  const [, setFoundLocs] = useState<Map<string, Location>>(new Map());
   useEffect(() => {
     if (tab !== 'data' || found.length === 0) return;
     let off = false;
@@ -421,7 +416,6 @@ export default function App() {
     });
     return () => { off = true; };
   }, [tab, found]);
-  const locationOf = useCallback((id: string): Location | undefined => mapLocations.find((l) => l.id === id) ?? foundLocs.get(id), [mapLocations, foundLocs]);
   // an address typed in whose snapshot has been paid for becomes one of their own places at once (on the map with its icon, and in the Data tab's waiting list until they have been there)
   const savedUnlocked = useRef(new Set<string>());
   useEffect(() => {
@@ -1217,19 +1211,6 @@ export default function App() {
     setSelectedId(p.id);
     if (p.scene) { setSceneStart('snapshot'); setSceneId(p.id); }
   }, [locations, busy, personalLocs]);
-  const openFound = useCallback(async (place: FoundPlace, scene: boolean) => {
-    // on a phone the map is above the tabs: bring it into view
-    toScreenTop();
-    if (locationsRef.current.some((l) => l.id === place.id) || (place.id.startsWith('me:') && personalLocsRef.current.some((l) => l.id === place.id))) {
-      setSelectedId(place.id);
-      if (scene) { setSceneStart('snapshot'); setSceneId(place.id); }
-      return;
-    }
-    pendingOpen.current = { id: place.id, scene };
-    setSelectedId(null); // the card of the place they were looking at goes now, not after the map has moved
-    await show(() => geocodeLatLng({ lat: place.lat, lng: place.lng }), place.city ?? place.name);
-  }, [show]);
-
   /** "Clear the area now": opens the place and goes straight into the shooting gallery. */
   const clearNow = useCallback((id: string) => {
     setClearAsk(null);
@@ -1783,20 +1764,21 @@ export default function App() {
           <nav className="rm-tabs" role="tablist" aria-label="Terminal menu">
             {(['locations', 'data', 'share'] as Tab[]).map((t) => (
               <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => { setTab(t); sound('tick'); }}>
-                {t.toUpperCase()}
+                {t === 'locations' ? 'MISSIONS' : t.toUpperCase()}
               </button>
             ))}
           </nav>
           <section className="rm-panel" role="tabpanel">
             {tab === 'locations' && (
               <LocationsPanel
+                found={found}
                 vacation={vacationOffer} onVacation={setVacationAsk}
                 metro={metroInfo} account={account}
                 region={region} locations={[...locations, ...personalLocs.filter((p) => !p.personal?.home)]} hidden={hidden} onToggleCategory={toggleCategory} atlasOn={atlasOn} atlasCount={atlas.length} onToggleAtlas={() => { if (!metroInfo) return; sound('tick'); setAtlasOffIn((prev) => { const n = new Set(prev); if (n.has(metroInfo.id)) n.delete(metroInfo.id); else n.add(metroInfo.id); try { localStorage.setItem('wastelandmaps:atlasoff', JSON.stringify([...n])); } catch { /* storage unavailable */ } return n; }); }} selectedId={selectedId} visited={shownVisited} cleared={account.cleared}
                 onSelect={(id) => { if (navRef.current) return; setSelectedId(id); sound('select'); showMapNow(); }}
               />
             )}
-            {tab === 'data' && <AccountPanel locationOf={locationOf} vacation={vacationOffer} onVacation={setVacationAsk} account={account} found={found} iconOf={iconOfFound} metroRows={metroRows} onChangeHome={() => setHomeOpen(true)} onAccount={() => setAccountOpen(true)} onGoTo={(p) => void openFound(p, false)} onSnapshot={(p) => void openFound(p, true)} />}
+            {tab === 'data' && <AccountPanel account={account} metroRows={metroRows} onChangeHome={() => setHomeOpen(true)} onAccount={() => setAccountOpen(true)} />}
             {tab === 'share' && <SharePanel query={region?.address ?? ''} look={look} account={account} mapPoster={mapPoster} atlasFocus={atlasFocus} />}
           </section>
         </aside>

@@ -1105,12 +1105,15 @@ html[data-look='pipboy'] .rm-arsenal-buy:not(:disabled) { color: #7dffb0; }
 
 /* the guns: one bubble per class with an up and a down arrow beside it */
 .rm-gun { display: flex; gap: 6px; align-items: stretch; margin-top: 4px; }
-.rm-gun-card { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; border: 1px solid var(--line); padding: 5px 8px; touch-action: pan-x; user-select: none; }
+.rm-gun-card { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; border: 1px solid var(--line); padding: 8px 10px; min-height: 78px; touch-action: pan-x; user-select: none; }
 .rm-gun-card.have { border-color: var(--ink); }
 .rm-gun-card.can { border-color: var(--ink); text-shadow: 0 0 6px var(--glow); }
 .rm-gun-card.dim { opacity: 0.55; }
 .rm-gun-main { flex: 1; min-width: 0; }
-.rm-gun-img { flex: none; width: 74px; max-height: 44px; object-fit: contain; filter: drop-shadow(0 0 4px var(--glow)); pointer-events: none; }
+.rm-gun-img { flex: none; width: 108px; max-height: 66px; object-fit: contain; filter: drop-shadow(0 0 4px var(--glow)); pointer-events: none; }
+/* on the black of the terminal the green glow round the picture smears its edges: there the gun is drawn plain and crisp */
+html[data-look='pipboy'] .rm-gun-img { filter: none; }
+html[data-look='pipboy'] .rm-gun-img.dim { filter: grayscale(0.6); }
 .rm-gun-img.dim { opacity: 0.4; filter: grayscale(0.6); }
 .rm-gun-name { display: flex; justify-content: flex-start; gap: 10px; align-items: baseline; }
 .rm-gun-name b { font-family: var(--font-display); font-weight: 400; font-size: 17px; letter-spacing: 1px; color: var(--ink); }
@@ -1195,7 +1198,7 @@ html[data-look='pipboy'] .rm-arsenal-buy:not(:disabled) { color: #7dffb0; }
   .rm-arsenal-head { font-size: 11px; }
   .rm-arsenal-head b { font-size: 15px; }
   .rm-arsenal-buy { font-size: 12px; padding: 2px 7px; margin-top: 2px; }
-  .rm-gun-card { padding: 3px 6px; }
+  .rm-gun-card { padding: 5px 7px; min-height: 64px; }
   .rm-gun-name b { font-size: 15px; }
   .rm-gun-stats { font-size: 11px; gap: 10px; }
   .rm-gun-stats b { font-size: 13px; }
@@ -1246,7 +1249,7 @@ html[data-look='pipboy'] .rm-arsenal-buy:not(:disabled) { color: #7dffb0; }
 .rm-gun-cost { flex-wrap: wrap; }
 .rm-gun-name { flex-wrap: wrap; }
 @media (max-width: 960px) and (orientation: landscape) {
-  .rm-gun-img { width: 52px; max-height: 34px; }
+  .rm-gun-img { width: 80px; max-height: 52px; }
   .rm-gun-arrows button { width: 28px; }
   .rm-gun-card { gap: 6px; padding: 4px 6px; }
 }
@@ -1375,3 +1378,17 @@ html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating .rm-device { background:
 html[data-look='parchment'] .rm-raid, html[data-look='parchment'] .rm-vh {
   --panel: #031209; --ink: #3dff8a; --ink-dim: #13a550; --line: #0f6d33; --glow: rgba(61, 255, 138, 0.5); --on-ink: #012b0f; --danger: #ff9d3d;
 }
+
+/* the missions: three lists of five rows, the fifth cut off a little */
+.rm-mission-head { margin: 14px 0 4px; }
+.rm-mission-list { overflow-y: auto; }
+/* the atlas totals: the whole earth is set apart from the city, state and country above it, in bold */
+.rm-atlas-rows li.rm-atlas-total { margin-top: 18px; font-weight: 700; }
+.rm-atlas-rows li.rm-atlas-total b, .rm-atlas-rows li.rm-atlas-total span { font-weight: 700; }
+/* the loot: a green screen, two columns of six, side by side */
+.rm-loot-screen { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; padding: 10px 12px; background: #031208; border: 1px solid #1c7a3c; border-radius: 4px; box-shadow: inset 0 0 18px rgba(40, 255, 110, 0.12); color: #3dff8a; font-family: 'VT323', var(--font-display), monospace; text-shadow: 0 0 5px rgba(61, 255, 138, 0.55); }
+.rm-loot-col { display: flex; flex-direction: column; gap: 2px; }
+.rm-loot-line { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 16px; letter-spacing: 0.5px; line-height: 1.25; white-space: nowrap; }
+.rm-loot-line b { font-weight: 400; font-size: 19px; }
+.rm-loot-screen .rm-loot-none { opacity: 0.4; }
+.rm-loot-screen .rm-loot-full b { color: #ffb04a; text-shadow: 0 0 5px rgba(255, 176, 74, 0.6); }

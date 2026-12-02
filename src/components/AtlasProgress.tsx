@@ -78,11 +78,13 @@ export default function AtlasProgress({ focus }: { focus: AtlasFocus | null }) {
       for (const m of index) if (match(m)) { total += m.places; done += Math.min(rendered.get(m.id) ?? 0, m.places); }
       return total > 0 ? (done / total) * 100 : 0;
     };
-    const out: { label: string; pct: number }[] = [{ label: 'Earth Rendered', pct: part(() => true) }];
-    if (focus?.country && focus.countryName) out.push({ label: focus.countryName, pct: part((m) => m.country === focus.country) });
-    if (focus?.state && focus.stateName) out.push({ label: focus.stateName, pct: part((m) => m.country === 'US' && m.id.split('-')[1]?.toUpperCase() === focus.state) });
+    // the city the map is looking at first (the home city most of the time), then its state and its country, and the whole earth last, set apart and in bold
+    const out: { label: string; pct: number; total?: boolean }[] = [];
     const metro = metroId ? index.find((m) => m.id === metroId) : null;
     if (metro) out.push({ label: metro.name, pct: part((m) => m.id === metro.id) });
+    if (focus?.state && focus.stateName) out.push({ label: focus.stateName, pct: part((m) => m.country === 'US' && m.id.split('-')[1]?.toUpperCase() === focus.state) });
+    if (focus?.country && focus.countryName) out.push({ label: focus.countryName, pct: part((m) => m.country === focus.country) });
+    out.push({ label: 'Earth Rendered', pct: part(() => true), total: true });
     return out;
   }, [index, rendered, focus, metroId]);
   const metroName = metroId && index ? index.find((m) => m.id === metroId)?.name : null;
@@ -92,7 +94,7 @@ export default function AtlasProgress({ focus }: { focus: AtlasFocus | null }) {
       <h3>PROGRESS: ATLAS</h3>
       {rows.length === 0 ? <p className="rm-fine">Counting…</p> : (
         <ul className="rm-atlas-rows">
-          {rows.map((r) => <li key={r.label}><span>{r.label}:</span> <b>{share(r.pct)}</b></li>)}
+          {rows.map((r) => <li key={r.label} className={r.total ? 'rm-atlas-total' : undefined}><span>{r.label}:</span> <b>{share(r.pct)}</b></li>)}
         </ul>
       )}
       <h4>TOP CONTRIBUTORS</h4>

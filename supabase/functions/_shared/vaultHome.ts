@@ -428,6 +428,8 @@ export const roomComplete = (r: VaultRoom): boolean => r.furniture.length >= (r.
 // ---- what things cost, as a mix of loot ----
 
 const KINDS = ['steel', 'wood', 'springs', 'adhesive', 'screws', 'concrete', 'glass', 'circuitry', 'oil', 'gears', 'plastic'];
+/** The big builds (twelve pieces and more) may call for nuclear material too; the small ones never do, so what they cost does not change. */
+const KINDS_BIG = [...KINDS, 'nuclear'];
 
 /** A small repeatable random stream from a seed and a name (the same on the phone and on the server). */
 function stream(seed: number, key: string): () => number {
@@ -448,7 +450,7 @@ function stream(seed: number, key: string): () => number {
  */
 export function recipeFor(seed: number, key: string, pieces: number): LootBag {
   const next = stream(seed, key);
-  const pool = KINDS.map((k) => ({ k, w: pieces <= 8 && (k === 'steel' || k === 'wood') ? 4 : 1 }));
+  const pool = (pieces >= 12 ? KINDS_BIG : KINDS).map((k) => ({ k, w: pieces <= 8 && (k === 'steel' || k === 'wood') ? 4 : 1 }));
   const most = Math.max(1, Math.min(pieces, 3 + Math.floor(pieces / 8), 5));
   const least = Math.min(pieces, 2);
   const kinds = least + Math.floor(next() * (most - least + 1));
