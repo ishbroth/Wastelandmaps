@@ -628,7 +628,7 @@ html[data-look='parchment'] .rm-locked b { text-shadow: none; color: var(--ink);
 .rm-app.rm-navigating .rm-head, .rm-app.rm-navigating .rm-foot, .rm-app.rm-navigating .rm-side { display: none; }
 .rm-app.rm-navigating .rm-device { grid-template-columns: minmax(0, 1fr); padding: 0; border: none; border-radius: 0; box-shadow: none; gap: 0; }
 .rm-app.rm-navigating .rm-screen { position: fixed; inset: env(safe-area-inset-top) var(--shell-edge, 0px) var(--shell-edge, 0px) var(--shell-edge, 0px); z-index: 30; height: calc(100vh - env(safe-area-inset-top) - var(--shell-edge, 0px)); height: calc(100dvh - env(safe-area-inset-top) - var(--shell-edge, 0px)); min-height: 0; border: none; border-radius: 0; }
-.rm-app.rm-navigating .rm-pin, .rm-app.rm-navigating .rm-region, .rm-app.rm-navigating .rm-poster-share, .rm-app.rm-navigating .rm-me { pointer-events: none; }
+.rm-app.rm-navigating .rm-pin, .rm-app.rm-navigating .rm-region, .rm-app.rm-navigating .rm-poster-share { pointer-events: none; }
 .rm-app.rm-navigating .rm-poster-title { display: none; }
 
 /* clear the search field in one tap */

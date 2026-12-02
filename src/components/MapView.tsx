@@ -221,6 +221,8 @@ const LONG_PRESS_ZOOM = 17;
 export default function MapView({ onLongPress, onLocate, locateDisabled, look, region, wasteland, locations, hiddenCategories, selectedId, visited, cleared, waiting, player, travel, onArrive, nav, onSelect, onViewport, regionLabels, startView }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const locateRef = useRef(onLocate);
+  const navLive = useRef(false);
+  const recenterRef = useRef<() => void>(() => undefined);
   const meButton = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     locateRef.current = onLocate;
@@ -281,7 +283,8 @@ export default function MapView({ onLongPress, onLocate, locateDisabled, look, r
     me.className = 'rm-me';
     me.title = 'Use my current position';
     me.innerHTML = '<span>⌖</span><small>ME</small>';
-    me.addEventListener('click', () => locateRef.current());
+    // on the road the same button (in the same place) brings the map back in on the rider; otherwise it finds where you are
+    me.addEventListener('click', () => { if (navLive.current) recenterRef.current(); else locateRef.current(); });
     meButton.current = me;
     map.controls[google.maps.ControlPosition.RIGHT_BOTTOM].push(me);
     if (import.meta.env.DEV) (window as unknown as { __wlmap?: google.maps.Map }).__wlmap = map; // for the browser checks in _tools
@@ -846,6 +849,13 @@ export default function MapView({ onLongPress, onLocate, locateDisabled, look, r
   const heading = useRef(0);
   const walkZoomed = useRef(false);
   const navigatingNow = !!nav;
+  navLive.current = navigatingNow;
+  recenterRef.current = () => {
+    const map = mapRef.current, p = playerRef.current;
+    if (!map || !p || !nav) return;
+    overviewUntil.current = 0; userZoomed.current = false; autoZoomAt.current = Date.now();
+    map.panTo(p); map.setZoom(nav.walking ? 20 : 17);
+  };
   useEffect(() => {
     const map = mapRef.current;
     const host = holder.current;
