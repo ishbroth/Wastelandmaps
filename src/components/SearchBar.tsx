@@ -13,7 +13,8 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
   const [items, setItems] = useState<Suggestion[]>([]);
   const [active, setActive] = useState(-1);
   const typed = useRef(false);
-  const [showRecents, setShowRecents] = useState(false);
+  /** The dropdown is open while the field is focused or tapped (a tap on a field that is still focused, after clearing it, opens it again). */
+  const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const latest = useRef(0);
   const cities = useMemo(() => shuffledShowcase(), []);
@@ -41,7 +42,7 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
 
   const close = () => {
     typed.current = false;
-    setShowRecents(false);
+    setOpen(false);
     latest.current++;
     setItems([]);
     setActive(-1);
@@ -73,10 +74,12 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
           id="rm-q"
           ref={input}
           value={value}
-          onChange={(e) => { typed.current = true; setShowRecents(false); setValue(e.target.value); }}
-          onFocus={() => { if (!off && recents && recents.length > 0) setShowRecents(true); }}
+          onChange={(e) => { typed.current = true; setOpen(true); setValue(e.target.value); }}
+          onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
+          onPointerDown={() => setOpen(true)}
           onKeyDown={onKey}
-          onBlur={() => window.setTimeout(close, 150)}
+          onBlur={() => window.setTimeout(() => setOpen(false), 150)}
           placeholder="Enter a city or an address"
           autoComplete="off"
           spellCheck={false}
@@ -85,10 +88,10 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
           aria-autocomplete="list"
           disabled={off}
         />
-        {value && !off && <button type="button" className="rm-clear" aria-label="Clear" title="Clear" onMouseDown={(e) => e.preventDefault()} onClick={() => { close(); setValue(''); input.current?.focus(); }}>×</button>}
+        {value && !off && <button type="button" className="rm-clear" aria-label="Clear" title="Clear" onMouseDown={(e) => e.preventDefault()} onClick={() => { close(); setValue(''); setOpen(true); input.current?.focus(); }}>×</button>}
         <button type="submit" className="rm-btn" disabled={off || !value.trim()}>{busy ? 'SCANNING…' : 'SCAN'}</button>
       </form>
-      {showRecents && items.length === 0 && recents && recents.length > 0 && (
+      {open && !off && !value.trim() && items.length === 0 && recents && recents.length > 0 && (
         <ul className="rm-suggest rm-recents" role="listbox" aria-label="Your vault and places you have navigated to">
           {recents.map((r) => (
             <li key={r.id} role="option" aria-selected="false">
@@ -100,7 +103,7 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
           ))}
         </ul>
       )}
-      {items.length > 0 && (
+      {open && items.length > 0 && (
         <ul className="rm-suggest" role="listbox">
           {items.map((s, i) => (
             <li key={s.id} role="option" aria-selected={i === active}>
