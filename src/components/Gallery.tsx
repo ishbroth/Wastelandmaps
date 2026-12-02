@@ -3,9 +3,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { galleryUrl, loadGallery, type Account, type GalleryItem } from '../lib/account';
-import { distanceMeters } from '../lib/wasteland';
+import { distanceMeters, hashString } from '../lib/wasteland';
 import { loadIndex, metroAt } from '../lib/metros';
-import { saveImage, shareImage } from '../lib/poster';
+import BlowApart from './BlowApart';
+import { findSnapshot } from '../lib/snapshot';
 import { loadMetro } from '../lib/metros';
 import { PERSONAL_CATEGORY, type PersonalKind } from '../lib/personal';
 import { type CategoryId } from '../lib/wasteland';
@@ -13,7 +14,7 @@ import CategoryChips from './CategoryChips';
 
 export interface GalleryNow { item: GalleryItem; city: string | null; url: string | null }
 
-export default function Gallery({ account, onNow }: { account: Account; onNow: (now: GalleryNow | null) => void }) {
+export default function Gallery({ account, onNow, onOpenPlace }: { account: Account; onNow: (now: GalleryNow | null) => void; /** Brings a place up on the map with its card. */ onOpenPlace?: (it: GalleryItem) => void }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<GalleryItem[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -22,9 +23,11 @@ export default function Gallery({ account, onNow }: { account: Account; onNow: (
   const [hidden, setHidden] = useState<Set<CategoryId>>(new Set());
   const [cats, setCats] = useState<Record<string, CategoryId>>({});
   const [urls, setUrls] = useState<Record<string, string | 'none'>>({});
+  /** The photograph each picture was made from (found again, freely licensed ones only), and who found the place first. */
+  const [befores, setBefores] = useState<Record<string, string>>({});
+  const [finders, setFinders] = useState<Record<string, { by: string | null; at: string } | null>>({});
   const [cities, setCities] = useState<Record<string, string>>({});
   const [index, setIndex] = useState(0);
-  const [note, setNote] = useState('');
   const track = useRef<HTMLDivElement>(null);
   const asked = useRef(new Set<string>());
 
@@ -92,7 +95,8 @@ export default function Gallery({ account, onNow }: { account: Account; onNow: (
   const want = useCallback((it: GalleryItem | undefined) => {
     if (!it || asked.current.has(it.id)) return;
     asked.current.add(it.id);
-    void galleryUrl(it.id).then((u) => setUrls((prev) => ({ ...prev, [it.id]: u ?? 'none' })));
+    void galleryUrl(it.id).then((u) => { setFinders((prev) => ({ ...prev, [it.id]: u?.discovered ?? null })); setUrls((prev) => ({ ...prev, [it.id]: u?.url ?? 'none' })); });
+    if (it.kind === 'place' && it.lat !== null && it.lng !== null && it.id.startsWith('wd:')) void findSnapshot({ lat: it.lat, lng: it.lng }, it.name, it.id.slice(3)).then((sn) => { if (sn) setBefores((prev) => ({ ...prev, [it.id]: sn.imageUrl })); });
   }, []);
   useEffect(() => { if (open) for (const k of [index, index + 1, index - 1]) want(shown[k]); }, [open, index, shown, want]);
 
@@ -110,27 +114,7 @@ export default function Gallery({ account, onNow }: { account: Account; onNow: (
     if (i !== index) setIndex(Math.max(0, Math.min(shown.length - 1, i)));
   };
 
-  /** A picture opened large (tap it). */
-  const [big, setBig] = useState<{ url: string; name: string } | null>(null);
-  const saveIt = async (it: GalleryItem) => {
-    const url = urls[it.id];
-    if (!url || url === 'none') return;
-    try {
-      const blob = await (await fetch(url)).blob();
-      await saveImage(blob, `${it.name.replace(/[^A-Za-z0-9]+/g, '-')}-wastelandmaps.png`, it.name);
-    } catch { setNote('That could not be saved'); window.setTimeout(() => setNote(''), 2600); }
-  };
-  const share = async (it: GalleryItem) => {
-    const url = urls[it.id];
-    if (!url || url === 'none') return;
-    try {
-      const blob = await (await fetch(url)).blob();
-      const name = `${it.name.replace(/[^A-Za-z0-9]+/g, '-')}-wastelandmaps.png`;
-      const how = await shareImage(blob, name, `${it.name} after the bombs`);
-      setNote(how === 'saved' ? 'Saved to your device' : how === 'failed' ? 'That could not be shared' : '');
-      if (how !== 'shared') window.setTimeout(() => setNote(''), 2600);
-    } catch { setNote('That could not be shared'); window.setTimeout(() => setNote(''), 2600); }
-  };
+  const note = '';
 
   return (
     <section className="rm-gallery" aria-label="Gallery">
@@ -158,25 +142,14 @@ export default function Gallery({ account, onNow }: { account: Account; onNow: (
                   const url = urls[it.id];
                   return (
                     <figure className="rm-gallery-slide" key={it.id}>
-                      <div className="rm-gallery-frame">
-                        {url && url !== 'none' ? <img src={url} alt={it.name} draggable={false} className="rm-gallery-img" onClick={() => setBig({ url, name: it.name })} /> : <div className="rm-gallery-wait">{url === 'none' ? 'THIS PICTURE IS NOT AVAILABLE RIGHT NOW' : 'LOADING…'}</div>}
-                        {url && url !== 'none' && (
-                          <>
-                          <button type="button" className="rm-gallery-share rm-gallery-save" onClick={() => void saveIt(it)} aria-label={`Save the picture of ${it.name}`} title="Save this picture">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                          </button>
-                          <button type="button" className="rm-gallery-share" onClick={() => void share(it)} aria-label={`Share the picture of ${it.name}`} title="Share this picture">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                          </button>
-                        </>
-                        )}
-                      </div>
-                      <figcaption><b>{it.name}</b>{cities[it.id] ? <i>{cities[it.id]}</i> : null}</figcaption>
+                      {url && url !== 'none'
+                        ? <BlowApart instant sound={false} key={url} beforeUrl={befores[it.id] ?? ''} afterUrl={url} name={it.name} file={`${it.name.replace(/[^A-Za-z0-9]+/g, '-')}-wastelandmaps.png`} seed={hashString(it.id)} seenId={it.id} discovered={finders[it.id] ?? null} />
+                        : <div className="rm-gallery-frame"><div className="rm-gallery-wait">{url === 'none' ? 'THIS PICTURE IS NOT AVAILABLE RIGHT NOW' : 'LOADING…'}</div></div>}
+                      <figcaption><button type="button" className="rm-gallery-name" onClick={() => onOpenPlace?.(it)}><b>{it.name}</b>{cities[it.id] ? <i>{cities[it.id]}</i> : null}</button></figcaption>
                     </figure>
                   );
                 })}
               </div>
-              {big && <div className="rm-lightbox" role="dialog" aria-label={big.name} onClick={() => setBig(null)}><img src={big.url} alt={big.name} /><button type="button" className="rm-lightbox-x" aria-label="Close" onClick={() => setBig(null)}>×</button></div>}
               <p className="rm-gallery-count" aria-live="polite">{Math.min(index + 1, shown.length)} OF {shown.length}{note ? ` · ${note}` : ''}</p>
             </>
           )}

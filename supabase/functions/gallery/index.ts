@@ -55,7 +55,13 @@ Deno.serve(async (req) => {
     if (/^wd:Q[0-9]+$/.test(id)) {
       const { data: mine } = await db.from('unlocks').select('place_id').eq('user_id', user).eq('place_id', id).maybeSingle();
       if (!mine) return reply(req, { error: 'locked' }, 403);
-      const { data: r } = await db.from('renders').select('storage_path,status').eq('place_id', id).maybeSingle();
+      const { data: r } = await db.from('renders').select('storage_path,status,discovered_by,created_at').eq('place_id', id).maybeSingle();
+      if (r?.status === 'ready' && r.storage_path && r.discovered_by) {
+        const s = await db.storage.from('renders').createSignedUrl(r.storage_path as string, 3600);
+        if (s.error || !s.data) return reply(req, { error: 'server' }, 500);
+        const { data: nm } = await db.from('leaderboard_names').select('callsign').eq('user_id', r.discovered_by).maybeSingle();
+        return reply(req, { url: s.data.signedUrl, discovered: { by: (nm?.callsign as string | undefined) ?? null, at: r.created_at } });
+      }
       return sign(r?.status === 'ready' ? (r.storage_path as string) : null);
     }
     if (/^me:[A-Za-z0-9_-]{10,200}$/.test(id)) {

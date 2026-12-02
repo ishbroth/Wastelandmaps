@@ -24,10 +24,11 @@ import { loadEquipped, saveEquipped, type Equipped } from '../lib/raid/equipped'
 import { placeIcon } from '../lib/placeIcons';
 import CategoryChips from './CategoryChips';
 import { iconHtmlFor } from '../lib/landmarkIcons';
-import { buildShareUrl } from '../lib/share';
-import { LOOKS, type LookId } from '../lib/looks';
-import Gallery, { type GalleryNow } from './Gallery';
-import { printImage, renderMapPoster, renderPicturePoster, saveImage, type MapPosterInput } from '../lib/poster';
+import { buildShareUrl, shareMapView } from '../lib/share';
+import type { LookId } from '../lib/looks';
+import Gallery from './Gallery';
+import type { GalleryItem } from '../lib/account';
+import { printImage, renderMapPoster, saveImage, type MapPosterInput } from '../lib/poster';
 import type { Region } from '../lib/google';
 
 /** Is this place's snapshot unlocked? The same test the snapshot button uses: a free landmark, a place unlocked with a credit, or your home (unlocked under its vault key). */
@@ -356,51 +357,38 @@ export function AccountPanel({ account, metroRows, onChangeHome, onAccount }: {
   );
 }
 
-export function SharePanel({ query, look, account, mapPoster, atlasFocus }: { atlasFocus?: AtlasFocus | null; query: string; look: LookId; account: Account; mapPoster: () => MapPosterInput | null }) {
+export function SharePanel({ query, look, account, mapPoster, atlasFocus, onOpenPlace }: { onOpenPlace?: (it: GalleryItem) => void; atlasFocus?: AtlasFocus | null; query: string; look: LookId; account: Account; mapPoster: () => MapPosterInput | null }) {
   const [copied, setCopied] = useState(false);
-  // the picture on show in the gallery (when it is open): the link, copy, print and save then belong to it; otherwise to the map
-  const [now, setNow] = useState<GalleryNow | null>(null);
   const [working, setWorking] = useState(false);
   const [note, setNote] = useState('');
-  const mapLink = query ? buildShareUrl({ query, look }) : '';
-  const picLink = now ? buildShareUrl({ query: '', look, ...(now.item.lat !== null && now.item.lng !== null ? { view: { lat: now.item.lat, lng: now.item.lng, zoom: now.item.kind === 'place' ? 17 : 18 } } : {}), ...(now.item.kind === 'place' ? { place: now.item.id } : {}) }) : '';
-  const link = now ? picLink : mapLink;
+  const link = query ? buildShareUrl({ query, look }) : '';
   const say = (text: string) => { setNote(text); window.setTimeout(() => setNote(''), 3000); };
-  /** The finished picture on show, as a file. */
-  const picture = async (): Promise<Blob | null> => { if (!now?.url) return null; try { return await (await fetch(now.url)).blob(); } catch { return null; } };
-  const fileName = now ? `${now.item.name.replace(/[^A-Za-z0-9]+/g, '-')}-wastelandmaps.png` : `${(query || 'wasteland').split(',')[0].replace(/[^A-Za-z0-9]+/g, '-')}-wastelandmaps.png`;
+  const fileName = `${(query || 'wasteland').split(',')[0].replace(/[^A-Za-z0-9]+/g, '-')}-wastelandmaps.png`;
+  /** SAVE MAP and PRINT: the map as it is on the screen, inside the Pip-Boy shell. */
   const save = async () => {
     setWorking(true);
-    try {
-      if (now) { const blob = await picture(); if (!blob) { say('That picture is not ready yet'); return; } await saveImage(blob, fileName, now.item.name); }
-      else { const input = mapPoster(); if (!input) { say('Move the map a little first'); return; } await saveImage(await renderMapPoster(input), fileName, query); }
-    } catch { say('That could not be saved'); } finally { setWorking(false); }
+    try { const input = mapPoster(); if (!input) { say('Move the map a little first'); return; } await saveImage(await renderMapPoster(input), fileName, query); }
+    catch { say('That could not be saved'); } finally { setWorking(false); }
   };
   const print = async () => {
     setWorking(true);
-    try {
-      if (now) { const blob = await picture(); if (!blob) { say('That picture is not ready yet'); return; } await printImage(await renderPicturePoster(blob, LOOKS[look])); }
-      else { const input = mapPoster(); if (!input) { say('Move the map a little first'); return; } await printImage(await renderMapPoster(input)); }
-    } catch { say('That could not be printed'); } finally { setWorking(false); }
+    try { const input = mapPoster(); if (!input) { say('Move the map a little first'); return; } await printImage(await renderMapPoster(input)); }
+    catch { say('That could not be printed'); } finally { setWorking(false); }
   };
+  /** SHARE LINK: the link is copied and the share menu opens. */
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      window.prompt('Copy this link:', link);
-    }
+    try { await navigator.clipboard.writeText(link); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { /* the share menu may still do it */ }
+    void shareMapView({ query, look });
   };
   return (
     <div className="rm-share">
       <div className="rm-row-buttons">
-        <button type="button" className="rm-btn" disabled={!link} onClick={copy}>{copied ? 'COPIED' : 'COPY LINK'}</button>
+        <button type="button" className="rm-btn" disabled={!link} onClick={copy}>{copied ? 'LINK COPIED' : 'SHARE LINK'}</button>
         <button type="button" className="rm-btn" disabled={!link || working} onClick={() => void print()}>PRINT</button>
-        <button type="button" className="rm-btn" disabled={!link || working} onClick={() => void save()}>{working ? 'WORKING…' : 'SAVE'}</button>
+        <button type="button" className="rm-btn" disabled={!link || working} onClick={() => void save()}>{working ? 'WORKING…' : 'SAVE MAP'}</button>
       </div>
       {note && <p className="rm-fine" role="status">{note}</p>}
-      <Gallery account={account} onNow={setNow} />
+      <Gallery account={account} onNow={() => undefined} onOpenPlace={onOpenPlace} />
       <p className="rm-fine">
         Map imagery belongs to Google and is for your own use; WastelandMaps is an unofficial fan project and is not affiliated with any game publisher or developer.
       </p>

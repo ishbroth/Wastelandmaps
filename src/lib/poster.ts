@@ -3,7 +3,7 @@
 // with the places on it, so the saved image and the printed page are the same thing.
 
 import { isNative, saveBlob } from './native';
-import { stylesAt, type Look } from './looks';
+import { LOOKS, stylesAt, type Look, type LookId } from './looks';
 
 export interface PosterPin { lat: number; lng: number; /** The icon's svg, as the map draws it. */ svg: string; /** Found: the shapes are filled in solid; otherwise only the outline. */ found: boolean }
 export interface MapPosterInput { look: Look; lat: number; lng: number; zoom: number; /** The size the map is on the screen now (CSS pixels): what the poster shows is the same stretch of ground. */ width: number; height: number; title: string; pins: PosterPin[] }
@@ -194,3 +194,25 @@ export async function saveImage(blob: Blob, filename: string, title: string): Pr
   await saveBlob(blob, filename, title);
 }
 
+
+// the look the map wears now: pictures saved, printed or shared from a card or the gallery go inside the same Pip-Boy shell the map posters do
+let posterLook: LookId = 'pipboy';
+export const setPosterLook = (id: LookId) => { posterLook = id; };
+
+/** A picture inside the Pip-Boy shell of the current look, with the line of who found it first burnt into its corner (as it shows on the screen). */
+export async function framedPicture(picture: Blob, label?: string): Promise<Blob> {
+  let blob = picture;
+  if (label) {
+    const url = URL.createObjectURL(picture);
+    try {
+      const img = await loadImage(url);
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const g = c.getContext('2d') as CanvasRenderingContext2D; g.drawImage(img, 0, 0);
+      const fs = Math.max(12, Math.round(c.width * 0.019));
+      g.font = fs + 'px sans-serif'; g.fillStyle = '#f4f4ee'; g.shadowColor = '#000'; g.shadowBlur = fs * 0.5;
+      g.fillText(label, fs * 0.6, c.height - fs * 0.5); g.fillText(label, fs * 0.6, c.height - fs * 0.5);
+      blob = await canvasBlob(c);
+    } finally { URL.revokeObjectURL(url); }
+  }
+  return renderPicturePoster(blob, LOOKS[posterLook]);
+}

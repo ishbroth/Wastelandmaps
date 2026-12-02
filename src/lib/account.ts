@@ -809,9 +809,9 @@ export async function loadGallery(): Promise<GalleryItem[] | null> {
 }
 
 /** A link (good for an hour) to the finished picture of one they have unlocked. Reading only: it never makes a picture or charges anything. */
-export async function galleryUrl(id: string): Promise<string | null> {
+export async function galleryUrl(id: string): Promise<{ url: string; discovered?: { by: string | null; at: string } | null } | null> {
   const { data, error } = await db().functions.invoke('gallery', { body: { action: 'url', id } });
-  return error || !data || typeof (data as { url?: unknown }).url !== 'string' ? null : (data as { url: string }).url;
+  return error || !data || typeof (data as { url?: unknown }).url !== 'string' ? null : (data as { url: string; discovered?: { by: string | null; at: string } | null });
 }
 
 /** The trades already bought from this four-hour board ("stimpak:wood", "time:gears"). */

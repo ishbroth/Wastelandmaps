@@ -18,7 +18,7 @@ import { askForLocation, getFix, locationState, openLocationSettings, watchFixes
 import { isNative, onAppUrl, onResume, openExternal, storeUrl } from './lib/native';
 import { addressAt, resolveSuggestion, type PickedPlace, type Suggestion } from './lib/addressSearch';
 import { landmarkIcon } from './lib/landmarkIcons';
-import type { MapPosterInput } from './lib/poster';
+import { setPosterLook, type MapPosterInput } from './lib/poster';
 import { addressIcon, placeIcon } from './lib/placeIcons';
 import { personalId, personalLocation, type PersonalPlace } from './lib/personal';
 import { enableNotifications, onNoticeTapped, pushNotice } from './lib/notify';
@@ -103,6 +103,7 @@ export default function App() {
   const [status, setStatus] = useState<Status>('loading');
   const [problem, setProblem] = useState('');
   const [look, setLook] = useState<LookId>(initial.look ?? 'pipboy');
+  useEffect(() => { setPosterLook(look); }, [look]);
   const [tab, setTab] = useState<Tab>('locations');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('AWAITING COORDINATES');
@@ -998,6 +999,14 @@ export default function App() {
   }, [query, look]);
 
   const search = useCallback((q: string) => show(() => geocodeQuery(q), q), [show]);
+  /** A picture of the gallery: its place comes up on the map with its card, the map centred on it. */
+  const openGalleryPlace = useCallback(async (it: { id: string; name: string; lat: number | null; lng: number | null }) => {
+    showMapNow();
+    if (it.lat === null || it.lng === null) return;
+    await show(() => geocodeLatLng({ lat: it.lat as number, lng: it.lng as number }), it.name);
+    pendingOpen.current = { id: it.id, scene: false };
+    if (locations.some((l) => l.id === it.id)) { pendingOpen.current = null; setSelectedId(it.id); }
+  }, [show, showMapNow, locations]);
 
   /** A suggestion picked from the scan field: a city opens its map; an address opens the map around it with the address as the destination. */
   /** Opens a place the person chose (a suggestion, their vault, or an address they went to before) with its card ready. */
@@ -1781,7 +1790,7 @@ export default function App() {
               />
             )}
             {tab === 'data' && <AccountPanel account={account} metroRows={metroRows} onChangeHome={() => setHomeOpen(true)} onAccount={() => setAccountOpen(true)} />}
-            {tab === 'share' && <SharePanel query={region?.address ?? ''} look={look} account={account} mapPoster={mapPoster} atlasFocus={atlasFocus} />}
+            {tab === 'share' && <SharePanel onOpenPlace={(it) => void openGalleryPlace(it)} query={region?.address ?? ''} look={look} account={account} mapPoster={mapPoster} atlasFocus={atlasFocus} />}
           </section>
         </aside>
       </main>

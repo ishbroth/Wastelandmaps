@@ -1451,3 +1451,10 @@ html.rm-shell[data-look='pipboy'] .rm-tabs { background-color: var(--shell); bac
 .rm-lightbox { position: fixed; inset: 0; z-index: 10002; display: grid; place-items: center; background: rgba(0, 8, 3, 0.94); padding: env(safe-area-inset-top) 10px env(safe-area-inset-bottom); }
 .rm-lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .rm-lightbox-x { position: absolute; top: calc(env(safe-area-inset-top) + 10px); right: 12px; width: 40px; height: 40px; background: rgba(2, 26, 12, 0.85); color: #3dff8a; border: 1px solid #3dff8a; font-size: 26px; cursor: pointer; }
+
+.rm-share-ico { display: inline-grid; place-items: center; }
+.rm-gallery-name { display: block; width: 100%; background: none; border: none; padding: 0; margin: 0; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.rm-gallery-name b, .rm-gallery-name i { display: block; }
+.rm-gallery-slide .rm-snap-actions { margin: 0 0 6px; }
+.rm-gallery-slide { display: flex; flex-direction: column; }
+.rm-gallery-slide .rm-snap-actions { order: -1; }

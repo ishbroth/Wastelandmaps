@@ -4,6 +4,7 @@ import CogSpinner from './CogSpinner';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { downloadImage, shareImage } from '../lib/usePaidRender';
 import { saveBlob } from '../lib/native';
+import { framedPicture, printImage, saveImage, shareImage as shareFramed } from '../lib/poster';
 
 /**
  * The reveal: the real photograph, then a bomb. A flash of white, a mushroom cloud rising over the sky in the photo (when it has open sky), the
@@ -309,7 +310,7 @@ export function blastSeen(userId: string | undefined, id: string): boolean {
   try { return !!localStorage.getItem(`wastelandmaps:seen:${userId}:${id}`); } catch { return false; }
 }
 
-export default function BlowApart({ sound = false, pristine = false, beforeUrl, afterUrl, name, file, seed, seenId, seenUser, discovered, onSeen }: { /** Called once the blast has been watched (or was already seen). */ onSeen?: () => void; /** Who paid for this place's first render, and when (not for the permanent landmarks). */ discovered?: { by: string | null; at: string } | null; /** Sound effects are on. */ sound?: boolean; /** Nothing is destroyed here (Vault 0): just show the picture, with no bomb and no before/after. */ pristine?: boolean; beforeUrl: string; afterUrl: string; name: string; file: string; seed: number; /** What counts as having seen it (when the picture's own address changes each visit). */ seenId?: string; /** Who is watching: the blast is a first time for each person, not for each phone. */ seenUser?: string }) {
+export default function BlowApart({ sound = false, pristine = false, beforeUrl, afterUrl, name, file, seed, seenId, seenUser, discovered, onSeen, instant = false }: { /** Show the finished picture at once, with no blast (the gallery). */ instant?: boolean; /** Called once the blast has been watched (or was already seen). */ onSeen?: () => void; /** Who paid for this place's first render, and when (not for the permanent landmarks). */ discovered?: { by: string | null; at: string } | null; /** Sound effects are on. */ sound?: boolean; /** Nothing is destroyed here (Vault 0): just show the picture, with no bomb and no before/after. */ pristine?: boolean; beforeUrl: string; afterUrl: string; name: string; file: string; seed: number; /** What counts as having seen it (when the picture's own address changes each visit). */ seenId?: string; /** Who is watching: the blast is a first time for each person, not for each phone. */ seenUser?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const images = useRef<{ before: HTMLImageElement; after: HTMLImageElement; plan: ReturnType<typeof plan>; sky: Sky; cloud: CanvasRenderingContext2D | null; width: number; height: number } | null>(null);
   const frame = useRef(0);
@@ -383,7 +384,7 @@ export default function BlowApart({ sound = false, pristine = false, beforeUrl, 
         // a signed-in survivor sees it once; a guest sees it every time (nothing is kept for them)
         if (seenUser) { try { seen = !!localStorage.getItem(seenKey); } catch { /* storage unavailable: play it */ } }
         const watched = () => { onSeenRef.current?.(); window.dispatchEvent(new CustomEvent('rm-blast-seen', { detail: { id: seenId } })); };
-        if (seen) { finish(); watched(); }
+        if (seen || instant) { finish(); if (!instant) watched(); }
         else play(() => { if (seenUser) { try { localStorage.setItem(seenKey, '1'); } catch { /* fine */ } } watched(); });
       })
       .catch(() => {
@@ -418,6 +419,11 @@ export default function BlowApart({ sound = false, pristine = false, beforeUrl, 
     play(() => setTimeout(() => recorder.stop(), 700), sink ?? undefined);
   };
 
+  /** The picture inside the Pip-Boy shell, with who found it first in its corner. */
+  const framedBlob = async () => framedPicture(await (await fetch(afterUrl)).blob(), discovered ? `DISCOVERED BY ${(discovered.by ?? 'A SURVIVOR').toUpperCase()} ${discoveredDate(discovered.at)}` : undefined);
+  const saveFramed = async () => { try { await saveImage(await framedBlob(), file, name); } catch { await downloadImage(afterUrl, file); } };
+  const printFramed = async () => { try { await printImage(await framedBlob()); } catch { /* not possible */ } };
+  const shareFramedPic = async () => { try { await shareFramed(await framedBlob(), file, name); } catch { await shareImage(afterUrl, file, name); } };
   const [big, setBig] = useState(false);
   // the full-size view closes with Escape or a tap (it refits by itself when the phone is turned)
   useEffect(() => {
@@ -450,11 +456,12 @@ export default function BlowApart({ sound = false, pristine = false, beforeUrl, 
       <div className="rm-snap-actions">
         <ScrollRow label="Snapshot options">
           {state !== 'plain' && <button type="button" className="rm-btn rm-btn-ghost" disabled={state !== 'done' || recording} onClick={() => play()}>REPLAY</button>}
-          <button type="button" className="rm-btn rm-btn-ghost" onClick={() => void downloadImage(afterUrl, file)}>SAVE IMAGE</button>
+          <button type="button" className="rm-btn rm-btn-ghost" onClick={() => void saveFramed()}>SAVE</button>
+          <button type="button" className="rm-btn rm-btn-ghost" onClick={() => void printFramed()}>PRINT</button>
           {canRecord && state !== 'plain' && (
             <button type="button" className="rm-btn rm-btn-ghost" disabled={state !== 'done' || recording} onClick={saveAnimation}>{recording ? <><CogSpinner /> RECORDING…</> : 'SAVE VIDEO'}</button>
           )}
-          <button type="button" className="rm-btn rm-btn-ghost" onClick={() => void shareImage(afterUrl, file, name)}>SHARE</button>
+          <button type="button" className="rm-btn rm-btn-ghost rm-share-ico" aria-label="Share" title="Share" onClick={() => void shareFramedPic()}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg></button>
         </ScrollRow>
       </div>
     </>
