@@ -43,12 +43,12 @@ export const BASE_HEALTH = 91;
  */
 export function scaledWaves(plan: RaidPlan, level: number): number[] {
   if (plan.bossOnly || level <= 0) return plan.waves;
-  const mult = Math.min(3.5, 1 + 0.06 * level);
+  const mult = Math.min(5, 1 + 0.07 * level); // (a survivor whose guns do not keep up with their level starts to lose)
   const waves = plan.waves.map((size) => Math.max(size, Math.floor(size * mult + 1e-9)));
-  for (let i = 0; i < Math.floor(level / 25); i++) waves.push(waves[waves.length - 1]);
+  for (let i = 0; i < Math.floor(level / 20); i++) waves.push(waves[waves.length - 1]);
   return waves;
 }
-export const strengthForLevel = (level: number): number => 1 + 0.008 * Math.max(0, level);
+export const strengthForLevel = (level: number): number => 1 + 0.010 * Math.max(0, level);
 export const scaledTotal = (plan: RaidPlan, level: number): number => scaledWaves(plan, level).reduce((a, b) => a + b, 0) + (plan.boss ? 1 : 0);
 
 export const healthForLevel = (level: number): number => BASE_HEALTH * (1 + 0.01 * Math.max(0, level));

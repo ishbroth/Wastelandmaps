@@ -23,7 +23,7 @@ const GUNS = {
 /** [wave scale per level, cap, extra wave every N levels, strength per level, health per level] */
 const SCALES = {
   old: { wave: 0.10, cap: 99, every: 20, str: 0.005, hp: 0.01 },
-  new: { wave: 0.06, cap: 3.5, every: 25, str: 0.008, hp: 0.01 },
+  new: { wave: 0.07, cap: 5, every: 20, str: 0.010, hp: 0.01 },
 };
 
 function fight(worth, level, gun, sc) {
