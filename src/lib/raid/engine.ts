@@ -91,6 +91,19 @@ export const AVERAGE_STEP_SECONDS = (() => {
 export const RELOAD_STEPS = 1.5;
 export const RELOAD_SECONDS = RELOAD_STEPS * AVERAGE_STEP_SECONDS;
 
+/**
+ * HOW FAR EACH GUN REACHES. An enemy has walked `step` of its steps toward the survivor (0 is the very far end). The first two steps are the sniper's alone: it reaches two steps
+ * farther than any other gun. Pistols (the dual pair too), the automatics and the Gatling Laser reach enemies from step 2 on; the AA-12 and the flamethrower one step less far (from
+ * step 3). The grenade launcher, the missile launcher and the Fat Man keep their old reach (anywhere).
+ */
+const SNIPER_ONLY_STEPS = 2;
+export function reachStep(w: Weapon): number {
+  if (w.id === 'm79' || w.id === 'missile' || w.id === 'fatman') return 0;
+  if (w.id.startsWith('m82') || w.id === 'model70' || w.id === 'rem700' || w.id === 'svd') return 0; // the sniper rifles
+  if (w.id === 'aa12' || w.id === 'flamethrower') return SNIPER_ONLY_STEPS + 1;
+  return SNIPER_ONLY_STEPS; // pistols, dual pistols, the other automatics, the Gatling Laser
+}
+
 /** How tall an enemy is, in picture heights, when it has reached the survivor and strikes. */
 const strikeHeight = (size: number) => Math.min(0.95, 0.5 * Math.pow(size, 0.7));
 
@@ -652,6 +665,7 @@ export class Game {
       this.effects.push({ kind: flame ? (w.beam ? 'laser' : 'flame') : 'explosion', u, v, size: radius, t: 0, life: flame ? (w.beam ? 0.1 : 0.35) : 0.6 });
       if (!flame) this.shake = Math.max(this.shake, w.splash > 0.12 ? 1 : 0.6);
       for (const e of this.alive) {
+        if (flame && e.step < reachStep(w)) continue; // (a flame or a beam does not carry to the far end)
         const [l, t, r, b] = this.box(e, aspect, ratio(e));
         const cx = (l + r) / 2, cy = (t + b) / 2;
         const d = Math.hypot((cx - u) * aspect, cy - v);
@@ -694,7 +708,8 @@ export class Game {
       const pad = 0.012; // a little forgiveness for a fingertip
       return u >= l - pad && u <= r + pad && v >= t - pad && v <= b + pad;
     };
-    const hit = this.alive.filter(inBox).sort((a, b) => b.v - a.v);
+    const near = reachStep(w);
+    const hit = this.alive.filter((e) => e.step >= near).filter(inBox).sort((a, b) => b.v - a.v);
     if (hit.length === 0) {
       this.effects.push({ kind: 'spark', u, v, size: 0.012, t: 0, life: 0.2 });
       return;
