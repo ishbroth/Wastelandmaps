@@ -7,6 +7,8 @@ import { distanceMeters, hashString } from '../lib/wasteland';
 import { loadIndex, metroAt } from '../lib/metros';
 import BlowApart from './BlowApart';
 import { findSnapshot } from '../lib/snapshot';
+import { CRYSTAL_RESTING, CRYSTAL_TODAY, streetPhoto } from '../lib/streetCache';
+import { streetViewPictureUrl } from '../lib/addressSearch';
 import { loadMetro } from '../lib/metros';
 import { PERSONAL_CATEGORY, type PersonalKind } from '../lib/personal';
 import { type CategoryId } from '../lib/wasteland';
@@ -25,6 +27,7 @@ export default function Gallery({ account, onNow, onOpenPlace }: { account: Acco
   const [urls, setUrls] = useState<Record<string, string | 'none'>>({});
   /** The photograph each picture was made from (found again, freely licensed ones only), and who found the place first. */
   const [befores, setBefores] = useState<Record<string, string>>({});
+  const [notes, setNotes] = useState<Record<string, string>>({});
   const [finders, setFinders] = useState<Record<string, { by: string | null; at: string } | null>>({});
   const [cities, setCities] = useState<Record<string, string>>({});
   const [index, setIndex] = useState(0);
@@ -96,6 +99,8 @@ export default function Gallery({ account, onNow, onOpenPlace }: { account: Acco
     if (!it || asked.current.has(it.id)) return;
     asked.current.add(it.id);
     void galleryUrl(it.id).then((u) => { setFinders((prev) => ({ ...prev, [it.id]: u?.discovered ?? null })); setUrls((prev) => ({ ...prev, [it.id]: u?.url ?? 'none' })); });
+    // an address's replay uses the street photograph kept on this device (asked for again only within the gates)
+    if (it.kind !== 'place' && it.lat !== null && it.lng !== null) { const at = { lat: it.lat, lng: it.lng }; void streetPhoto(it.id, true, () => streetViewPictureUrl(at)).then((r) => { if (r.kind === 'photo') setBefores((prev) => ({ ...prev, [it.id]: r.url })); else if (r.kind === 'cooling' || r.kind === 'limit') setNotes((prev) => ({ ...prev, [it.id]: r.kind === 'cooling' ? CRYSTAL_RESTING : CRYSTAL_TODAY })); }); }
     if (it.kind === 'place' && it.lat !== null && it.lng !== null && it.id.startsWith('wd:')) void findSnapshot({ lat: it.lat, lng: it.lng }, it.name, it.id.slice(3)).then((sn) => { if (sn) setBefores((prev) => ({ ...prev, [it.id]: sn.imageUrl })); });
   }, []);
   useEffect(() => { if (open) for (const k of [index, index + 1, index - 1]) want(shown[k]); }, [open, index, shown, want]);
@@ -145,7 +150,7 @@ export default function Gallery({ account, onNow, onOpenPlace }: { account: Acco
                       {url && url !== 'none'
                         ? <BlowApart instant sound={false} key={url} beforeUrl={befores[it.id] ?? ''} afterUrl={url} name={it.name} file={`${it.name.replace(/[^A-Za-z0-9]+/g, '-')}-wastelandmaps.png`} seed={hashString(it.id)} seenId={it.id} discovered={finders[it.id] ?? null} />
                         : <div className="rm-gallery-frame"><div className="rm-gallery-wait">{url === 'none' ? 'THIS PICTURE IS NOT AVAILABLE RIGHT NOW' : 'LOADING…'}</div></div>}
-                      <figcaption><button type="button" className="rm-gallery-name" onClick={() => onOpenPlace?.(it)}><b>{it.name}</b>{cities[it.id] ? <i>{cities[it.id]}</i> : null}</button></figcaption>
+                      <figcaption>{notes[it.id] && !befores[it.id] ? <small className="rm-gallery-note">{notes[it.id]}</small> : null}<button type="button" className="rm-gallery-name" onClick={() => onOpenPlace?.(it)}><b>{it.name}</b>{cities[it.id] ? <i>{cities[it.id]}</i> : null}</button></figcaption>
                     </figure>
                   );
                 })}

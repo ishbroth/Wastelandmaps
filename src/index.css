@@ -1458,3 +1458,4 @@ html.rm-shell[data-look='pipboy'] .rm-tabs { background-color: var(--shell); bac
 .rm-gallery-slide .rm-snap-actions { margin: 0 0 6px; }
 .rm-gallery-slide { display: flex; flex-direction: column; }
 .rm-gallery-slide .rm-snap-actions { order: -1; }
+.rm-gallery-note { display: block; font-size: 10px; line-height: 1.4; margin-bottom: 4px; opacity: 0.8; }

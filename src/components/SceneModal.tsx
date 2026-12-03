@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { CRYSTAL_RESTING, CRYSTAL_TODAY, streetPhoto } from '../lib/streetCache';
 import Caps from './Caps';
 import CogSpinner from './CogSpinner';
 import LockIcon from './LockIcon';
@@ -88,11 +89,13 @@ export default function SceneModal({ vacation, onVacation, zones = [], startOn =
     void streetViewAvailable(spot.position).then((ok) => { if (!cancelled) setStreet({ id: spot.id, ok }); }, () => { if (!cancelled) setStreet({ id: spot.id, ok: false }); });
     return () => { cancelled = true; };
   }, [spot]);
-  const [beforeStreet, setBeforeStreet] = useState<{ id: string; url: string | null } | null>(null);
+  const [streetUrl, setStreetUrl] = useState<{ id: string; url: string | null } | null>(null);
+  /** The street photograph for the replay: from this device's own keeping, or asked for once (and kept), within the gates. `note` says why a replay is not given. */
+  const [beforeStreet, setBeforeStreet] = useState<{ id: string; url: string | null; note?: string } | null>(null);
   useEffect(() => {
     if (!spot.personal) return;
     let cancelled = false;
-    void streetViewPictureUrl(spot.position).then((url) => { if (!cancelled) setBeforeStreet({ id: spot.id, url }); }, () => { if (!cancelled) setBeforeStreet({ id: spot.id, url: null }); });
+    void streetViewPictureUrl(spot.position).then((url) => { if (!cancelled) setStreetUrl({ id: spot.id, url }); }, () => { if (!cancelled) setStreetUrl({ id: spot.id, url: null }); });
     return () => { cancelled = true; };
   }, [spot]);
   // has anyone rendered this address already (then only the unlock is paid for), and is it theirs to see?
@@ -162,6 +165,20 @@ export default function SceneModal({ vacation, onVacation, zones = [], startOn =
     ? { before: render.before, after: render.url, name: render.name, file: `${render.name.replace(/[^A-Za-z0-9]+/g, '-')}-wastelandmaps.png`, pristine: !!render.pristine, credit: render.pristine ? null : { photo: render.photo, author: render.author, license: render.license, page: render.page } }
     : paidReady && personal ? (paidReady.before ? { before: paidReady.before, after: paidReady.url, name: spot.name, file: fileName, pristine: false, credit: paidReady.credit } : beforeStreet?.id === spot.id ? { before: beforeStreet.url ?? '', after: paidReady.url, name: spot.name, file: fileName, pristine: false, credit: paidReady.credit } : null)
     : paidReady && (photo || supplied) ? { before: photo?.imageUrl ?? supplied ?? '', after: paidReady.url, name: spot.name, file: fileName, pristine: false, credit: paidReady.credit } : null);
+
+  // whether this address was already theirs when the card was opened (the replay's photograph is then only asked for within the gates; for a new address it is asked for and kept)
+  const openedOwned = useRef<{ id: string; owned: boolean } | null>(null);
+  if (ownershipKnown && personal && openedOwned.current?.id !== spot.id) openedOwned.current = { id: spot.id, owned: ownedAlready };
+  const streetNeeded = personal && !!paidReady && !paidReady.before && !paidReady.rubble && streetUrl?.id === spot.id;
+  useEffect(() => {
+    if (!streetNeeded || !streetUrl) return;
+    let cancelled = false;
+    void streetPhoto(spot.id, openedOwned.current?.id === spot.id ? openedOwned.current.owned : true, () => Promise.resolve(streetUrl.url)).then((r) => {
+      if (cancelled) return;
+      setBeforeStreet({ id: spot.id, url: r.kind === 'photo' ? r.url : null, note: r.kind === 'cooling' ? CRYSTAL_RESTING : r.kind === 'limit' ? CRYSTAL_TODAY : undefined });
+    });
+    return () => { cancelled = true; };
+  }, [streetNeeded, spot.id, streetUrl]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // look for the photo of the place (the famous few already come with their snapshot)
   useEffect(() => {
@@ -247,6 +264,7 @@ export default function SceneModal({ vacation, onVacation, zones = [], startOn =
           {tab === 'snapshot' && reveal && !freeSealed && (
             <BlowApart onSeen={() => setWatched(spot.id)} sound={sound} pristine={reveal.pristine} key={reveal.after} beforeUrl={reveal.before} afterUrl={reveal.after} name={reveal.name} file={reveal.file} seed={seed} seenId={spot.id} seenUser={account.session?.user.id} discovered={reveal.pristine || home ? null : paidReady?.discovered ?? null} />
           )}
+          {tab === 'snapshot' && reveal && !freeSealed && personal && beforeStreet?.id === spot.id && beforeStreet.note && <p className="rm-fine" role="status">{beforeStreet.note}</p>}
           {tab === 'snapshot' && locked && (
             <div className="rm-locked">
               {ownershipKnown && !ownedAlready && <b>SNAPSHOT SEALED</b>}
