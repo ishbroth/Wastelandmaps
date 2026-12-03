@@ -186,7 +186,8 @@ const ICONS: Record<BaseIconId, string> = {
   pitch: svg(f('M2.4 5.4h19.2v13.2H2.4Z') + d('M12 5.4v13.2') + d(cut(12, 12, 2.8)) + d('M2.4 8.8h3.6v6.4H2.4ZM21.6 8.8H18v6.4h3.6Z')),
   track: svg(f('M7.4 5.2h9.2a6.8 6.8 0 0 1 0 13.6H7.4a6.8 6.8 0 0 1 0-13.6Z') + d('M12 5.2v13.6') + d(cut(12, 12, 2.6)) + d('M7 9.2h2.4v5.6H7ZM17 9.2h-2.4v5.6H17Z')),
   // Vault 0 in Antarctica: not a cog but the door itself, a round blast door set in a snowy hillside, with a snowflake above
-  vault0: svg(f('M1.5 21.5C2.5 13 7 9.6 12 9.6s9.5 3.4 10.5 11.9Z') + d('M12 11.6a4.9 4.9 0 1 0 .01 0Z') + d('M12 13.6a2.9 2.9 0 1 0 .01 0Z') + d('M12 12.6v4.8M9.6 15h4.8') + s('M12 1.8v5.4M9.7 3.1l4.6 2.8M14.3 3.1 9.7 5.9') + s('M1.5 21.5h21')),
+  // Vault 0: the vault's cogwheel with a 0 in its window
+  vault0: svg(`<path class="f" fill-rule="evenodd" d="${COG}${cut(12, 12, 5.8)}"/>` + s('M12 8.3a2.6 3.7 0 1 0 .01 0Z')),
   homevault: svg(`<path class="f" fill-rule="evenodd" d="${COG}${cut(12, 12, 5.8)}"/>` + f('M8.7 13.2 12 10l3.3 3.2v3.4H8.7Z') + d('M7.9 13.3 12 9.2l4.1 4.1') + d('M11.1 16.6v-2.2h1.8v2.2')),
   cart: svg(s('M2.5 4h3l2.3 11.2h10.2') + f('M6.4 6.8h14.2l-2 7.2H8Z') + f('M9.6 17.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2ZM16.6 17.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2Z') + d('M11 9v3M14 9v3M17 9v3')),
   theatre: svg(f('M3.5 4h9.5v7.8a4.75 4.75 0 0 1-9.5 0Z') + f('M11 9.5h9.5v6.8a4.75 4.75 0 0 1-9.5 0Z') + d('M6.2 8.5h.01M10.3 8.5h.01M5.8 12.2c.8.8 2.2.8 3 0M14 13.5h.01M18 13.5h.01M14.2 17.2c.8-.8 2.4-.8 3.2 0')),
