@@ -1459,3 +1459,29 @@ html.rm-shell[data-look='pipboy'] .rm-tabs { background-color: var(--shell); bac
 .rm-gallery-slide { display: flex; flex-direction: column; }
 .rm-gallery-slide .rm-snap-actions { order: -1; }
 .rm-gallery-note { display: block; font-size: 10px; line-height: 1.4; margin-bottom: 4px; opacity: 0.8; }
+
+/* ---- one moulded shell: the casing is the whole page's box (the header, the screens' frame and the foot are parts of it, not three pieces joined), with the screens as wide as they can be ---- */
+html.rm-shell[data-look='pipboy'] .rm-app {
+  background-color: var(--shell); background-image: var(--shell-wear-body), var(--shell-plastic); background-size: 900px 900px, 180px 180px, 100% 100%, 100% 100%;
+  border: 3px solid #141814; border-radius: 30px 30px 22px 22px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 2px rgba(0, 0, 0, 0.45), 0 0 26px rgba(0, 0, 0, 0.65);
+}
+html.rm-shell[data-look='pipboy'] .rm-app .rm-head,
+html.rm-shell[data-look='pipboy'] .rm-app .rm-device,
+html.rm-shell[data-look='pipboy'] .rm-app .rm-foot {
+  background: none; border: 0; border-radius: 0; box-shadow: none; margin-top: 0; margin-bottom: 0;
+}
+html.rm-shell[data-look='pipboy'] .rm-app .rm-head { padding: 10px 10px 10px 14px; }
+html.rm-shell[data-look='pipboy'] .rm-app .rm-foot { padding: 14px 16px 18px; }
+html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating { background: none; border: 0; border-radius: 0; box-shadow: none; }
+/* upright: no margin between the shell and the phone's edge but its own casing, and a slim frame round the screens, so the green screens are as wide as they can be */
+@media (max-width: 960px) and (orientation: portrait) {
+  html.rm-shell[data-look='pipboy'] .rm-app { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+  html.rm-shell[data-look='pipboy'] .rm-app .rm-device { padding: 3px 4px 6px; }
+  html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating { padding: 0; }
+}
+@media (max-width: 960px) and (orientation: landscape) and (max-height: 620px) {
+  html.rm-shell[data-look='pipboy'] .rm-app { padding-left: max(2px, calc(env(safe-area-inset-left) - 15px)); padding-right: max(2px, calc(env(safe-area-inset-right) - 15px)); }
+  html.rm-shell[data-look='pipboy'] .rm-app .rm-device { padding: 3px 4px 5px; gap: 5px; }
+  html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating { padding: 0; }
+}
