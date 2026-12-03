@@ -5,6 +5,7 @@ import { LOOT_CAP } from '../lib/raid/loot';
 import { waitingLine } from '../lib/waitingLoot';
 import { enemiesLine, lootSummary, raidFor } from '../lib/raid/raid';
 import VacationCog from './VacationCog';
+import LockIcon from './LockIcon';
 import type { VacationChoice, VacationOffer } from './VaultHome';
 import { isNative, purchasesAvailable } from '../lib/native';
 import Leaderboard from './Leaderboard';
@@ -125,16 +126,17 @@ export function LocationsPanel({ found, metro, account, region, locations: every
     else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
   }, [selectedId]);
 
-  const renderRows = (list: typeof rows) => (
+  /** The rows of a list; the active list also shows whether the snapshot of each place has been unlocked (in the others it is plain: a completed place has been, an available one has not). */
+  const renderRows = (list: typeof rows, showLock = false) => (
     <>
       {list.map(({ l, d }) => (
           <li key={l.id} ref={l.id === selectedId ? selectedRow : null} className="rm-row-li">
             <button type="button" className={`rm-row ${l.id === selectedId ? 'rm-row-selected' : ''}`} onClick={() => onSelect(l.id)}>
               <span className={`rm-row-icon${visited.has(l.id) ? ' rm-icon-filled' : ''}`} dangerouslySetInnerHTML={{ __html: iconHtmlFor(l.id, placeIcon(l.icon)) }} />
               <span className="rm-row-text">
-                <b>{l.name}{visited.has(l.id) ? ' ✓' : ''}</b>
+                <b>{l.name}{cleared.has(l.id) ? <em className="rm-tag"> [CLEARED]</em> : visited.has(l.id) ? <em className="rm-tag"> [DISCOVERED]</em> : null}{showLock && <LockIcon open={snapshotUnlocked(account, l.id, true)} />}</b>
                 <i>{subtitle(l)}</i>
-                <small>{cleared.has(l.id) ? '[CLEARED]' : <>{enemiesLine(l, (account.home?.changes ?? 0) <= 3)}{l.rads > 60 ? ` · ${l.rads} RADS` : ''} · loot: {lootSummary(raidFor(l, (account.home?.changes ?? 0) <= 3))}</>}</small>
+                {!cleared.has(l.id) && <small>{enemiesLine(l, (account.home?.changes ?? 0) <= 3)}{l.rads > 60 ? ` · ${l.rads} RADS` : ''} · loot: {lootSummary(raidFor(l, (account.home?.changes ?? 0) <= 3))}</small>}
                 {cleared.has(l.id) && !visited.has(l.id) && waitingLine(account.waiting.get(l.id)) && <small className="rm-waiting">HELD: {waitingLine(account.waiting.get(l.id))}</small>}
               </span>
               <span className="rm-row-dist">{miles(d)}</span>
@@ -160,7 +162,7 @@ export function LocationsPanel({ found, metro, account, region, locations: every
       </ul>
       <h3 className="rm-mission-head">ACTIVE ({sections.active.length})</h3>
       <ul className="rm-list rm-mission-list" ref={activeWin.ref} style={activeWin.style}>
-        {renderRows(sections.active)}
+        {renderRows(sections.active, true)}
         {sections.active.length === 0 && <li className="rm-empty">Nothing under way.</li>}
       </ul>
       <h3 className="rm-mission-head">COMPLETED ({sections.completed.length})</h3>

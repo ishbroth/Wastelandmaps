@@ -1530,3 +1530,6 @@ html[data-look='pipboy'] .rm-title h1 span { color: #d6ffe4; text-shadow: 0 0 9p
   html.rm-shell[data-look='pipboy']::after { width: max(0px, calc(env(safe-area-inset-right) - 20px)); }
   html.rm-shell[data-look='pipboy'] body::after { height: max(0px, calc(env(safe-area-inset-bottom) - 4px)); }
 }
+
+.rm-tag { font-style: normal; font-size: 0.7em; letter-spacing: 1px; opacity: 0.85; white-space: nowrap; }
+.rm-row-text b .rm-lock { margin-left: 0.4em; }
