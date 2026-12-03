@@ -157,7 +157,7 @@ async function openverse(name: string, headers: Headers): Promise<PhotoHit | nul
 // ---- cities: a skyline, found where Commons keeps skylines ----
 
 /** The Wikidata item for a place by name and position (the nearest of the items that carry that name), with what it knows of its pictures. */
-async function entityByName(name: string, lat: number | undefined, lng: number | undefined, headers: Headers): Promise<{ id: string; p18?: string; category?: string; wikis: Record<string, string> } | null> {
+async function entityByName(name: string, lat: number | undefined, lng: number | undefined, headers: Headers, maxKm = 40): Promise<{ id: string; p18?: string; category?: string; wikis: Record<string, string> } | null> {
   const found = await json('https://www.wikidata.org/w/api.php?' + new URLSearchParams({ action: 'wbsearchentities', search: name, language: 'en', type: 'item', limit: '10', format: 'json', origin: '*' }), headers);
   const ids = ((found.search ?? []) as { id: string }[]).map((x) => x.id);
   if (ids.length === 0) return null;
@@ -168,7 +168,7 @@ async function entityByName(name: string, lat: number | undefined, lng: number |
     const c = e?.claims?.P625?.[0]?.mainsnak?.datavalue?.value as { latitude?: number; longitude?: number } | undefined;
     if (!e || !c || c.latitude === undefined || c.longitude === undefined) continue;
     const d = lat === undefined || lng === undefined ? 0 : Math.hypot((c.latitude - lat) * 111, (c.longitude - lng) * 111 * Math.cos((lat * Math.PI) / 180));
-    if (d > 40) continue;
+    if (d > maxKm) continue;
     // a city, not a street or a school that happens to share the name: it has a Wikipedia article and a population
     const hasWiki = !!e.sitelinks?.enwiki;
     const score = d - (hasWiki ? 100 : 0) - (e.claims?.P1082 ? 50 : 0);
@@ -348,6 +348,11 @@ async function findPhotoInner(q: PhotoQuery, headers: Headers): Promise<PhotoHit
   const attempt = async (run: () => Promise<PhotoHit | null>): Promise<PhotoHit | null> => {
     try { return await run(); } catch { failed = true; return null; }
   };
+  // a place looked up by name (a business or a landmark from a search, not one already tied to Wikidata): the Wikidata item standing at that very spot is looked for first, so its own picture and its
+  // Wikipedia article's lead picture are tried before the looser searches
+  if (!q.entityId && !q.city && lat !== undefined && lng !== undefined && q.name.trim().length > 2 && !/^[0-9]/.test(q.name.trim())) {
+    try { const ent = await entityByName(q.name, lat, lng, headers, 0.5); if (ent) q = { ...q, entityId: ent.id }; } catch { failed = true; }
+  }
   let facts: Awaited<ReturnType<typeof entityFacts>> = {};
   if (q.entityId && /^Q\d+$/.test(q.entityId)) {
     try { facts = await entityFacts(q.entityId, headers); } catch { failed = true; }
