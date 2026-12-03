@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CRYSTAL_RESTING, CRYSTAL_TODAY, streetPhoto } from '../lib/streetCache';
+import { CRYSTAL_RESTING, CRYSTAL_TODAY, isKept, streetPhoto } from '../lib/streetCache';
 import Caps from './Caps';
 import CogSpinner from './CogSpinner';
 import LockIcon from './LockIcon';
@@ -95,7 +95,11 @@ export default function SceneModal({ vacation, onVacation, zones = [], startOn =
   useEffect(() => {
     if (!spot.personal) return;
     let cancelled = false;
-    void streetViewPictureUrl(spot.position).then((url) => { if (!cancelled) setStreetUrl({ id: spot.id, url }); }, () => { if (!cancelled) setStreetUrl({ id: spot.id, url: null }); });
+    // a photograph already kept on this device is not asked for again (nothing is asked of Google at all)
+    void isKept(spot.id).then((kept) => {
+      if (kept) { if (!cancelled) setStreetUrl({ id: spot.id, url: 'kept' }); return; }
+      return streetViewPictureUrl(spot.position).then((url) => { if (!cancelled) setStreetUrl({ id: spot.id, url }); }, () => { if (!cancelled) setStreetUrl({ id: spot.id, url: null }); });
+    });
     return () => { cancelled = true; };
   }, [spot]);
   // has anyone rendered this address already (then only the unlock is paid for), and is it theirs to see?

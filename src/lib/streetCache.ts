@@ -97,3 +97,9 @@ export async function streetPhoto(id: string, owned: boolean, makeUrl: () => Pro
     return { kind: 'photo', url };
   } catch { return { kind: 'none' }; }
 }
+
+/** Is the street photograph of this address already on this device (so nothing need be asked of Google to show it)? */
+export async function isKept(id: string): Promise<boolean> {
+  if (made.has(id)) return true;
+  return (await read(id)) !== null;
+}
