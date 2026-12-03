@@ -95,12 +95,12 @@ export function LocationsPanel({ found, metro, account, region, locations: every
     const active: { r: (typeof rows)[number]; g: number }[] = [];
     for (const r of rows) {
       const id = r.l.id, disc = visited.has(id), purged = cleared.has(id), glim = snapshotUnlocked(account, id, true);
-      // active: purged but not discovered (the loot is held), then discovered and glimpsed, then glimpsed only, then discovered only
+      // active: purged but not discovered (the loot is held), then discovered and glimpsed, then discovered only, then glimpsed only
       if (purged && !disc) active.push({ r, g: 1 });
       else if (purged) completed.push(r);
       else if (disc && glim) active.push({ r, g: 2 });
-      else if (glim) active.push({ r, g: 3 });
-      else if (disc) active.push({ r, g: 4 });
+      else if (glim) active.push({ r, g: 4 });
+      else if (disc) active.push({ r, g: 3 });
       else available.push(r);
     }
     active.sort((x, y) => x.g - y.g || x.r.d - y.r.d);
