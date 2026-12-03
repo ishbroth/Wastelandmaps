@@ -580,9 +580,12 @@ export async function saveFoundPlaces(userId: string, places: FoundPlace[]): Pro
 }
 
 /** Whether AUTO-DISCOVER was left on. */
-export async function loadAutoDiscover(userId: string): Promise<boolean> {
+/** What the account last said about AUTO-DISCOVER (null when it has said nothing yet). */
+export async function loadAutoDiscover(userId: string): Promise<boolean | null> {
   const { data, error } = await db().from('map_positions').select('auto_discover').eq('user_id', userId).maybeSingle();
-  return !error && !!data && (data as { auto_discover?: boolean }).auto_discover === true;
+  if (error || !data) return null;
+  const v = (data as { auto_discover?: boolean | null }).auto_discover;
+  return typeof v === 'boolean' ? v : null;
 }
 
 export async function saveAutoDiscover(userId: string, on: boolean): Promise<void> {

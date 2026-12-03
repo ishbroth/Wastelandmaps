@@ -122,7 +122,9 @@ export default function App() {
   const [, setClock] = useState(START_MINUTES);
   const [, setRads] = useState(0);
   const [visited, setVisited] = useState<Set<string>>(new Set());
-  const [tracking, setTracking] = useState(false);
+  // AUTO-DISCOVER is on from the first opening (so the phone asks for its permissions at once) and stays as the survivor leaves it
+  const [tracking, setTracking] = useState(() => { try { return localStorage.getItem('wastelandmaps:follow') !== 'off'; } catch { return true; } });
+  useEffect(() => { try { localStorage.setItem('wastelandmaps:follow', tracking ? 'on' : 'off'); } catch { /* fine */ } }, [tracking]);
   // where the device is now (while AUTO-DISCOVER is on), and the driving navigation to a place
   const [fix, setFix] = useState<LatLng | null>(null);
   const fixRef = useRef<LatLng | null>(null);
@@ -886,7 +888,7 @@ export default function App() {
       list.forEach((f) => next.add(f.id));
       visitedRef.current = next;
       setVisited(next);
-      if (auto) setTracking(true);
+      if (auto !== null) setTracking(auto);   // (what the account last said; with nothing said, it stays on)
     })();
     return () => { cancelled = true; };
   }, [userId]);
