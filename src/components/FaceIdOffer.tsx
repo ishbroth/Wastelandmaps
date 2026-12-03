@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { faceIdName, onFaceIdOffer, saveFaceId, savedFaceIds } from '../lib/faceid';
 
 /** After a sign-in with a password, in the app: "Use Face ID next time?" (only if the phone has it and this account is not saved already). */
-export default function FaceIdOffer() {
+export default function FaceIdOffer({ onShow }: { /** Called when the question comes up (the screen goes back to the map, as for every other popup). */ onShow?: () => void }) {
   const [offer, setOffer] = useState<{ email: string; password: string; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
   // asked once per account per visit to the app: a second sign-in event right behind the first (or a "not now") must not bring the question back at once
@@ -13,6 +13,7 @@ export default function FaceIdOffer() {
     asked.current.add(who);
     void faceIdName().then((name) => { if (name) setOffer({ ...o, name }); });
   }), []);
+  useEffect(() => { if (offer) onShow?.(); }, [offer]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!offer) return null;
   const yes = async () => {
     setBusy(true);

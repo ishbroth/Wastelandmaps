@@ -1752,7 +1752,7 @@ export default function App() {
           {vaultOpen !== null && <VaultHome key={vaultOpen.key ?? 'home'} title={vaultOpen.title} vaultKey={vaultOpen.key} account={account} onExit={() => setVaultOpen(null)} vacation={vaultOpen.key ? undefined : vacationOffer} />}
           {resetOpen && account.session && <ResetVaultNumber email={account.email} onDone={() => { setResetOpen(false); setAccountOpen(true); setToast('NEW VAULT NUMBER SAVED: SIGN IN WITH IT'); window.clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(''), 5000); }} />}
           {accountOpen && !account.session && <AccountModal auto={accountAuto} onClose={() => { setAccountOpen(false); setAccountAuto(false); }} />}
-          <FaceIdOffer />
+          <FaceIdOffer onShow={() => { if (window.matchMedia('(orientation: portrait)').matches) toScreenTop(); }} />
           <RatePrompt quiet={!!nav || !!sceneId || accountOpen || homeOpen} />
           {account.session && ((account.homeLoaded && (!account.home || (!!account.home.address && account.home.vaultNumber === undefined)) && !homeSkipped) || homeOpen) && (
             <HomePrompt
