@@ -1,3 +1,4 @@
+import { buzz } from '../lib/haptics';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isNative, saveBlob } from '../lib/native';
@@ -426,6 +427,7 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation }
     setPlacing({ what: 'piece', room: idx, item, isNew: false, u: toPart((spot.x - rect.x) / rect.w), v: toPart((spot.y - rect.y) / rect.d), swap: !!spot.swap });
     placeDrag.current = pointer;
     svgRef.current?.setPointerCapture?.(pointer);
+    buzz('select');   // (a piece taken up again is felt)
     say('Drag it to its new place, then tick it down');
   };
   const fitsNow = (): boolean => {
@@ -776,8 +778,8 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation }
                 d.x = e.clientX;
                 d.y = e.clientY;
               }}
-              onPointerUp={(e) => { fingers.current.delete(e.pointerId); if (pinch.current) { if (fingers.current.size < 2) { pinch.current = null; window.setTimeout(() => { dragged.current = false; }, 80); } drag.current = null; return; } placeDrag.current = null; if (hold.current) { window.clearTimeout(hold.current.timer); hold.current = null; } const d = drag.current; drag.current = null; if (d?.moved) { dragged.current = true; window.setTimeout(() => { dragged.current = false; }, 60); } }}
-              onPointerCancel={(e) => { fingers.current.delete(e.pointerId); pinch.current = null; drag.current = null; placeDrag.current = null; if (hold.current) { window.clearTimeout(hold.current.timer); hold.current = null; } }}
+              onPointerUp={(e) => { fingers.current.delete(e.pointerId); if (fingers.current.size === 0) window.setTimeout(() => { dragged.current = false; }, 150); if (pinch.current) { if (fingers.current.size < 2) { pinch.current = null; window.setTimeout(() => { dragged.current = false; }, 80); } drag.current = null; return; } placeDrag.current = null; if (hold.current) { window.clearTimeout(hold.current.timer); hold.current = null; } const d = drag.current; drag.current = null; if (d?.moved) { dragged.current = true; window.setTimeout(() => { dragged.current = false; }, 60); } }}
+              onPointerCancel={() => { fingers.current.clear(); window.setTimeout(() => { dragged.current = false; }, 120); pinch.current = null; drag.current = null; placeDrag.current = null; if (hold.current) { window.clearTimeout(hold.current.timer); hold.current = null; } }}
               onClick={() => { if (dragged.current || placingRef.current) return; if (focus !== null) { if (panel) setPanel(null); else setFocus(null); } }}>
               <g className="rm-vh-ghosts">{scene.ghosts}</g>
               {scene.layers.map((l) => {
