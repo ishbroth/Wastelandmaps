@@ -1,10 +1,9 @@
-// The street photograph behind an address someone has rendered, kept on THEIR OWN device (never on a server) so the blast or the opening can be replayed without asking Google for it again.
+// The street photograph behind an address someone has rendered, kept on THEIR OWN device (never on a server) for as long as the device allows so the blast or the opening can be replayed without asking Google for it again.
 // Asking again for one already rendered is limited: a photograph still on the device is free and unlimited; a fresh look is allowed twenty times a day on a device (and per traveller, on the server);
 // going over on three different days puts the rendering crystal to rest for a long time. Rendering a NEW address is never limited by this.
 
 import { db } from './account';
 
-export const KEEP_DAYS = 30;
 const DAILY = 20;
 const COOL_DAYS = 14;
 
@@ -26,12 +25,14 @@ async function read(id: string): Promise<Blob | null> {
     const d = await open();
     return await new Promise<Blob | null>((resolve) => {
       const q = d.transaction('photos').objectStore('photos').get(id);
-      q.onsuccess = () => { const v = q.result as { blob: Blob; at: number } | undefined; resolve(v && Date.now() - v.at < KEEP_DAYS * 86_400_000 ? v.blob : null); };
+      q.onsuccess = () => { const v = q.result as { blob: Blob; at: number } | undefined; resolve(v ? v.blob : null); };   // (kept until the device itself clears it)
       q.onerror = () => resolve(null);
     });
   } catch { return null; }
 }
 async function write(id: string, blob: Blob): Promise<void> {
+  // ask the device not to clear it to make room (browsers that allow it say yes quietly)
+  try { void navigator.storage?.persist?.(); } catch { /* fine */ }
   try {
     const d = await open();
     await new Promise<void>((resolve) => {
