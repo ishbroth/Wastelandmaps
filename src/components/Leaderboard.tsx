@@ -6,7 +6,7 @@ const WINDOW = 10;
 /**
  * The leaderboard, on the Share tab under the share link: the top survivors by level, then by places discovered (found, or unlocked a snapshot of). The list is a
  * window that always shows ten rows and scrolls through the rest, like the other long lists on the Pip-Boy. Everyone who built a vault is on it, under the callsign
- * they chose (never their email, never their vault number); the callsign is changed from the account (the pencil beside SIGN OUT on the Data tab).
+ * they chose (never their email, never their vault number); the callsign is changed from the account (the pencil beside SIGN OUT on the Inventory tab).
  */
 export default function Leaderboard({ account }: { account: Account }) {
   const [rows, setRows] = useState<BoardRow[] | null>(null);
@@ -47,9 +47,9 @@ export default function Leaderboard({ account }: { account: Account }) {
     <div className="rm-board">
       <h3>LEADERBOARD</h3>
       {failed && <p className="rm-fine">The leaderboard is not open yet. Check back soon.</p>}
-      {!failed && !signedIn && <p className="rm-fine">Sign in (Data tab) and build a vault to be on the leaderboard.</p>}
+      {!failed && !signedIn && <p className="rm-fine">Sign in (Inventory tab) and build a vault to be on the leaderboard.</p>}
       {me && <p className="rm-fine">You are <b>{me.callsign}</b>: #{me.rank}, level {me.level}, {me.places} places.</p>}
-      {!failed && signedIn && !me && <p className="rm-fine">Pick a callsign to appear here: tap the pencil beside SIGN OUT on the Data tab.</p>}
+      {!failed && signedIn && !me && <p className="rm-fine">Pick a callsign to appear here: tap the pencil beside SIGN OUT on the Inventory tab.</p>}
       {!failed && rows !== null && shown.length === 0 && <p className="rm-empty">Nobody is on it yet.</p>}
       {shown.length > 0 && (
         <ul className="rm-list rm-board-list" ref={listRef} style={listHeight ? { height: listHeight } : undefined} aria-label="Leaderboard">

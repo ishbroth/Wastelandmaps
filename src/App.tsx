@@ -479,7 +479,7 @@ export default function App() {
     if (!account.session || !takeDeleteLinkOpened()) return;
     const say = (text: string, ms: number) => { setToast(text); window.clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(''), ms); };
     say('DELETING YOUR ACCOUNT…', 20000);
-    void deleteAccount().then((ok) => say(ok ? 'YOUR ACCOUNT WAS DELETED' : 'THE ACCOUNT WAS NOT DELETED: THE LINK EXPIRED OR WAS NOT REQUESTED. START AGAIN FROM THE DATA TAB.', 8000));
+    void deleteAccount().then((ok) => say(ok ? 'YOUR ACCOUNT WAS DELETED' : 'THE ACCOUNT WAS NOT DELETED: THE LINK EXPIRED OR WAS NOT REQUESTED. START AGAIN FROM THE INVENTORY TAB.', 8000));
   }, [account.session]); // eslint-disable-line react-hooks/exhaustive-deps
   // the Pip-Boy powers up when a sign-in finishes (Face ID, vault number or the emailed link, whichever it was): the chime and the buzz, played here so every way of signing in has them
   const signInSeen = useRef<string | null | undefined>(undefined);
@@ -1775,7 +1775,7 @@ export default function App() {
           <nav className="rm-tabs" role="tablist" aria-label="Terminal menu">
             {(['locations', 'data', 'share'] as Tab[]).map((t) => (
               <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => { setTab(t); sound('tick'); }}>
-                {t === 'locations' ? 'MISSIONS' : t.toUpperCase()}
+                {t === 'locations' ? 'MISSIONS' : t === 'data' ? 'INVENTORY' : t.toUpperCase()}
               </button>
             ))}
           </nav>
