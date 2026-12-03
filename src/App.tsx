@@ -1001,7 +1001,7 @@ export default function App() {
   const search = useCallback((q: string) => show(() => geocodeQuery(q), q), [show]);
   /** A picture of the gallery: its place comes up on the map with its card, the map centred on it. */
   const openGalleryPlace = useCallback(async (it: { id: string; name: string; lat: number | null; lng: number | null }) => {
-    showMapNow();
+    showMapNow(); setSceneId(null); setSelectedId(null);
     if (it.lat === null || it.lng === null) return;
     await show(() => geocodeLatLng({ lat: it.lat as number, lng: it.lng as number }), it.name);
     pendingOpen.current = { id: it.id, scene: false };
@@ -1786,7 +1786,7 @@ export default function App() {
                 vacation={vacationOffer} onVacation={setVacationAsk}
                 metro={metroInfo} account={account}
                 region={region} locations={[...locations, ...personalLocs.filter((p) => !p.personal?.home)]} hidden={hidden} onToggleCategory={toggleCategory} atlasOn={atlasOn} atlasCount={atlas.length} onToggleAtlas={() => { if (!metroInfo) return; sound('tick'); setAtlasOffIn((prev) => { const n = new Set(prev); if (n.has(metroInfo.id)) n.delete(metroInfo.id); else n.add(metroInfo.id); try { localStorage.setItem('wastelandmaps:atlasoff', JSON.stringify([...n])); } catch { /* storage unavailable */ } return n; }); }} selectedId={selectedId} visited={shownVisited} cleared={account.cleared}
-                onSelect={(id) => { if (navRef.current) return; setSelectedId(id); sound('select'); showMapNow(); }}
+                onSelect={(id) => { if (navRef.current) return; setSceneId(null); setSelectedId(id); sound('select'); showMapNow(); }}
               />
             )}
             {tab === 'data' && <AccountPanel account={account} metroRows={metroRows} onChangeHome={() => setHomeOpen(true)} onAccount={() => setAccountOpen(true)} />}

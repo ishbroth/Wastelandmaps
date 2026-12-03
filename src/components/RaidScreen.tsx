@@ -133,6 +133,8 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
   const [lost, setLost] = useState<LootBag>({});
   const [xp, setXp] = useState(0);
   const finished = useRef(false);
+  /** The "retreat, are you sure?" question is up (the fight is held still). */
+  const [retreatAsk, setRetreatAsk] = useState(false);
 
   // the guns taken into this battle: the tier chosen in each class on the Data tab (never above what is owned)
   const arsenal = useMemo(() => battleArsenal(account.arsenal, loadEquipped(account.session?.user.id)), [account.arsenal, account.session?.user.id]);
@@ -776,7 +778,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
               <div className="rm-raid-hp-ghost" style={{ width: `${Math.round(hud.hp * 100)}%` }} />
               <div className="rm-raid-hp-fill" style={{ width: `${Math.round(hud.hp * 100)}%` }} />
             </div>
-            <button type="button" className="rm-btn rm-btn-ghost" onClick={onExit}>RETREAT</button>
+            <button type="button" className="rm-btn rm-btn-ghost" onClick={() => { if (game.current) game.current.paused = true; setRetreatAsk(true); }}>RETREAT</button>
           </div>
           {hud.bossHp !== null && (
             <div className="rm-raid-boss"><b>{hud.bossName.toUpperCase()}</b><div><div style={{ width: `${Math.round(hud.bossHp * 100)}%` }} /></div></div>
@@ -800,6 +802,13 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
             </div>
             {hud.slow > 0 && <div className="rm-raid-slow" aria-live="polite">LEGENDARY TIME {hud.slow.toFixed(1)}</div>}
           </div>
+          {retreatAsk && !downed && (
+            <div className="rm-raid-center rm-raid-downed" role="alertdialog" aria-label="Retreat?">
+              <h2>RETREAT, ARE YOU SURE?</h2>
+              <button type="button" className="rm-btn" onClick={onExit}>YES</button>
+              <button type="button" className="rm-btn rm-btn-ghost" onClick={() => { setRetreatAsk(false); if (game.current) game.current.paused = false; }}>CANCEL</button>
+            </div>
+          )}
           {downed && (
             <div className="rm-raid-center rm-raid-downed">
               <h2>YOU ARE DOWN</h2>
