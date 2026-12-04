@@ -194,6 +194,8 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation, 
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState('');
   const [panel, setPanel] = useState<Panel>(null);
+  // the numbers just saved, shown at once (the account is read again a moment later)
+  const [savedNumbers, setSavedNumbers] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [level, setLevel] = useState(0);
@@ -677,7 +679,7 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation, 
   }, [ready, focus, docked, level, roomCount, openCells.length, size?.w, size?.h]);
 
   // the vaults they have (home first), which this one is, and what to write at the top: its number in bold, its address under it
-  const vaultsList = [{ key: undefined as string | undefined, number: account.home?.vaultNumber, address: account.home?.address ?? '' }, ...account.vacations.map((v) => ({ key: v.placeId as string | undefined, number: v.number, address: v.name }))];
+  const vaultsList = [{ key: undefined as string | undefined, number: savedNumbers.home ?? account.home?.vaultNumber, address: account.home?.address ?? '' }, ...account.vacations.map((v) => ({ key: v.placeId as string | undefined, number: savedNumbers[v.placeId] ?? v.number, address: v.name }))];
   const here = Math.max(0, vaultsList.findIndex((v) => v.key === vaultKey));
   const me = vaultsList[here];
   const four = (n: number | undefined): string => (n === undefined ? '' : String(n).padStart(4, '0'));
@@ -918,8 +920,8 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation, 
                 <p>A VAULT NUMBER IS FOUR DIGITS, 0000 TO 9999.</p>
                 <input className="rm-vh-number" inputMode="numeric" pattern="[0-9]*" maxLength={4} value={panel.number} aria-label="Vault number" onChange={(e) => setPanel({ ...panel, number: e.target.value.replace(/\D/g, '').slice(0, 4), note: undefined })} />
                 {panel.note && <p className="rm-vh-warn">{panel.note}</p>}
-                <div className="rm-vh-row">
-                  <button type="button" className="rm-btn rm-btn-ghost" onClick={() => setPanel(null)}>CLOSE</button>
+                <div className="rm-vh-row rm-vh-row-center">
+                  <button type="button" className="rm-btn rm-btn-ghost" onClick={() => setPanel(null)}>CANCEL</button>
                   <button type="button" className="rm-btn" disabled={busy || panel.number.length !== 4 || Number(panel.number) === me.number} onClick={async () => {
                     const n = Number(panel.number);
                     setBusy(true);
@@ -928,12 +930,13 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation, 
                     else if (account.session && account.home) { const r = await saveHome(account.session.user.id, { ...account.home, vaultNumber: n }); problem = r === 'ok' ? null : r === 'taken' ? 'ANOTHER SURVIVOR HAS THAT NUMBER' : 'THAT DID NOT GO THROUGH'; }
                     setBusy(false);
                     if (problem) { setPanel({ ...panel, note: problem }); return; }
-                    await account.refresh();
+                    setSavedNumbers((p) => ({ ...p, [vaultKey ?? 'home']: n }));
                     setPanel(null);
-                  }}>SAVE NUMBER</button>
+                    void account.refresh();
+                  }}>SAVE</button>
                 </div>
-                <div className="rm-vh-row">
-                  <button type="button" className="rm-btn rm-btn-ghost" onClick={() => { if (vaultKey) setPanel({ kind: 'vacation', choosing: true, replace: vaultKey }); else { setPanel(null); onChangeHome?.(); } }}>CHANGE ADDRESS</button>
+                <div className="rm-vh-row rm-vh-row-center">
+                  <button type="button" className="rm-btn rm-btn-ghost rm-vh-wide" onClick={() => { if (vaultKey) setPanel({ kind: 'vacation', choosing: true, replace: vaultKey }); else { setPanel(null); onChangeHome?.(); } }}>CHANGE ADDRESS</button>
                 </div>
               </div>
             )}

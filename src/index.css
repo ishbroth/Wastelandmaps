@@ -1635,3 +1635,7 @@ html.rm-in-vault body::before, html.rm-in-vault body::after, html.rm-in-vault::b
 /* the search takes the screen in a layer of its own on the page (so the keyboard comes up at once and nothing scrolls it away) */
 .rm-takeover-layer { position: fixed; left: 0; right: 0; top: 0; height: 100dvh; z-index: 3000; background: var(--panel); color: var(--ink); padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 12px; overflow-y: auto; overscroll-behavior: contain; }
 .rm-takeover-layer .rm-suggest { position: static; margin: 6px 0 0; max-height: none; box-shadow: none; }
+
+/* the vault edit sheet: the two buttons centred under the number, the address button wide and thin under them */
+.rm-vh-row.rm-vh-row-center { justify-content: center; }
+.rm-vh-row.rm-vh-row-center .rm-vh-wide { width: 100%; max-width: 320px; padding-top: 3px; padding-bottom: 3px; font-size: 15px; }
