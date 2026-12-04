@@ -1542,3 +1542,6 @@ html[data-look='pipboy'] .rm-title h1 span { color: #d6ffe4; text-shadow: 0 0 9p
   .rm-search.rm-takeover .rm-cancel { display: inline-block; background: none; border: none; color: var(--ink); font: inherit; letter-spacing: 1px; padding: 6px 4px; }
   .rm-search.rm-takeover .rm-suggest { max-height: none; }
 }
+
+/* navigating inside the Pip-Boy shell: the shell's shorter map (above) outranked the navigation's full-screen one, so the road came up only part-way; the navigation map is the whole screen */
+html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating .rm-screen { height: calc(100vh - env(safe-area-inset-top) - var(--shell-edge, 0px)); height: calc(100dvh - env(safe-area-inset-top) - var(--shell-edge, 0px)); min-height: 0; }
