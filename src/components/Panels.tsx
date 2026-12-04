@@ -16,7 +16,7 @@ import { StimpakIcon, StopwatchIcon } from './ItemIcons';
 import { STIMPAK_TRADES, TIME_TRADES, offersFor, tradeWindow } from '../../supabase/functions/_shared/stimpak';
 import ConfirmSpend from './ConfirmSpend';
 import BuyCaps from './BuyCaps';
-import { METRO_COST, caps, loadTradesBought, tradeStimpak, tradeTime, atlasCount, atlasUnlock, craftWeapon, deleteAccount, requestDeleteAccount, signOut, myCallsign, type Account, type FoundPlace } from '../lib/account';
+import { METRO_COST, caps, loadTradesBought, tradeStimpak, tradeTime, atlasUnlock, craftWeapon, deleteAccount, requestDeleteAccount, signOut, myCallsign, type Account, type FoundPlace } from '../lib/account';
 import { levelInfo } from '../lib/points';
 import { LOOT_TYPES, canAfford, describeBag, type LootBag } from '../lib/raid/loot';
 import { WEAPON_CLASS_IDS, WEAPON_CLASSES, magazineOf, nextWeapon, weaponAt, type Weapon, type WeaponClass } from '../lib/raid/weapons';
@@ -402,41 +402,39 @@ export function SharePanel({ query, look, account, mapPoster, atlasFocus, onOpen
 
 /** Project: Atlas of the metro on the map: how many addresses other survivors have rendered here, and the one-time unlock of all of them. */
 function AtlasBox({ account, metro, on, onToggle, placed }: { account: Account; metro: { id: string; name: string }; on: boolean; onToggle: () => void; placed: number }) {
-  const [count, setCount] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const unlocked = account.metros.has(metro.id);
-  useEffect(() => {
-    let cancelled = false;
-    setCount(null);
-    void atlasCount(metro.id).then((r) => { if (!cancelled) setCount(r?.count ?? 0); });
-    return () => { cancelled = true; };
-  }, [metro.id, unlocked]);
-  const unlock = async () => {
+  const [asking, setAsking] = useState(false);
+  const enough = (account.credits ?? 0) >= METRO_COST;
+  const confirmUnlock = async () => {
     setBusy(true);
     setNote('');
     const result = await atlasUnlock(metro.id);
     setNote(result === 'no_credits' ? `You need ${caps(METRO_COST)} caps.` : result === 'error' ? 'That did not go through. Nothing was charged.' : '');
     setBusy(false);
+    setAsking(false);
     await account.refresh();
+    if (result !== 'no_credits' && result !== 'error' && !on) onToggle();   // (bought: and shown)
   };
   return (
     <div className="rm-atlas">
       <h3>PROJECT: ATLAS · {metro.name.toUpperCase()}</h3>
-      {unlocked ? (
-        <>
-          <button type="button" role="switch" aria-checked={on} aria-label="Show the addresses other users mapped" className={`rm-switch${on ? ' on' : ''}`} onClick={onToggle}><span className="rm-switch-knob" /></button>
-          <p className="rm-fine">{on ? 'Unlocked. Every address mapped by any user in this metro is now on your map and available to view and loot.' : `Now only showing pre-plotted locations in this metro. Turn back on to see all user-mapped locations (${placed.toLocaleString('en-US')} place${placed === 1 ? '' : 's'}).`}</p>
-        </>
-      ) : (
-        <>
-          <p className="rm-fine">{count === null ? 'Counting…' : count === 0 ? 'No addresses are rendered here yet.' : `${count} address${count === 1 ? '' : 'es'} here have been rendered by other survivors.`} Unlock them all, now and in the future, for <Caps n={caps(METRO_COST)} />.</p>
-          <button type="button" className={`rm-btn rm-btn-ghost${(account.credits ?? 0) >= METRO_COST ? ' rm-can' : ''}`} disabled={busy || (account.credits ?? 0) < METRO_COST} onClick={() => void unlock()}>
-            UNLOCK THE WHOLE METRO · <Caps n={caps(METRO_COST)} />
-          </button>
-          {(account.credits ?? 0) < METRO_COST && <p className="rm-fine">You have <Caps n={caps(account.credits ?? 0)} />. Buy a pack to get more.</p>}
-        </>
+      {!unlocked && <p className="rm-fine">Reveals all locations that any wandering traveler of this city's wastes has discovered.</p>}
+      <div className="rm-atlas-row">
+        <button type="button" role="switch" aria-checked={unlocked && on} aria-label="Project: Atlas" className={`rm-switch${unlocked && on ? ' on' : ''}`} disabled={busy} onClick={() => (unlocked ? onToggle() : setAsking(true))}><span className="rm-switch-knob" /></button>
+        {!unlocked && <span className="rm-atlas-price"><Caps n={caps(METRO_COST)} /></span>}
+      </div>
+      {asking && !unlocked && (
+        <div className="rm-atlas-ask" role="alertdialog" aria-label="Unlock Project: Atlas">
+          <p>Spend <b><Caps n={caps(METRO_COST)} /></b> caps to unlock Project: Atlas for {metro.name}?{enough ? '' : <> You have <Caps n={caps(account.credits ?? 0)} />: buy a pack to get more.</>}</p>
+          <div className="rm-row-buttons">
+            <button type="button" className="rm-btn" disabled={busy || !enough} onClick={() => void confirmUnlock()}>{busy ? 'WORKING…' : 'UNLOCK'}</button>
+            <button type="button" className="rm-btn rm-btn-ghost" disabled={busy} onClick={() => setAsking(false)}>CANCEL</button>
+          </div>
+        </div>
       )}
+      {unlocked && <p className="rm-fine">{on ? 'Unlocked. Every address mapped by any user in this metro is now on your map and available to view and loot.' : `Now only showing pre-plotted locations in this metro. Turn on to see all user-mapped locations (${placed.toLocaleString('en-US')} place${placed === 1 ? '' : 's'}).`}</p>}
       {note && <p className="rm-account-note">{note}</p>}
     </div>
   );

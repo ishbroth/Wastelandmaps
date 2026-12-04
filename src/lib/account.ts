@@ -36,7 +36,7 @@ export const PACKS = [
 /** The smallest pack (what is quoted when someone is short of credits). */
 export const PACK = PACKS[0];
 /** Unlocking every rendered address in one metro. */
-export const METRO_COST = 48;
+export const METRO_COST = 44;
 
 export interface Home { /** How many times the home place has been changed to another place (the server counts it); the home vault is the easy first fight only for the first three. */ changes?: number; placeId?: string; name?: string; address?: string; lat?: number; lng?: number; skipped: boolean; /** The four-digit number of their home vault. */ vaultNumber?: number; /** The home is one of the pre-plotted places (its id, "wd:Q..."): it is counted once, and its building's icon sits in the cog. */ preplottedId?: string; /** The metro the home is in. */ metro?: string; /** The icon inside the home cog when the home is not an ordinary house. */ icon?: string }
 

@@ -1,14 +1,14 @@
-// The address atlas by metro: every address anyone has unlocked a street snapshot for. 48 credits unlock all of the rendered addresses in one metro
-// (and the ones rendered there later); another metro is another 48.
+// The address atlas by metro: every address anyone has unlocked a street snapshot for. 44 credits unlock all of the rendered addresses in one metro
+// (and the ones rendered there later); another metro is another 44.
 //
 // POST { action: 'count', metroId }   ->  { count, unlocked }       (how many are rendered there, and whether this person has the metro)
-// POST { action: 'unlock', metroId }  ->  { ok, charged }           (48 credits)
+// POST { action: 'unlock', metroId }  ->  { ok, charged }           (44 credits)
 // POST { action: 'list', metroId }    ->  { places: [{ placeId, name, address, lat, lng, kind }] }   (only for a metro they have unlocked)
 // Deploy: supabase functions deploy address-atlas
 
 import { callerId, corsHeaders, reply, serviceClient } from '../_shared/common.ts';
 
-const METRO_COST = 48;
+const METRO_COST = 44;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });

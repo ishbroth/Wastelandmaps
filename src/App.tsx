@@ -224,8 +224,9 @@ export default function App() {
   const signedInUser = account.session?.user.id;
   useEffect(() => (signedInUser ? startPurchases(() => void accountRef.current?.refresh()) : undefined), [signedInUser]);
   // Project: Atlas on or off for this metro (kept on this device): off, only the pre-plotted places and the person's own unlocks are on the map and in the totals
-  const [atlasOffIn, setAtlasOffIn] = useState<Set<string>>(() => { try { return new Set<string>(JSON.parse(localStorage.getItem('wastelandmaps:atlasoff') ?? '[]')); } catch { return new Set<string>(); } });
-  const atlasOn = !metroInfo || !atlasOffIn.has(metroInfo.id);
+  // (it is OFF until the person turns it on: the toggle is the way to buy it the first time, and then to show and hide it)
+  const [atlasOnIn, setAtlasOnIn] = useState<Set<string>>(() => { try { return new Set<string>(JSON.parse(localStorage.getItem('wastelandmaps:atlason') ?? '[]')); } catch { return new Set<string>(); } });
+  const atlasOn = !!metroInfo && atlasOnIn.has(metroInfo.id);
   const atlasLocs = useMemo(() => (!atlasOn ? [] : atlas
     .filter((a) => !account.personal.some((q) => q.placeId === a.placeId))
     .map((a) => {
@@ -1807,7 +1808,7 @@ export default function App() {
                 found={found}
                 vacation={vacationOffer} onVacation={setVacationAsk}
                 metro={metroInfo} account={account}
-                region={region} locations={[...locations, ...personalLocs.filter((p) => !p.personal?.home)]} hidden={hidden} onToggleCategory={toggleCategory} atlasOn={atlasOn} atlasCount={atlas.length} onToggleAtlas={() => { if (!metroInfo) return; sound('tick'); setAtlasOffIn((prev) => { const n = new Set(prev); if (n.has(metroInfo.id)) n.delete(metroInfo.id); else n.add(metroInfo.id); try { localStorage.setItem('wastelandmaps:atlasoff', JSON.stringify([...n])); } catch { /* storage unavailable */ } return n; }); }} selectedId={selectedId} visited={shownVisited} cleared={account.cleared}
+                region={region} locations={[...locations, ...personalLocs.filter((p) => !p.personal?.home)]} hidden={hidden} onToggleCategory={toggleCategory} atlasOn={atlasOn} atlasCount={atlas.length} onToggleAtlas={() => { if (!metroInfo) return; sound('tick'); setAtlasOnIn((prev) => { const n = new Set(prev); if (n.has(metroInfo.id)) n.delete(metroInfo.id); else n.add(metroInfo.id); try { localStorage.setItem('wastelandmaps:atlason', JSON.stringify([...n])); } catch { /* storage unavailable */ } return n; }); }} selectedId={selectedId} visited={shownVisited} cleared={account.cleared}
                 onSelect={(id) => { if (navRef.current) return; setSceneId(null); setSelectedId(id); sound('select'); showMapNow(); }}
               />
             )}

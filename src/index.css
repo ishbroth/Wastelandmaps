@@ -1592,3 +1592,9 @@ html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating .rm-screen { height: cal
 .rm-snap-row .rm-btn:disabled { opacity: 0.4; }
 .rm-snap-row .rm-share-ico { flex: 0 0 36px; }
 .rm-share .rm-row-buttons .rm-btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; padding-left: 4px; padding-right: 4px; }
+
+/* Project: Atlas: the toggle, with its price beside it until it is bought, and the question in its place */
+.rm-atlas-row { display: flex; align-items: center; gap: 12px; }
+.rm-atlas-price { color: var(--ink); font-size: 15px; letter-spacing: 1px; }
+.rm-atlas-ask { margin: 8px 0 4px; padding: 10px; border: 2px solid var(--ink); background: var(--panel); box-shadow: 0 0 10px var(--glow); }
+.rm-atlas-ask p { margin: 0 0 8px; }
