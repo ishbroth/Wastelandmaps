@@ -1666,3 +1666,8 @@ html.rm-fighting .rm-raid { visibility: visible; inset: env(safe-area-inset-top)
 .rm-nav-bottom .rm-nav-buttons .rm-btn { min-height: 56px; }
 .rm-nav-bottom .rm-nav-voice { padding: 8px 16px; }
 .rm-nav-bottom .rm-nav-end { margin-left: auto; flex: 1 1 auto; max-width: 52%; font-size: 30px; letter-spacing: 3px; padding: 8px 22px; background: var(--ink); color: var(--panel); border-color: var(--ink); box-shadow: 0 0 14px var(--glow); }
+
+/* the dimmed arrows and the dimmed vacation vault button: they answer, but do nothing yet */
+.rm-vh-subdued { opacity: 0.38; filter: saturate(0.5); }
+.rm-vh-arrows button.rm-vh-subdued { cursor: default; }
+.rm-vh-choice-cost { display: block; font-size: 13px; letter-spacing: 1px; opacity: 0.8; }

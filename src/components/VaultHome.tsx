@@ -8,7 +8,7 @@ import ConfirmSpend from './ConfirmSpend';
 import { canAfford, describeBag, lootName, type LootId } from '../lib/raid/loot';
 type Bag = Partial<Record<string, number>>;
 import {
-  COLS, ENTRY_AT, isPassage, MAX_HALLWAYS_PER_LEVEL, hallwaysOn, isDoorCell, LEVELS, ROOMS_FOR_VACATION, roomCount as countRooms, ROOM_DEFS, ROWS, buildRecipe, furnishCost, furnishRecipe, furnitureOf, hasDecon, moodAt, roomAt, roomComplete, roomDef, roomsOn, settlersWaiting, slotsOf,
+  COLS, ENTRY_AT, isPassage, MAX_HALLWAYS_PER_LEVEL, hallwaysOn, isDoorCell, LEVELS, ROOMS_FOR_VACATION, VACATION_PIECES, vacationRecipe, roomCount as countRooms, ROOM_DEFS, ROWS, buildRecipe, furnishCost, furnishRecipe, furnitureOf, hasDecon, moodAt, roomAt, roomComplete, roomDef, roomsOn, settlersWaiting, slotsOf,
   whyNotBuild, stairOptions, stairFaces, type Face as Side, whyNotDemolish, settlerSlots, hasWayDown, hasWayUp, stairDir, openCell, spentOn, INSTRUMENTS, INSTRUMENT_NAMES, slotOf, DECON_REASON, MAX_VACATIONS, vacationRecipe, SETTLER_NAME_MAX, cleanSettlerName,
   type RoomType, type Settler, type SettlerKind, type VaultHome, type VaultRoom,
 } from '../lib/vaultHome';
@@ -196,6 +196,7 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation, 
   const [panel, setPanel] = useState<Panel>(null);
   // the numbers just saved, shown at once (the account is read again a moment later)
   const [savedNumbers, setSavedNumbers] = useState<Record<string, number>>({});
+  const [slotNew, setSlotNew] = useState(false);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [level, setLevel] = useState(0);
@@ -688,28 +689,42 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation, 
   // while the vault is open the casing round the screen is plain black: no green behind the status bar, the foot or the sides
   useEffect(() => { document.documentElement.classList.add('rm-in-vault'); return () => document.documentElement.classList.remove('rm-in-vault'); }, []);
   const ownLoot = account.loot;
-  const rooms = vault ? countRooms(vault) : 0;
+  // the vaults are flipped through with the arrows (the home vault first; the up arrow is dimmed on it and the down arrow on the last one, where the way to make another is offered)
+  const lastIdx = vaultsList.length - 1;
+  const canMore = !!vacation && account.vacations.length < MAX_VACATIONS;
+  const canMake = !!vacation && vacation.ready && vacation.choicesFor().length > 0;
+  const upOff = !slotNew && here === 0;
+  const downOff = slotNew || (here === lastIdx && !canMore);
+  const goUp = () => { if (slotNew) { setSlotNew(false); return; } if (here > 0) { const v = vaultsList[here - 1]; onSwitch?.(v.key, headingOf(v, v.address)); } };
+  const goDown = () => { if (slotNew) return; if (here < lastIdx) { const v = vaultsList[here + 1]; onSwitch?.(v.key, headingOf(v, v.address)); } else if (canMore) setSlotNew(true); };
+  const askNew = () => {
+    if (!canMake) { say(vacation && !vacation.ready ? 'BUILD ' + ROOMS_FOR_VACATION + ' ROOMS IN YOUR HOME VAULT FIRST.' : 'DISCOVER AND CLEAR A LOCATION OUTSIDE OF YOUR HOME WASTES IN ORDER TO ESTABLISH A VACATION VAULT.', 4200); return; }
+    setPanel({ kind: 'vacation', choosing: true });
+  };
 
   return createPortal(
     <div className="rm-vh" role="dialog" aria-label="Your home vault" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <div className="rm-vh-top">
-        <div className="rm-vh-id">
-          <b>{headingOf(me, title)}</b>
-          <span className="rm-vh-addr">
-            <button type="button" className="rm-vh-pencil" aria-label="Edit this vault" title="Edit the vault number or its address" onClick={() => setPanel({ kind: 'vaultedit', number: me.number !== undefined ? four(me.number) : '' })}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg>
-            </button>
-            <em>{me.address || title}</em>
-          </span>
-        </div>
-        {vaultsList.length > 1 && onSwitch && (
+        {slotNew
+          ? <div className="rm-vh-id"><button type="button" className={'rm-btn rm-vh-vac' + (canMake ? '' : ' rm-vh-subdued')} aria-disabled={!canMake} onClick={askNew}>VACATION VAULT</button></div>
+          : (
+          <div className="rm-vh-id">
+            <b>{headingOf(me, title)}</b>
+            <span className="rm-vh-addr">
+              <button type="button" className="rm-vh-pencil" aria-label="Edit this vault" title="Edit the vault number or its address" onClick={() => setPanel({ kind: 'vaultedit', number: me.number !== undefined ? four(me.number) : '' })}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg>
+              </button>
+              <em>{me.address || title}</em>
+            </span>
+          </div>
+          )}
+        {onSwitch && (
           <div className="rm-vh-arrows" role="group" aria-label="Switch vault">
-            <button type="button" aria-label="Previous vault" onClick={() => { const v = vaultsList[(here + vaultsList.length - 1) % vaultsList.length]; onSwitch(v.key, headingOf(v, v.address)); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
-            <button type="button" aria-label="Next vault" onClick={() => { const v = vaultsList[(here + 1) % vaultsList.length]; onSwitch(v.key, headingOf(v, v.address)); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+            <button type="button" className={upOff ? 'rm-vh-subdued' : undefined} aria-disabled={upOff} aria-label="Previous vault" onClick={goUp}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+            <button type="button" className={downOff ? 'rm-vh-subdued' : undefined} aria-disabled={downOff} aria-label="Next vault" onClick={goDown}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
           </div>
         )}
-        {vacation && !vaultKey && rooms >= ROOMS_FOR_VACATION && <button type="button" className="rm-btn rm-vh-exit rm-vh-vac" onClick={() => setPanel({ kind: 'vacation' })}>VACATION VAULT</button>}
-        <button type="button" className={`rm-btn rm-vh-exit${vacation && !vaultKey && rooms >= ROOMS_FOR_VACATION ? ' rm-vh-leave' : ''}`} onClick={onExit}>LEAVE</button>
+        <button type="button" className="rm-btn rm-vh-exit" onClick={onExit}>LEAVE</button>
       </div>
       {mood && vault && vault.settlers.length > 0 && (
         <div className="rm-vh-mood" title={`Baseline ${mood.baseline}, lowest ${mood.floor}`}>
@@ -966,16 +981,17 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation, 
                 <p>{panel.replace
                   ? `PICK THE PLACE THAT TAKES OVER ${(vacation.mine.find((m) => m.placeId === panel.replace)?.name ?? 'THIS VAULT').toUpperCase()}: ITS ROOMS AND FURNITURE MOVE WITH IT.`
                   : `PICK A PLACE YOU HAVE DISCOVERED AND CLEARED OUTSIDE YOUR HOME METRO AREA, NEWEST FIRST. IT BECOMES A VAULT OF ITS OWN, WITH ITS OWN ENTRYWAY. (${vacation.count} OF ${MAX_VACATIONS} MADE)`}</p>
+                <p className="rm-vh-rule">UNLOCKING A VACATION VAULT TAKES {VACATION_PIECES} PIECES OF LOOT. WHICH KINDS DEPENDS ON THE PLACE: EACH ONE IS SHOWN BELOW IT.</p>
                 {vacation.choicesFor(panel.replace).length === 0
                   ? <p className="rm-vh-warn">NOTHING YET: DISCOVER AND CLEAR PLACES OUTSIDE YOUR HOME METRO AREA, OR UNLOCK AN ADDRESS THERE, THEN COME BACK.</p>
                   : (
                     <ul className="rm-vh-types rm-vh-places">
                       {[...vacation.choicesFor(panel.replace)].sort((p, q) => p.km - q.km).map((c) => (
-                        <li key={c.placeId}><button type="button" className="rm-vh-choice" onClick={() => setPanel({ kind: 'vacation', choosing: true, replace: panel.replace, pick: c, number: panel.replace ? four(account.vacations.find((v) => v.placeId === panel.replace)?.number) : '' })}><span className="rm-vh-choice-ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: placeIcon(c.icon as IconId) }} /><span className="rm-vh-choice-name">{c.name.toUpperCase()} <em>[CLEARED]</em></span><i>{(c.km * 0.621371).toFixed(1)} mi</i></button></li>
+                        <li key={c.placeId}><button type="button" className="rm-vh-choice" onClick={() => setPanel({ kind: 'vacation', choosing: true, replace: panel.replace, pick: c, number: panel.replace ? four(account.vacations.find((v) => v.placeId === panel.replace)?.number) : '' })}><span className="rm-vh-choice-ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: placeIcon(c.icon as IconId) }} /><span className="rm-vh-choice-name">{c.name.toUpperCase()} <em>[CLEARED]</em><small className="rm-vh-choice-cost">{describeBag(vacationRecipe(vault, c.placeId) as never).toUpperCase()}</small></span><i>{(c.km * 0.621371).toFixed(1)} mi</i></button></li>
                       ))}
                     </ul>
                   )}
-                <div className="rm-vh-row"><button type="button" className="rm-btn rm-btn-ghost" onClick={() => setPanel(vacation.mine.length > 0 ? { kind: 'vacation' } : null)}>{vacation.mine.length > 0 ? 'BACK' : 'CLOSE'}</button></div>
+                <div className="rm-vh-row"><button type="button" className="rm-btn rm-btn-ghost" onClick={() => setPanel(null)}>CLOSE</button></div>
               </div>
             )}
             {panel.kind === 'vacation' && vacation && panel.pick && (

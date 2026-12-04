@@ -1019,6 +1019,9 @@ export default function App() {
   /** Opens a place the person chose (a suggestion, their vault, or an address they went to before) with its card ready. */
   const openPlace = useCallback(async (place: PickedPlace) => {
     await show(() => geocodeQuery(place.address).catch(() => geocodeLatLng(place.position)), place.name);
+    // a vacation vault chosen from the list is that vault's own place on the map, with its own card (and ENTER): not a plain address card with a house on it
+    const vac = accountRef.current?.vacations.find((v) => v.placeId === place.placeId || v.placeId === personalId(place.placeId) || distanceMeters({ lat: v.lat, lng: v.lng }, place.position) < 40);
+    if (vac) { setTarget(null); setSelectedId(vac.placeId); return; }
     setTarget({ placeId: place.placeId, name: place.name, address: place.address, lat: place.position.lat, lng: place.position.lng, kind: place.kind });
     setSelectedId(personalId(place.placeId));
   }, [show]);
