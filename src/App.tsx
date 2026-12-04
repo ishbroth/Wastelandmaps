@@ -288,11 +288,11 @@ export default function App() {
       ready: account.homeRooms >= ROOMS_FOR_VACATION,
       mine: account.vacations.map((v) => ({ placeId: v.placeId, name: v.name })),
       onBuilt: (placeId, name) => { setVacationAsk(null); setVaultOpen({ title: name, key: placeId }); },
-      unlock: async (placeId, icon, replace) => {
-        const r = await vacationUnlock(placeId, icon, replace);
+      unlock: async (placeId, icon, replace, number) => {
+        const r = await vacationUnlock(placeId, icon, replace, number);
         if (r.ok) { await account.refresh(); return null; }
         const says: Record<string, string> = {
-          loot: 'NOT ENOUGH LOOT', not_cleared: 'CLEAR THAT PLACE FIRST', not_yours: 'THAT VACATION VAULT IS NOT YOURS TO REPLACE', full: 'YOU ALREADY HAVE ALL FOUR VACATION VAULTS', too_close: 'THAT PLACE IS INSIDE YOUR HOME METRO AREA', metro_taken: 'YOU ALREADY HAVE A VAULT IN THAT METRO AREA', too_few_rooms: 'BUILD TWELVE ROOMS FIRST',
+          loot: 'NOT ENOUGH LOOT', not_cleared: 'CLEAR THAT PLACE FIRST', not_yours: 'THAT VACATION VAULT IS NOT YOURS TO REPLACE', full: 'YOU ALREADY HAVE ALL FOUR VACATION VAULTS', too_close: 'THAT PLACE IS INSIDE YOUR HOME METRO AREA', number_taken: 'ANOTHER OF YOUR VAULTS HAS THAT NUMBER', bad_number: 'A VAULT NUMBER IS FOUR DIGITS, 0000 TO 9999', metro_taken: 'YOU ALREADY HAVE A VAULT IN THAT METRO AREA', too_few_rooms: 'BUILD TWELVE ROOMS FIRST',
           no_picture: 'NO PICTURE OF THAT PLACE COULD BE FOUND: PICK ANOTHER. NOTHING WAS TAKEN', failed: 'THE PICTURE COULD NOT BE MADE. NOTHING WAS TAKEN: TRY AGAIN',
           working: 'IT IS BEING MADE: TRY AGAIN IN A MINUTE', busy: 'THE VAULT PROJECTOR IS DOWN FOR NOW. NOTHING WAS TAKEN', unavailable: 'THE VAULT PROJECTOR IS DOWN WHILE THE POWER IS RESTORED. NOTHING WAS TAKEN: TRY AGAIN LATER',
         };
@@ -1772,7 +1772,7 @@ export default function App() {
           {walking && streetViewAllowed && <StreetWalk center={walking} radiated={!!wasteland && isIrradiated(walking, wasteland.zones)} places={locations.filter((l) => l.id.startsWith('wd:') && (account.unlocked.has(l.id) || !!freeRenderFor(l.id))).map((l) => ({ id: l.id, lat: l.position.lat, lng: l.position.lng, name: l.name }))} onClose={() => setWalking(null)} />}
           {moving && <div className="rm-moving" role="status"><CogSpinner big /><span>MOVING VAULT FURNITURE…</span></div>}
           {vacationAsk && vacationOffer && <VacationAsk choice={vacationAsk} offer={vacationOffer} account={account} onClose={() => setVacationAsk(null)} onDone={() => { const made = vacationAsk; setVacationAsk(null); if (made) setVaultOpen({ title: made.name, key: made.placeId }); }} />}
-          {vaultOpen !== null && <VaultHome key={vaultOpen.key ?? 'home'} title={vaultOpen.title} vaultKey={vaultOpen.key} account={account} onExit={() => setVaultOpen(null)} vacation={vaultOpen.key ? undefined : vacationOffer} />}
+          {vaultOpen !== null && <VaultHome key={vaultOpen.key ?? 'home'} title={vaultOpen.title} vaultKey={vaultOpen.key} account={account} onExit={() => setVaultOpen(null)} vacation={vacationOffer} onSwitch={(key, t) => setVaultOpen({ title: t, key })} onChangeHome={() => { setVaultOpen(null); setHomeOpen(true); }} />}
           {resetOpen && account.session && <ResetVaultNumber email={account.email} onDone={() => { setResetOpen(false); setAccountOpen(true); setToast('NEW VAULT NUMBER SAVED: SIGN IN WITH IT'); window.clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(''), 5000); }} />}
           {accountOpen && !account.session && <AccountModal auto={accountAuto} onClose={() => { setAccountOpen(false); setAccountAuto(false); }} />}
           <FaceIdOffer onShow={() => { if (window.matchMedia('(orientation: portrait)').matches) toScreenTop(); }} />

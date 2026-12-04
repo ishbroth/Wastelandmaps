@@ -1604,3 +1604,29 @@ html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating .rm-screen { height: cal
 .rm-recent-ico { flex: 0 0 46px; width: 46px; height: 46px; display: block; color: var(--ink); }
 .rm-recent-ico svg { width: 100%; height: 100%; display: block; }
 .rm-recent-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; flex: 1 1 auto; }
+
+.rm-vh-number { display: block; margin: 8px auto 12px; width: 7em; text-align: center; font-size: 28px; letter-spacing: 6px; background: transparent; color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; padding: 4px 6px; font-family: inherit; }
+
+/* the vault game's top: the vault number in bold with the address small under it (and a pencil to edit), the arrows that change vault, and LEAVE; a little taller than it was */
+.rm-vh-top { padding-top: 10px !important; padding-bottom: 8px !important; gap: 10px !important; }
+.rm-vh-id { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.rm-vh-id b { line-height: 1.05; }
+.rm-vh-addr { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rm-vh-addr em { font-style: normal; font-size: 12px; letter-spacing: 0.5px; color: #9dffc4; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.rm-vh-pencil { flex: 0 0 auto; width: 22px; height: 22px; padding: 0; display: grid; place-items: center; background: transparent; border: 1px solid #13a550; border-radius: 4px; color: #3dff8a; cursor: pointer; }
+.rm-vh-pencil svg { width: 14px; height: 14px; }
+.rm-vh-arrows { display: flex; flex-direction: column; gap: 2px; flex: 0 0 auto; }
+.rm-vh-arrows button { width: 34px; height: 24px; padding: 0; display: grid; place-items: center; background: transparent; border: 1px solid #13a550; border-radius: 4px; color: #3dff8a; cursor: pointer; }
+.rm-vh-arrows button svg { width: 18px; height: 18px; }
+.rm-vh-exit { margin-left: 0 !important; }
+.rm-vh-vac { margin-left: 0 !important; }
+.rm-vh-choice { display: flex !important; align-items: center; gap: 10px; text-align: left; }
+.rm-vh-choice-ico { flex: 0 0 28px; width: 28px; height: 28px; color: #3dff8a; }
+.rm-vh-choice-ico svg { width: 100%; height: 100%; display: block; }
+.rm-vh-choice-name { flex: 1 1 auto; min-width: 0; }
+.rm-vh-choice-name em { font-style: normal; opacity: 0.7; font-size: 0.8em; }
+.rm-vh-choice i { flex: 0 0 auto; font-style: normal; opacity: 0.85; }
+.rm-vh-numberbox { text-align: center; padding: 4px 0 0; }
+.rm-vh-numberbox label { display: block; font-size: 12px; letter-spacing: 2px; color: #9dffc4; }
+/* while the vault game is open the casing's fill (the status bar, the sides, the foot) is plain black, not the green-grey shell */
+html.rm-in-vault body::before, html.rm-in-vault body::after, html.rm-in-vault::before, html.rm-in-vault::after { background: #000 !important; background-image: none !important; box-shadow: none !important; border: 0 !important; }

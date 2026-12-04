@@ -143,11 +143,11 @@ export function useAccount(): Account {
       db().from('player_weapons').select('weapon_class,tier').eq('user_id', s.user.id),
       db().from('player_stimpaks').select('qty').eq('user_id', s.user.id).maybeSingle(),
       db().from('player_time').select('qty').eq('user_id', s.user.id).maybeSingle(),
-      db().from('vacation_vault').select('place_id,name,icon,lat,lng').eq('user_id', s.user.id).eq('status', 'ready'),
+      db().from('vacation_vault').select('place_id,name,icon,lat,lng,vault_number').eq('user_id', s.user.id).eq('status', 'ready'),
       db().from('home_vault').select('state').eq('user_id', s.user.id).eq('vault_key', 'home').maybeSingle(),
     ]).then(([l, w, st, tm, vc, hv]) => {
       setHomeRooms(((hv.data?.state as { rooms?: { type?: string }[] } | undefined)?.rooms ?? []).filter((r) => r.type !== 'entry' && r.type !== 'stairs' && r.type !== 'hallway').length);
-      setVacations(((vc.data ?? []) as { place_id: string; name: string; icon: string; lat: number; lng: number }[]).map((r) => ({ placeId: r.place_id, name: r.name, icon: r.icon, lat: r.lat, lng: r.lng })));
+      setVacations(((vc.data ?? []) as { place_id: string; name: string; icon: string; lat: number; lng: number; vault_number: number | null }[]).map((r) => ({ placeId: r.place_id, name: r.name, icon: r.icon, lat: r.lat, lng: r.lng, number: r.vault_number ?? undefined })));
       setStimpaks((st.data?.qty as number | undefined) ?? 0);
       setLegendaryTime((tm.data?.qty as number | undefined) ?? 0);
       const bag: LootBag = {};
@@ -781,8 +781,8 @@ export async function vaultCall(body: ({ action: 'visit' } | { action: 'build'; 
 export type VacationAnswer = { ok: true; url: string } | { ok: false; error: string; resetsAt?: string };
 
 /** Turns a discovered place into a vacation vault: its picture is made again with a vault door in it, and 8 pieces of loot are taken once it exists. */
-export async function vacationUnlock(placeId: string, icon: string, replace?: string): Promise<VacationAnswer> {
-  const { data, error } = await db().functions.invoke('vacation-vault', { body: { action: 'unlock', placeId, icon, replace } });
+export async function vacationUnlock(placeId: string, icon: string, replace?: string, number?: number): Promise<VacationAnswer> {
+  const { data, error } = await db().functions.invoke('vacation-vault', { body: { action: 'unlock', placeId, icon, replace, number } });
   if (error || !data) {
     // a refusal comes back as an error with a body: read what it said
     try { const body = await (error as { context?: Response } | null)?.context?.json?.(); if (body?.error) return { ok: false, error: String(body.error), resetsAt: body.resetsAt }; } catch { /* no body */ }
@@ -792,6 +792,14 @@ export async function vacationUnlock(placeId: string, icon: string, replace?: st
   if (r.status === 'ready' && r.url) return { ok: true, url: r.url };
   if (r.status === 'working') return { ok: false, error: 'working' };
   return { ok: false, error: r.error ?? 'server' };
+}
+
+/** A new four-digit number for one of their vacation vaults: null when it was done, or what went wrong. */
+export async function vacationSetNumber(placeId: string, number: number): Promise<string | null> {
+  const { data, error } = await db().functions.invoke('vacation-vault', { body: { action: 'number', placeId, number } });
+  if (!error && (data as { ok?: boolean } | null)?.ok) return null;
+  try { const body = await (error as { context?: Response } | null)?.context?.json?.(); if (body?.error === 'number_taken') return 'ANOTHER OF YOUR VAULTS HAS THAT NUMBER'; if (body?.error === 'bad_number') return 'A VAULT NUMBER IS FOUR DIGITS, 0000 TO 9999'; } catch { /* no body */ }
+  return 'THAT DID NOT GO THROUGH';
 }
 
 /** A link to the picture of one of their vacation vaults (the place with the vault door in it). */

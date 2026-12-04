@@ -2,7 +2,8 @@ import { buzz } from '../lib/haptics';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isNative, saveBlob } from '../lib/native';
-import { spendFlags, vaultCall, type Account } from '../lib/account';
+import { saveHome, spendFlags, vacationSetNumber, vaultCall, type Account } from '../lib/account';
+import { placeIcon, type IconId } from '../lib/placeIcons';
 import ConfirmSpend from './ConfirmSpend';
 import { canAfford, describeBag, lootName, type LootId } from '../lib/raid/loot';
 type Bag = Partial<Record<string, number>>;
@@ -38,12 +39,12 @@ export interface VacationOffer {
   ready: boolean;
   /** The vacation vaults they have now (one of them can be replaced by a new place when all four are used). */
   mine: { placeId: string; name: string }[];
-  unlock: (placeId: string, icon: string, replace?: string) => Promise<string | null>;
+  unlock: (placeId: string, icon: string, replace?: string, number?: number) => Promise<string | null>;
   /** A vacation vault was just made: open it at its entryway. */
   onBuilt: (placeId: string, name: string) => void;
 }
 
-type Panel = { kind: 'build'; level: number; col: number; row: number; type?: RoomType; /** A stairwell's shape, once chosen. */ shape?: 'straight' | 'u'; /** A stairwell's direction, once chosen. */ dir?: 'up' | 'down'; /** Which side of its cell a stairwell opens onto (which room it joins), once chosen. */ side?: Side } | { kind: 'room'; idx: number; item?: string; pick?: boolean; /** Choosing which instrument to buy (before anything is placed). */ buy?: boolean } | { kind: 'vacation'; /** Past the list of their vacation vaults, choosing a place. */ choosing?: boolean; /** The vacation vault being given to a different place. */ replace?: string; pick?: VacationChoice } | { kind: 'settler'; id: number; name: string } | { kind: 'demolish'; idx: number } | null;
+type Panel = { kind: 'build'; level: number; col: number; row: number; type?: RoomType; /** A stairwell's shape, once chosen. */ shape?: 'straight' | 'u'; /** A stairwell's direction, once chosen. */ dir?: 'up' | 'down'; /** Which side of its cell a stairwell opens onto (which room it joins), once chosen. */ side?: Side } | { kind: 'room'; idx: number; item?: string; pick?: boolean; /** Choosing which instrument to buy (before anything is placed). */ buy?: boolean } | { kind: 'vaultedit'; number: string; note?: string } | { kind: 'vacation'; /** Past the list of their vacation vaults, choosing a place. */ choosing?: boolean; /** The vacation vault being given to a different place. */ replace?: string; pick?: VacationChoice; /** The vault number being given (four digits). */ number?: string } | { kind: 'settler'; id: number; name: string } | { kind: 'demolish'; idx: number } | null;
 
 // ---- the settlers' wandering ----
 
@@ -187,7 +188,7 @@ function SettlerPreview({ kind }: { kind: SettlerKind }) {
  * and build out of loot, fill with furniture out of more loot, and share with settlers who wander about and need looking after. It goes down five levels (each
  * with its own floorplan: the arrows at the side move between them), and 15 rooms is the most there can be. Everything is drawn as old green-screen line art.
  */
-export default function VaultHome({ title, account, onExit, vaultKey, vacation }: { title: string; account: Account; onExit: () => void; /** The place id of a vacation vault (the home vault when absent). */ vaultKey?: string; vacation?: VacationOffer }) {
+export default function VaultHome({ title, account, onExit, vaultKey, vacation, onSwitch, onChangeHome }: { title: string; account: Account; onExit: () => void; /** Another of their vaults is chosen with the arrows (its place id; the home vault when absent), and the name to show. */ onSwitch?: (key: string | undefined, title: string) => void; /** The home vault's address is to be changed: the way to choose another is opened (and this vault closed). */ onChangeHome?: () => void; /** The place id of a vacation vault (the home vault when absent). */ vaultKey?: string; vacation?: VacationOffer }) {
   const call = useCallback((body: Parameters<typeof vaultCall>[0]) => vaultCall({ ...body, vault: vaultKey }), [vaultKey]);
   const [vault, setVault] = useState<VaultHome | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -675,14 +676,36 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, focus, docked, level, roomCount, openCells.length, size?.w, size?.h]);
 
+  // the vaults they have (home first), which this one is, and what to write at the top: its number in bold, its address under it
+  const vaultsList = [{ key: undefined as string | undefined, number: account.home?.vaultNumber, address: account.home?.address ?? '' }, ...account.vacations.map((v) => ({ key: v.placeId as string | undefined, number: v.number, address: v.name }))];
+  const here = Math.max(0, vaultsList.findIndex((v) => v.key === vaultKey));
+  const me = vaultsList[here];
+  const four = (n: number | undefined): string => (n === undefined ? '' : String(n).padStart(4, '0'));
+  const headingOf = (v: { number?: number; address: string }, fallback: string): string => (v.number !== undefined ? `VAULT ${four(v.number)}` : fallback.toUpperCase());
   const room: VaultRoom | undefined = panel?.kind === 'room' ? vault?.rooms[panel.idx] : undefined;
+  // while the vault is open the casing round the screen is plain black: no green behind the status bar, the foot or the sides
+  useEffect(() => { document.documentElement.classList.add('rm-in-vault'); return () => document.documentElement.classList.remove('rm-in-vault'); }, []);
   const ownLoot = account.loot;
   const rooms = vault ? countRooms(vault) : 0;
 
   return createPortal(
     <div className="rm-vh" role="dialog" aria-label="Your home vault" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <div className="rm-vh-top">
-        <b>{title}</b>
+        <div className="rm-vh-id">
+          <b>{headingOf(me, title)}</b>
+          <span className="rm-vh-addr">
+            <button type="button" className="rm-vh-pencil" aria-label="Edit this vault" title="Edit the vault number or its address" onClick={() => setPanel({ kind: 'vaultedit', number: me.number !== undefined ? four(me.number) : '' })}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg>
+            </button>
+            <em>{me.address || title}</em>
+          </span>
+        </div>
+        {vaultsList.length > 1 && onSwitch && (
+          <div className="rm-vh-arrows" role="group" aria-label="Switch vault">
+            <button type="button" aria-label="Previous vault" onClick={() => { const v = vaultsList[(here + vaultsList.length - 1) % vaultsList.length]; onSwitch(v.key, headingOf(v, v.address)); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+            <button type="button" aria-label="Next vault" onClick={() => { const v = vaultsList[(here + 1) % vaultsList.length]; onSwitch(v.key, headingOf(v, v.address)); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+          </div>
+        )}
         {vacation && !vaultKey && rooms >= ROOMS_FOR_VACATION && <button type="button" className="rm-btn rm-vh-exit rm-vh-vac" onClick={() => setPanel({ kind: 'vacation' })}>VACATION VAULT</button>}
         <button type="button" className={`rm-btn rm-vh-exit${vacation && !vaultKey && rooms >= ROOMS_FOR_VACATION ? ' rm-vh-leave' : ''}`} onClick={onExit}>LEAVE</button>
       </div>
@@ -889,6 +912,31 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation }
                 </div>
               </div>
             )}
+            {panel.kind === 'vaultedit' && (
+              <div className="rm-vh-sheet-body">
+                <h3>EDIT {headingOf(me, title)}</h3>
+                <p>A VAULT NUMBER IS FOUR DIGITS, 0000 TO 9999.</p>
+                <input className="rm-vh-number" inputMode="numeric" pattern="[0-9]*" maxLength={4} value={panel.number} aria-label="Vault number" onChange={(e) => setPanel({ ...panel, number: e.target.value.replace(/\D/g, '').slice(0, 4), note: undefined })} />
+                {panel.note && <p className="rm-vh-warn">{panel.note}</p>}
+                <div className="rm-vh-row">
+                  <button type="button" className="rm-btn rm-btn-ghost" onClick={() => setPanel(null)}>CLOSE</button>
+                  <button type="button" className="rm-btn" disabled={busy || panel.number.length !== 4 || Number(panel.number) === me.number} onClick={async () => {
+                    const n = Number(panel.number);
+                    setBusy(true);
+                    let problem: string | null = null;
+                    if (vaultKey) problem = await vacationSetNumber(vaultKey, n);
+                    else if (account.session && account.home) { const r = await saveHome(account.session.user.id, { ...account.home, vaultNumber: n }); problem = r === 'ok' ? null : r === 'taken' ? 'ANOTHER SURVIVOR HAS THAT NUMBER' : 'THAT DID NOT GO THROUGH'; }
+                    setBusy(false);
+                    if (problem) { setPanel({ ...panel, note: problem }); return; }
+                    await account.refresh();
+                    setPanel(null);
+                  }}>SAVE NUMBER</button>
+                </div>
+                <div className="rm-vh-row">
+                  <button type="button" className="rm-btn rm-btn-ghost" onClick={() => { if (vaultKey) setPanel({ kind: 'vacation', choosing: true, replace: vaultKey }); else { setPanel(null); onChangeHome?.(); } }}>CHANGE ADDRESS</button>
+                </div>
+              </div>
+            )}
             {panel.kind === 'vacation' && vacation && !panel.pick && !panel.choosing && vacation.mine.length > 0 && (
               <div className="rm-vh-sheet-body">
                 <h3>VACATION VAULTS</h3>
@@ -919,8 +967,8 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation }
                   ? <p className="rm-vh-warn">NOTHING YET: DISCOVER AND CLEAR PLACES OUTSIDE YOUR HOME METRO AREA, OR UNLOCK AN ADDRESS THERE, THEN COME BACK.</p>
                   : (
                     <ul className="rm-vh-types rm-vh-places">
-                      {vacation.choicesFor(panel.replace).map((c) => (
-                        <li key={c.placeId}><button type="button" onClick={() => setPanel({ kind: 'vacation', choosing: true, replace: panel.replace, pick: c })}><span>{c.name.toUpperCase()}</span><i>{Math.round(c.km).toLocaleString()} KM AWAY</i></button></li>
+                      {[...vacation.choicesFor(panel.replace)].sort((p, q) => p.km - q.km).map((c) => (
+                        <li key={c.placeId}><button type="button" className="rm-vh-choice" onClick={() => setPanel({ kind: 'vacation', choosing: true, replace: panel.replace, pick: c, number: panel.replace ? four(account.vacations.find((v) => v.placeId === panel.replace)?.number) : '' })}><span className="rm-vh-choice-ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: placeIcon(c.icon as IconId) }} /><span className="rm-vh-choice-name">{c.name.toUpperCase()} <em>[CLEARED]</em></span><i>{(c.km * 0.621371).toFixed(1)} mi</i></button></li>
                       ))}
                     </ul>
                   )}
@@ -928,13 +976,16 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation }
               </div>
             )}
             {panel.kind === 'vacation' && vacation && panel.pick && (
+              <>
+              <div className="rm-vh-numberbox"><label>VAULT NUMBER</label><input className="rm-vh-number" inputMode="numeric" pattern="[0-9]*" maxLength={4} value={panel.number ?? ''} placeholder="0000" aria-label="Vault number" onChange={(e) => setPanel({ ...panel, number: e.target.value.replace(/\D/g, '').slice(0, 4) })} /></div>
               <RecipeCard
                 verb="UNLOCK" what={panel.pick.name.toUpperCase()} title={`TURN ${panel.pick.name.toUpperCase()} INTO A VAULT`} recipe={vacationRecipe(vault, panel.pick.placeId)} have={ownLoot} busy={busy}
                 onBack={() => setPanel({ kind: 'vacation', choosing: true, replace: panel.replace })}
                 onPay={async () => {
                   const pick = panel.pick as VacationChoice;
                   setBusy(true);
-                  const problem = await vacation.unlock(pick.placeId, pick.icon, panel.replace);
+                  if ((panel.number ?? '').length !== 4) { setBusy(false); setError('GIVE IT A FOUR-DIGIT VAULT NUMBER FIRST'); return; }
+                  const problem = await vacation.unlock(pick.placeId, pick.icon, panel.replace, Number(panel.number));
                   setBusy(false);
                   void account.refresh();
                   if (problem) { setError(problem); return; }
@@ -943,6 +994,7 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation }
                   vacation.onBuilt(pick.placeId, pick.name);
                 }}
               />
+              </>
             )}
             {panel.kind === 'build' && !panel.type && (
               <div className="rm-vh-sheet-body">

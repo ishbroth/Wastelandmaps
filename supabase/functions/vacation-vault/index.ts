@@ -7,7 +7,8 @@
 //
 // POST { action: 'check' }                          ->  { vacations: [{ placeId, name, icon, lat, lng }], rooms }    (the person's own, free)
 // POST { action: 'url', placeId }                   ->  { url }                                                       (a link to the picture of one of theirs)
-// POST { action: 'unlock', placeId, icon, replace? } ->  { status: 'ready', url } | { error }   (replace: the place of one of their four that this one takes over, with its vault)
+// POST { action: 'number', placeId, number }       ->  { ok: true }                                                  (a new four-digit vault number for one of theirs)
+// POST { action: 'unlock', placeId, icon, number, replace? } ->  { status: 'ready', url } | { error }   (replace: the place of one of their four that this one takes over, with its vault)
 // Secrets: GEMINI_API_KEY, STREETVIEW_API_KEY.  Optional: GEMINI_MODEL, DAILY_RENDER_CAP.
 // Deploy: supabase functions deploy vacation-vault
 
@@ -98,7 +99,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return reply(req, { error: 'POST only' }, 405);
   const user = await callerId(req);
   if (!user) return reply(req, { error: 'sign_in' }, 401);
-  const b = (await req.json().catch(() => ({}))) as { action?: string; placeId?: string; icon?: string; replace?: string };
+  const b = (await req.json().catch(() => ({}))) as { action?: string; placeId?: string; icon?: string; replace?: string; number?: number };
   const db = serviceClient();
   const signed = async (path: string) => {
     const s = await db.storage.from('renders').createSignedUrl(path, 3600);
@@ -107,11 +108,11 @@ Deno.serve(async (req) => {
 
   if (b.action === 'check') {
     const [{ data: rows }, { data: hv }] = await Promise.all([
-      db.from('vacation_vault').select('place_id,name,icon,lat,lng').eq('user_id', user).eq('status', 'ready'),
+      db.from('vacation_vault').select('place_id,name,icon,lat,lng,vault_number').eq('user_id', user).eq('status', 'ready'),
       db.from('home_vault').select('state').eq('user_id', user).eq('vault_key', 'home').maybeSingle(),
     ]);
     const home = hv?.state ? normalize(hv.state as VaultHome) : null;
-    return reply(req, { vacations: (rows ?? []).map((r: { place_id: string; name: string; icon: string; lat: number; lng: number }) => ({ placeId: r.place_id, name: r.name, icon: r.icon, lat: r.lat, lng: r.lng })), rooms: home?.rooms.length ?? 0 });
+    return reply(req, { vacations: (rows ?? []).map((r: { place_id: string; name: string; icon: string; lat: number; lng: number; vault_number: number | null }) => ({ placeId: r.place_id, name: r.name, icon: r.icon, lat: r.lat, lng: r.lng, number: r.vault_number ?? undefined })), rooms: home?.rooms.length ?? 0 });
   }
 
   const placeId = String(b.placeId ?? '');
@@ -123,10 +124,30 @@ Deno.serve(async (req) => {
     const url = await signed(row.storage_path as string);
     return url ? reply(req, { url }) : reply(req, { error: 'server' }, 500);
   }
+  /** A vault number the person has not given another of their vaults (the home vault's counts). */
+  const numberTaken = async (n: number, except: string | null): Promise<boolean> => {
+    const [{ data: h }, { data: v }] = await Promise.all([
+      db.from('user_home').select('vault_number').eq('user_id', user).maybeSingle(),
+      db.from('vacation_vault').select('place_id,vault_number').eq('user_id', user),
+    ]);
+    if (h && h.vault_number === n) return true;
+    return ((v ?? []) as { place_id: string; vault_number: number | null }[]).some((r) => r.vault_number === n && r.place_id !== except);
+  };
+  if (b.action === 'number') {
+    const n = Number(b.number);
+    if (!Number.isInteger(n) || n < 0 || n > 9999) return reply(req, { error: 'bad_number' }, 400);
+    const { data: mine } = await db.from('vacation_vault').select('place_id').eq('user_id', user).eq('place_id', placeId).eq('status', 'ready').maybeSingle();
+    if (!mine) return reply(req, { error: 'not_yours' }, 403);
+    if (await numberTaken(n, placeId)) return reply(req, { error: 'number_taken' }, 409);
+    const { error: upErr } = await db.from('vacation_vault').update({ vault_number: n }).eq('user_id', user).eq('place_id', placeId);
+    return upErr ? reply(req, { error: 'server' }, 500) : reply(req, { ok: true });
+  }
   if (b.action !== 'unlock') return reply(req, { error: 'bad_action' }, 400);
 
   const icon = String(b.icon ?? '');
   if (!/^[a-z0-9:_-]{1,60}$/i.test(icon)) return reply(req, { error: 'bad_icon' }, 400);
+  const number = Number(b.number);
+  if (!Number.isInteger(number) || number < 0 || number > 9999) return reply(req, { error: 'bad_number' }, 400);
 
   // the home vault: twelve rooms or more, and where home is
   const [{ data: home }, { data: hv }] = await Promise.all([
@@ -182,6 +203,7 @@ Deno.serve(async (req) => {
       if (km({ lat: v.lat, lng: v.lng }, { lat: found.lat, lng: found.lng }) < 60) return reply(req, { error: 'metro_taken' }, 403);
     }
   }
+  if (await numberTaken(number, replace)) return reply(req, { error: 'number_taken' }, 409);
   const recipe = vacationRecipe(homeVault, placeId);
   // the loot is checked now (and taken at the end, once the picture exists)
   const { data: loot } = await db.from('player_loot').select('loot,qty').eq('user_id', user);
@@ -207,13 +229,14 @@ Deno.serve(async (req) => {
     if (counts.reduce((n: number, c: { count: number | null }) => n + (c.count ?? 0), 0) > cap) { await undo(); return reply(req, { error: 'busy', resetsAt: nextRenderReset() }, 503); }
     const picture = await pictureOf(placeId, String(found.name), found.lat, found.lng);
     if (!picture) { await undo(); return reply(req, { error: 'no_picture' }, 404); }
-    const png = await generate(picture, String(found.name), String(home.vault_number).padStart(4, '0'));
+    const png = await generate(picture, String(found.name), String(number).padStart(4, '0'));
     const path = `vacation/${user}/${slug(placeId)}.png`;
     const up = await db.storage.from('renders').upload(path, png, { contentType: 'image/png', upsert: true });
     if (up.error) throw new Error('could not store the image');
     const { data: done, error: finishError } = await db.rpc('vacation_finish', { p_user: user, p_place: placeId, p_cost: recipe, p_path: path });
     if (finishError) throw new Error('could not finish');
     if (done === 'loot') return reply(req, { error: 'loot' }, 402);
+    await db.from('vacation_vault').update({ vault_number: number }).eq('user_id', user).eq('place_id', placeId);
     // the old place's vault (its rooms and furniture) moves to this one
     if (replace) await db.rpc('vacation_move', { p_user: user, p_old: replace, p_new: placeId });
     const url = await signed(path);

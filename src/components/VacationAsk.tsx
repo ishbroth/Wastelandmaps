@@ -14,6 +14,9 @@ export default function VacationAsk({ choice, offer, account, onClose, onDone }:
   const [vault, setVault] = useState<VaultHome | null>(null);
   const [problem, setProblem] = useState('');
   const [replace, setReplace] = useState<string | null>(null);
+  /** The four digits the vault is given (it is on the door in its picture), as the home vault is given one. */
+  const [num, setNum] = useState('');
+  const [numberDone, setNumberDone] = useState(false);
   const full = offer.count >= MAX_VACATIONS;
 
   useEffect(() => {
@@ -49,12 +52,25 @@ export default function VacationAsk({ choice, offer, account, onClose, onDone }:
       </>,
     );
   }
+  if (!numberDone) {
+    return card(
+      <>
+        <h3>GIVE IT A VAULT NUMBER</h3>
+        <p>{choice.name.toUpperCase()} BECOMES A VACATION VAULT. CHOOSE A FOUR-DIGIT NUMBER FOR IT (0000 TO 9999, ZEROS COUNT): IT GOES ON THE DOOR.</p>
+        <input className="rm-vh-number" inputMode="numeric" pattern="[0-9]*" maxLength={4} autoFocus value={num} placeholder="0000" aria-label="Vault number" onChange={(e) => setNum(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+        <div className="rm-confirm-row">
+          <button type="button" className="rm-btn rm-btn-ghost" onClick={onClose}>CANCEL</button>
+          <button type="button" className="rm-btn" disabled={num.length !== 4} onClick={() => setNumberDone(true)}>CONTINUE</button>
+        </div>
+      </>,
+    );
+  }
   return (
     <ConfirmSpend
-      tone="vault" title={`MAKE ${choice.name.toUpperCase()} A VACATION VAULT?`} what={choice.name.toUpperCase()} cost={vacationRecipe(vault, choice.placeId) as never} have={account.loot as never} verb="UNLOCK"
+      tone="vault" title={`MAKE ${choice.name.toUpperCase()} VAULT ${num}?`} what={choice.name.toUpperCase()} cost={vacationRecipe(vault, choice.placeId) as never} have={account.loot as never} verb="UNLOCK"
       onClose={onClose}
       onConfirm={async (_q, _pay) => {
-        const msg = await offer.unlock(choice.placeId, choice.icon, replace ?? undefined);
+        const msg = await offer.unlock(choice.placeId, choice.icon, replace ?? undefined, Number(num));
         if (!msg) onDone();
         return msg;
       }}
