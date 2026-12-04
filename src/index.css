@@ -1545,3 +1545,21 @@ html[data-look='pipboy'] .rm-title h1 span { color: #d6ffe4; text-shadow: 0 0 9p
 
 /* navigating inside the Pip-Boy shell: the shell's shorter map (above) outranked the navigation's full-screen one, so the road came up only part-way; the navigation map is the whole screen */
 html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating .rm-screen { height: calc(100vh - env(safe-area-inset-top) - var(--shell-edge, 0px)); height: calc(100dvh - env(safe-area-inset-top) - var(--shell-edge, 0px)); min-height: 0; }
+
+/* "EQUIPPED" comes right after the gun's name, on the line the name ends on (the name may run onto a second line) */
+.rm-gun-name { display: block; }
+.rm-gun-name b, .rm-gun-name span { display: inline; }
+.rm-gun-name span { margin-left: 10px; }
+
+/* ---- the Pip-Boy turned sideways: the whole casing fits the phone. The logo and the toggle sit a little higher, the map and the info screen fill what is left, and a thin strip of casing under them
+   (with its rounded corners) is always in view. The page does not scroll: the info screen scrolls INSIDE its frame, so the frame's rounded corners stay where they are. ---- */
+@media (max-width: 960px) and (orientation: landscape) and (max-height: 620px) {
+  html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) { height: 100dvh; min-height: 0; padding-top: 0; padding-bottom: 0; display: flex; flex-direction: column; overflow: hidden; }
+  html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-head { flex: 0 0 auto; padding: 3px 10px 7px 14px; margin-top: 0; }
+  html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-title h1 { font-size: 26px; line-height: 1.05; }
+  html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-device { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); margin-bottom: 0; }
+  html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-screen { height: 100%; min-height: 0; --screen-h: 100%; }
+  html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-side { height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-radius: 16px; }
+  html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-foot { flex: 0 0 auto; height: calc(14px + env(safe-area-inset-bottom)); min-height: 0; padding: 0; overflow: hidden; }
+  html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-foot > * { display: none; }
+}

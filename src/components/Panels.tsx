@@ -519,7 +519,7 @@ function GunPicker({ cls, owned, chosen, loot, onEquip, onUnlock }: { cls: Weapo
   const w = weaponAt(cls, shown as 1 | 2 | 3 | 4 | 5);
   const have = shown <= owned;
   const go = (to: number) => {
-    const t = Math.max(1, Math.min(4, to));
+    const t = Math.max(1, Math.min(5, to));
     if (t === shown) return;
     setShown(t);
     if (t <= owned) onEquip(t as 1 | 2 | 3 | 4 | 5);
