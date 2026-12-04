@@ -981,7 +981,7 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation, 
                 <p>{panel.replace
                   ? `PICK THE PLACE THAT TAKES OVER ${(vacation.mine.find((m) => m.placeId === panel.replace)?.name ?? 'THIS VAULT').toUpperCase()}: ITS ROOMS AND FURNITURE MOVE WITH IT.`
                   : `PICK A PLACE YOU HAVE DISCOVERED AND CLEARED OUTSIDE YOUR HOME METRO AREA, NEWEST FIRST. IT BECOMES A VAULT OF ITS OWN, WITH ITS OWN ENTRYWAY. (${vacation.count} OF ${MAX_VACATIONS} MADE)`}</p>
-                <p className="rm-vh-rule">UNLOCKING ANY ONE OF THESE COSTS {describeBag(vacationRecipe(vault, account.vacations.length, vacationWindow()) as never).toUpperCase()}. THE MIX CHANGES EVERY FOUR HOURS, AND AFTER EACH VAULT YOU MAKE.</p>
+                {(() => { const mix = vacationRecipe(vault, account.vacations.length, vacationWindow()); const have = canAfford(ownLoot as never, mix as never); return <div className={'rm-vh-mix' + (have ? ' can' : '')} aria-label={'What a vacation vault costs: ' + describeBag(mix as never)}>{describeBag(mix as never).toUpperCase()}</div>; })()}
                 {vacation.choicesFor(panel.replace).length === 0
                   ? <p className="rm-vh-warn">NOTHING YET: DISCOVER AND CLEAR PLACES OUTSIDE YOUR HOME METRO AREA, OR UNLOCK AN ADDRESS THERE, THEN COME BACK.</p>
                   : (
