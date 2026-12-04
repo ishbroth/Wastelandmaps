@@ -106,11 +106,11 @@ export default function AtlasProgress({ focus, between }: { focus: AtlasFocus | 
       <h3>PROGRESS: ATLAS</h3>
       {rows.length === 0 ? <p className="rm-fine">Counting…</p> : (
         <ul className="rm-atlas-rows">
-          {rows.map((r) => <li key={r.label} className={r.total ? 'rm-atlas-total' : undefined}><span>{r.label}:</span> <b>{share(r.pct)}</b></li>)}
+          {rows.filter((r) => !r.total).map((r) => <li key={r.label}><span>{r.label}:</span> <b>{share(r.pct)}</b></li>)}
         </ul>
       )}
       {between}
-      <h4>TOP CONTRIBUTORS</h4>
+      <h3 className="rm-atlas-contrib">TOP CONTRIBUTORS</h3>
       {world === null ? <p className="rm-fine">Loading…</p> : <Window rows={world} label="Top contributors in the world" />}
       {metroName && (
         <>
@@ -118,6 +118,7 @@ export default function AtlasProgress({ focus, between }: { focus: AtlasFocus | 
           {metroList === null ? <p className="rm-fine">Loading…</p> : <Window rows={metroList} label={`Top contributors in ${metroName}`} />}
         </>
       )}
+      {rows.filter((r) => r.total).map((r) => <ul className="rm-atlas-rows" key={r.label}><li className="rm-atlas-total"><span>{r.label}:</span> <b>{share(r.pct)}</b></li></ul>)}
     </div>
   );
 }

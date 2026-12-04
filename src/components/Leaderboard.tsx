@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { loadLeaderboard, myStanding, type Account, type BoardRow } from '../lib/account';
 
-const WINDOW = 6;
+const WINDOW = 5;
 
 /**
  * The leaderboard, on the Share tab under the share link: the top survivors by level, then by places discovered (found, or unlocked a snapshot of). The list is a
@@ -22,7 +22,7 @@ export default function Leaderboard({ account }: { account: Account }) {
   }, [signedIn]);
   useEffect(() => { void load(); }, [load]);
 
-  // a window that always shows six rows (the height of the first ten) while the Pip-Boy stays where it is
+  // a window that always shows five rows (the height of the first ten) while the Pip-Boy stays where it is
   const listRef = useRef<HTMLUListElement | null>(null);
   const [listHeight, setListHeight] = useState<number | null>(null);
   useLayoutEffect(() => {

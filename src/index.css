@@ -1630,3 +1630,4 @@ html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating .rm-screen { height: cal
 .rm-vh-numberbox label { display: block; font-size: 12px; letter-spacing: 2px; color: #9dffc4; }
 /* while the vault game is open the casing's fill (the status bar, the sides, the foot) is plain black, not the green-grey shell */
 html.rm-in-vault body::before, html.rm-in-vault body::after, html.rm-in-vault::before, html.rm-in-vault::after { background: #000 !important; background-image: none !important; box-shadow: none !important; border: 0 !important; }
+.rm-atlas-progress .rm-atlas-contrib { margin: 14px 0 6px; }
