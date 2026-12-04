@@ -2,6 +2,7 @@
 
 import { kindFromTypes, type PersonalKind } from './personal';
 import type { LatLng } from './wasteland';
+import { loadGoogle } from './google';
 
 export interface Suggestion {
   id: string;
@@ -25,7 +26,8 @@ const TOKEN_LIFE_MS = 120_000;
 /** Suggestions for what has been typed so far (a few, best first). Empty if Google cannot be asked. */
 export async function suggest(input: string): Promise<Suggestion[]> {
   let lib: google.maps.PlacesLibrary;
-  try { lib = (await google.maps.importLibrary('places')) as google.maps.PlacesLibrary; } catch { return []; }
+  // (Google may not be loaded yet when typing starts: it is loaded first, not given up on)
+  try { await loadGoogle(); lib = (await google.maps.importLibrary('places')) as google.maps.PlacesLibrary; } catch (e) { console.warn('address suggestions: Google is not available', e); return []; }
   const { AutocompleteSuggestion, AutocompleteSessionToken } = lib;
   const ask = async (withToken: boolean) => {
     if (withToken && (!token || Date.now() - tokenAt > TOKEN_LIFE_MS)) { token = new AutocompleteSessionToken(); tokenAt = Date.now(); }
@@ -35,7 +37,7 @@ export async function suggest(input: string): Promise<Suggestion[]> {
   let suggestions: google.maps.places.AutocompleteSuggestion[] | null = null;
   // a failed request (a token Google no longer accepts, a service that blinked) is tried again with a new token, and then once with none, so the list never stays dead
   for (const withToken of [true, true, false]) {
-    try { suggestions = await ask(withToken); break; } catch { token = null; }
+    try { suggestions = await ask(withToken); break; } catch (e) { token = null; console.warn('address suggestions failed', e); }
   }
   if (!suggestions) return [];
   return suggestions

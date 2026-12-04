@@ -1533,3 +1533,12 @@ html[data-look='pipboy'] .rm-title h1 span { color: #d6ffe4; text-shadow: 0 0 9p
 
 .rm-tag { font-style: normal; font-size: 0.7em; letter-spacing: 1px; opacity: 0.85; white-space: nowrap; }
 .rm-row-text b .rm-lock { margin-left: 0.4em; }
+
+/* typing an address: the field goes to the top of the screen and takes it over (as in Apple Maps), so the list has the room and nothing else distracts; choosing, or cancelling, puts it back */
+.rm-cancel { display: none; }
+@media (max-width: 960px) {
+  .rm-search.rm-takeover { position: fixed; inset: 0; z-index: 3000; border-radius: 0; border: none; padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px 12px; overflow-y: auto; background: var(--panel); }
+  .rm-search.rm-takeover .rm-quick, .rm-search.rm-takeover .rm-try { display: none; }
+  .rm-search.rm-takeover .rm-cancel { display: inline-block; background: none; border: none; color: var(--ink); font: inherit; letter-spacing: 1px; padding: 6px 4px; }
+  .rm-search.rm-takeover .rm-suggest { max-height: none; }
+}

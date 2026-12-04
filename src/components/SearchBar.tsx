@@ -66,7 +66,7 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
   };
 
   return (
-    <div className="rm-search">
+    <div className={'rm-search' + (open && !off ? ' rm-takeover' : '')}>
       <form onSubmit={submit} className="rm-search-row">
         <label htmlFor="rm-q" className="rm-sr">City or address</label>
         <span className="rm-prompt" aria-hidden="true">&gt;</span>
@@ -88,6 +88,7 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
           aria-autocomplete="list"
           disabled={off}
         />
+        {open && !off && <button type="button" className="rm-cancel" onMouseDown={(e) => e.preventDefault()} onClick={() => { close(); input.current?.blur(); }}>CANCEL</button>}
         {value && !off && <button type="button" className="rm-clear" aria-label="Clear" title="Clear" onMouseDown={(e) => e.preventDefault()} onClick={() => { close(); setValue(''); setOpen(true); input.current?.focus(); }}>×</button>}
         <button type="submit" className="rm-btn" disabled={off || !value.trim()}>{busy ? 'SCANNING…' : 'SCAN'}</button>
       </form>

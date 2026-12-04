@@ -352,19 +352,14 @@ export function whyNotBuild(v: VaultHome, type: RoomType, level: number, col: nu
   for (let c = col; c < col + def.slots; c++) if (roomAt(v, level, c, row)) return 'That space is taken';
   for (let c = col; c < col + def.slots; c++) if (isDoorCell(v, level, c, row)) return 'That wall is the vault door: it stays clear';
   if (roomsOn(v, level).length === 0 && type !== 'stairs') return 'There is nothing here to build on';
-  // a stairwell is a dead end: nothing joins its sides or its far end, only the open end
-  for (let c = col; c < col + def.slots; c++) {
-    for (const [dc, dr] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-      const o = roomAt(v, level, c + dc, row + dr);
-      if (o && o.type === 'stairs' && o.face && type !== 'stairs') { const oc = openCell(o) as [number, number]; if (!(oc[0] === c && oc[1] === row)) return 'A stairwell is a dead end: only its open end joins a room'; }
-    }
-  }
-  // after that, it must touch a room of the same level, not at a corner
+  // a stairwell is a dead end: a room may be built beside its side or its far end (no doorway is made to it), but only its open end can be what a new room joins
   let touches = false;
   for (let c = col; c < col + def.slots; c++) {
     for (const [dc, dr] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const o = roomAt(v, level, c + dc, row + dr);
-      if (o && !(o.row === row && c + dc >= col && c + dc < col + def.slots)) touches = true;
+      if (!o || (o.row === row && c + dc >= col && c + dc < col + def.slots)) continue;
+      if (o.type === 'stairs' && o.face && type !== 'stairs') { const oc = openCell(o) as [number, number]; if (!(oc[0] === c && oc[1] === row)) continue; }
+      touches = true;
     }
   }
   return touches ? null : 'It has to connect to a room you already have';
