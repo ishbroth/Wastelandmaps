@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import ScrollRow from './ScrollRow';
 import { shuffledShowcase } from '../lib/showcase';
 import { suggest, type Suggestion } from '../lib/addressSearch';
@@ -65,32 +66,39 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
     else if (e.key === 'Escape') close();
   };
 
-  return (
-    <div className={'rm-search' + (open && !off ? ' rm-takeover' : '')}>
-      <form onSubmit={submit} className="rm-search-row">
-        <label htmlFor="rm-q" className="rm-sr">City or address</label>
-        <span className="rm-prompt" aria-hidden="true">&gt;</span>
-        <input
-          id="rm-q"
-          ref={input}
-          value={value}
-          onChange={(e) => { typed.current = true; setOpen(true); setValue(e.target.value); }}
-          onFocus={() => setOpen(true)}
-          onClick={() => setOpen(true)}
-          onPointerDown={() => setOpen(true)}
-          onKeyDown={onKey}
-          onBlur={() => window.setTimeout(() => setOpen(false), 150)}
-          placeholder="Enter a city or an address"
-          autoComplete="off"
-          spellCheck={false}
-          role="combobox"
-          aria-expanded={items.length > 0}
-          aria-autocomplete="list"
-          disabled={off}
-        />
-        {(value || open) && !off && <button type="button" className="rm-clear" aria-label={value ? 'Clear' : 'Close'} title={value ? 'Clear' : 'Close'} onMouseDown={(e) => e.preventDefault()} onClick={() => { if (!value) { close(); input.current?.blur(); return; } close(); setValue(''); setOpen(true); input.current?.focus(); }}>×</button>}
-        <button type="submit" className="rm-btn" disabled={off || !value.trim()}>{busy ? 'SCANNING…' : 'SCAN'}</button>
-      </form>
+  const takeover = open && !off;
+  const overlayInput = useRef<HTMLInputElement>(null);
+  // the keyboard comes up at once: focus passes to the field in the layer within the same touch that focused the one on the page (a second tap is not needed)
+  useLayoutEffect(() => { if (takeover) overlayInput.current?.focus(); }, [takeover]);
+  /** The field (twice: where it stands on the page, and in the layer that takes over the screen while it is used). */
+  const formEl = (ref: React.RefObject<HTMLInputElement | null>, ov: boolean) => (
+    <form onSubmit={submit} className="rm-search-row">
+      <label htmlFor={ov ? 'rm-q2' : 'rm-q'} className="rm-sr">City or address</label>
+      <span className="rm-prompt" aria-hidden="true">&gt;</span>
+      <input
+        id={ov ? 'rm-q2' : 'rm-q'}
+        ref={ref}
+        value={value}
+        onChange={(e) => { typed.current = true; setOpen(true); setValue(e.target.value); }}
+        onFocus={() => setOpen(true)}
+        onClick={() => setOpen(true)}
+        onPointerDown={() => setOpen(true)}
+        onKeyDown={onKey}
+        onBlur={() => { if (ov) window.setTimeout(() => setOpen(false), 200); }}
+        placeholder="Enter a city or an address"
+        autoComplete="off"
+        spellCheck={false}
+        role="combobox"
+        aria-expanded={items.length > 0}
+        aria-autocomplete="list"
+        disabled={off}
+      />
+      {(value || open) && !off && <button type="button" className="rm-clear" aria-label={value ? 'Clear' : 'Close'} title={value ? 'Clear' : 'Close'} onMouseDown={(e) => e.preventDefault()} onClick={() => { if (!value) { close(); ref.current?.blur(); return; } close(); setValue(''); setOpen(true); (ov ? overlayInput : input).current?.focus(); }}>×</button>}
+      <button type="submit" className="rm-btn" disabled={off || !value.trim()}>{busy ? 'SCANNING…' : 'SCAN'}</button>
+    </form>
+  );
+  const listsEl = (
+    <>
       {open && !off && !value.trim() && items.length === 0 && recents && recents.length > 0 && (
         <ul className="rm-suggest rm-recents" role="listbox" aria-label="Your vault and places you have navigated to">
           {recents.map((r) => (
@@ -116,6 +124,13 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
           ))}
         </ul>
       )}
+    </>
+  );
+
+  return (
+    <>
+    <div className="rm-search">
+      {formEl(input, false)}
       <div className="rm-quick">
         <button type="button" className={`rm-track${tracking ? ' on' : ''}`} aria-pressed={tracking} onClick={onToggleTracking} title="Discover places automatically when you are near them">
           {tracking ? '◉ AUTO-DISCOVER ON' : '○ AUTO-DISCOVER OFF'}
@@ -149,5 +164,13 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
         </ScrollRow>
       </div>
     </div>
+    {takeover && createPortal(
+      <div className="rm-takeover-layer" role="dialog" aria-label="Search for a city or an address">
+        {formEl(overlayInput, true)}
+        {listsEl}
+      </div>,
+      document.body,
+    )}
+    </>
   );
 }

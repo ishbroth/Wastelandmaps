@@ -1631,3 +1631,7 @@ html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating .rm-screen { height: cal
 /* while the vault game is open the casing's fill (the status bar, the sides, the foot) is plain black, not the green-grey shell */
 html.rm-in-vault body::before, html.rm-in-vault body::after, html.rm-in-vault::before, html.rm-in-vault::after { background: #000 !important; background-image: none !important; box-shadow: none !important; border: 0 !important; }
 .rm-atlas-progress .rm-atlas-contrib { margin: 14px 0 6px; }
+
+/* the search takes the screen in a layer of its own on the page (so the keyboard comes up at once and nothing scrolls it away) */
+.rm-takeover-layer { position: fixed; left: 0; right: 0; top: 0; height: 100dvh; z-index: 3000; background: var(--panel); color: var(--ink); padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 12px; overflow-y: auto; overscroll-behavior: contain; }
+.rm-takeover-layer .rm-suggest { position: static; margin: 6px 0 0; max-height: none; box-shadow: none; }
