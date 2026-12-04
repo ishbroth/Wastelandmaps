@@ -1118,6 +1118,7 @@ export default function App() {
   // the voice: the first instruction of a route, every new turn, and the turn again when it is close
   const spoken = useRef<{ route: unknown; step: number; near: boolean; rerouting: boolean } | null>(null);
   const arriving = useRef(false);
+  const arrivingHold = useRef(false);
   useEffect(() => {
     // (arriving ends the navigation too: the arrival announcement is let finish, not cut off by this)
     if (!nav) { spoken.current = null; if (!arriving.current) stopSpeaking(); return; }
@@ -1400,19 +1401,27 @@ export default function App() {
     const toDestination = distanceMeters(here, n.spot.position);
     const foot = !!n.walking;
     if (toDestination < (foot ? 22 : 60) || p.remaining < (foot ? 14 : 40)) {
+      // arriving: the road stays open a few seconds (the END button still there) while the voice finishes, then it closes into the place, like Apple Maps; END in the meantime ends it at once
+      if (arrivingHold.current) return;
+      arrivingHold.current = true;
       const spot = n.spot;
-      setNav(null);
-      navRef.current = null;
-      const place = locationsRef.current.find((l) => l.id === spot.id);
-      if (place) markFound([place], here);
+      setNav({ ...n, toTurn: 0, remaining: 0, busy: '' });
       say(`ARRIVED: ${spot.name}`);
       arriving.current = true;
-      window.setTimeout(() => { arriving.current = false; }, 6000);
+      window.setTimeout(() => { arriving.current = false; }, 9000);
       speak('Arrived.');
       buzz('arrive');
       if (soundRef.current) beep('arrive');
-      setSceneStart('scene');
-      setSceneId(spot.id);
+      window.setTimeout(() => {
+        arrivingHold.current = false;
+        if (navRef.current !== n && !navRef.current) return;   // (END was pressed: nothing more is done)
+        setNav(null);
+        navRef.current = null;
+        const place = locationsRef.current.find((l) => l.id === spot.id);
+        if (place) markFound([place], here);
+        setSceneStart('scene');
+        setSceneId(spot.id);
+      }, 4500);
       return;
     }
     setNav({ ...n, step: p.step, toTurn: p.toTurn, remaining: p.remaining, busy: '' });
