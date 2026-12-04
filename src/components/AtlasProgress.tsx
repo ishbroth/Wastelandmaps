@@ -7,6 +7,10 @@ export interface AtlasFocus { country: string | null; countryName: string | null
 
 const WINDOW = 5;
 
+/** The names of the states, provinces, regions and districts (public/data/admin1.json), by country and code: CN.23, CA.08. */
+let admin1: Promise<Record<string, string>> | null = null;
+const loadAdmin1 = (): Promise<Record<string, string>> => (admin1 ??= fetch('/data/admin1.json').then((r) => (r.ok ? (r.json() as Promise<Record<string, string>>) : {})).catch(() => ({})));
+
 /** A share of the world with enough digits to show it: 0.00027%, 0.021%, 3.7%, 18.4%. */
 function share(p: number): string {
   if (p <= 0) return '0%';
@@ -56,8 +60,10 @@ export default function AtlasProgress({ focus }: { focus: AtlasFocus | null }) {
   const [rendered, setRendered] = useState<Map<string, number> | null>(null);
   const [world, setWorld] = useState<Contributor[] | null>(null);
   const [metroList, setMetroList] = useState<Contributor[] | null>(null);
+  const [regions1, setRegions1] = useState<Record<string, string>>({});
   useEffect(() => {
     let off = false;
+    void loadAdmin1().then((r) => { if (!off) setRegions1(r); });
     void loadIndex().then((i) => { if (!off) setIndex(i); });
     void atlasRenderedCounts().then((m) => { if (!off) setRendered(m); });
     void atlasContributors(null).then((l) => { if (!off) setWorld(l); });
@@ -82,11 +88,17 @@ export default function AtlasProgress({ focus }: { focus: AtlasFocus | null }) {
     const out: { label: string; pct: number; total?: boolean }[] = [];
     const metro = metroId ? index.find((m) => m.id === metroId) : null;
     if (metro) out.push({ label: metro.name, pct: part((m) => m.id === metro.id) });
-    if (focus?.state && focus.stateName) out.push({ label: focus.stateName, pct: part((m) => m.country === 'US' && m.id.split('-')[1]?.toUpperCase() === focus.state) });
+    // its state, province, region or district (some places have none: the country follows the city)
+    const codeOf = (m: MetroEntry) => m.id.split('-')[1]?.toUpperCase();
+    if (focus?.state && focus.stateName) out.push({ label: focus.stateName, pct: part((m) => m.country === 'US' && codeOf(m) === focus.state) });
+    else if (metro && metro.country !== 'US') {
+      const name = regions1[`${metro.country}.${codeOf(metro)}`];
+      if (name && name.toLowerCase() !== metro.name.toLowerCase()) out.push({ label: name, pct: part((m) => m.country === metro.country && codeOf(m) === codeOf(metro)) });
+    }
     if (focus?.country && focus.countryName) out.push({ label: focus.countryName, pct: part((m) => m.country === focus.country) });
     out.push({ label: 'Earth Rendered', pct: part(() => true), total: true });
     return out;
-  }, [index, rendered, focus, metroId]);
+  }, [index, rendered, focus, metroId, regions1]);
   const metroName = metroId && index ? index.find((m) => m.id === metroId)?.name : null;
 
   return (

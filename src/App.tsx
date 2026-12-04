@@ -19,7 +19,7 @@ import { isNative, onAppUrl, onResume, openExternal, storeUrl } from './lib/nati
 import { addressAt, resolveSuggestion, type PickedPlace, type Suggestion } from './lib/addressSearch';
 import { landmarkIcon } from './lib/landmarkIcons';
 import { setPosterLook, type MapPosterInput } from './lib/poster';
-import { addressIcon, placeIcon } from './lib/placeIcons';
+import { addressIcon, placeIcon, type IconId } from './lib/placeIcons';
 import { personalId, personalLocation, type PersonalPlace } from './lib/personal';
 import { enableNotifications, onNoticeTapped, pushNotice } from './lib/notify';
 import { levelInfo, pointsFor } from './lib/points';
@@ -1042,10 +1042,10 @@ export default function App() {
   const recents = useMemo(() => {
     if (!account.session) return undefined;
     const home = account.home;
-    const list: { id: string; main: string; secondary: string; home?: boolean; place: PickedPlace }[] = [];
-    if (home?.address && home.lat !== undefined && home.lng !== undefined) list.push({ id: 'home', main: `VAULT ${home.vaultNumber !== undefined ? String(home.vaultNumber).padStart(4, '0') : ''}`.trim(), secondary: home.address, home: true, place: { placeId: home.placeId ?? 'home', name: 'Home', address: home.address, position: { lat: home.lat, lng: home.lng }, kind: 'house' } });
+    const list: { id: string; main: string; secondary: string; home?: boolean; icon?: string; place: PickedPlace }[] = [];
+    if (home?.address && home.lat !== undefined && home.lng !== undefined) list.push({ id: 'home', main: `VAULT ${home.vaultNumber !== undefined ? String(home.vaultNumber).padStart(4, '0') : ''}`.trim(), secondary: home.address, home: true, icon: placeIcon((home.icon as IconId | undefined) ?? 'homevault'), place: { placeId: home.placeId ?? 'home', name: 'Home', address: home.address, position: { lat: home.lat, lng: home.lng }, kind: 'house' } });
     // the vacation vaults come next, then the addresses searched for before
-    for (const v of account.vacations) if (v.placeId !== home?.placeId) list.push({ id: `vac:${v.placeId}`, main: 'VACATION VAULT', secondary: v.name, place: { placeId: v.placeId, name: v.name, address: v.name, position: { lat: v.lat, lng: v.lng }, kind: 'house' } });
+    for (const v of account.vacations) if (v.placeId !== home?.placeId) list.push({ id: `vac:${v.placeId}`, main: v.number !== undefined ? `VAULT ${String(v.number).padStart(4, '0')}` : 'VACATION VAULT', secondary: v.name, icon: placeIcon(`vacation:${v.icon}` as IconId), place: { placeId: v.placeId, name: v.name, address: v.name, position: { lat: v.lat, lng: v.lng }, kind: 'house' } });
     for (const p of navHist) if (p.placeId !== home?.placeId && !account.vacations.some((v) => v.placeId === p.placeId)) list.push({ id: p.placeId, main: p.name || p.address.split(',')[0], secondary: p.address, place: { placeId: p.placeId, name: p.name, address: p.address, position: { lat: p.lat, lng: p.lng }, kind: p.kind } });
     return list;
   }, [account.session, account.home, account.vacations, navHist]);
@@ -1794,7 +1794,7 @@ export default function App() {
         </div>
 
         <aside className="rm-side">
-          <SearchBar busy={busy} disabled={status !== 'ready' || !!travel} initial={query} onSearch={search} onPick={(s) => void pickSuggestion(s)} recents={recents?.map(({ id, main, secondary, home }) => ({ id, main, secondary, home }))} onPickRecent={(id) => { const r = recents?.find((x) => x.id === id); if (r) void openPlace(r.place); }} onSignIn={accountsEnabled && !account.session ? () => setAccountOpen(true) : undefined} tracking={tracking} onToggleTracking={() => void toggleTracking()} soundOn={soundOn} onToggleSound={() => { const next = !soundOn; setSoundOn(next); buzz('tick'); if (next) beep('tick'); }} />
+          <SearchBar busy={busy} disabled={status !== 'ready' || !!travel} initial={query} onSearch={search} onPick={(s) => void pickSuggestion(s)} recents={recents?.map(({ id, main, secondary, home, icon }) => ({ id, main, secondary, home, icon }))} onPickRecent={(id) => { const r = recents?.find((x) => x.id === id); if (r) void openPlace(r.place); }} onSignIn={accountsEnabled && !account.session ? () => setAccountOpen(true) : undefined} tracking={tracking} onToggleTracking={() => void toggleTracking()} soundOn={soundOn} onToggleSound={() => { const next = !soundOn; setSoundOn(next); buzz('tick'); if (next) beep('tick'); }} />
           <nav className="rm-tabs" role="tablist" aria-label="Terminal menu">
             {(['locations', 'data', 'share'] as Tab[]).map((t) => (
               <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => { setTab(t); sound('tick'); }}>

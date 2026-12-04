@@ -41,7 +41,7 @@ export const METRO_COST = 44;
 export interface Home { /** How many times the home place has been changed to another place (the server counts it); the home vault is the easy first fight only for the first three. */ changes?: number; placeId?: string; name?: string; address?: string; lat?: number; lng?: number; skipped: boolean; /** The four-digit number of their home vault. */ vaultNumber?: number; /** The home is one of the pre-plotted places (its id, "wd:Q..."): it is counted once, and its building's icon sits in the cog. */ preplottedId?: string; /** The metro the home is in. */ metro?: string; /** The icon inside the home cog when the home is not an ordinary house. */ icon?: string }
 
 /** A place turned into a vacation vault: where it is, what it was called and the icon it had (it is drawn inside a vault cog now). */
-export interface Vacation { placeId: string; name: string; icon: string; lat: number; lng: number }
+export interface Vacation { placeId: string; name: string; icon: string; lat: number; lng: number; /** The four-digit vault number given to it (when it has one). */ number?: number }
 
 export interface Account {
   /** Where home is (null until they have said or skipped), and whether that is known yet. */

@@ -1598,3 +1598,9 @@ html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating .rm-screen { height: cal
 .rm-atlas-price { color: var(--ink); font-size: 15px; letter-spacing: 1px; }
 .rm-atlas-ask { margin: 8px 0 4px; padding: 10px; border: 2px solid var(--ink); background: var(--panel); box-shadow: 0 0 10px var(--glow); }
 .rm-atlas-ask p { margin: 0 0 8px; }
+
+/* the home and vacation vaults in the list under the scan field: the vault's own picture (the cog with its house), large, two lines tall, and the number and the address beside it */
+.rm-recents button { flex-direction: row !important; align-items: center !important; gap: 12px; }
+.rm-recent-ico { flex: 0 0 46px; width: 46px; height: 46px; display: block; color: var(--ink); }
+.rm-recent-ico svg { width: 100%; height: 100%; display: block; }
+.rm-recent-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; flex: 1 1 auto; }
