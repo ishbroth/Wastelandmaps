@@ -143,11 +143,11 @@ export function useAccount(): Account {
       db().from('player_weapons').select('weapon_class,tier').eq('user_id', s.user.id),
       db().from('player_stimpaks').select('qty').eq('user_id', s.user.id).maybeSingle(),
       db().from('player_time').select('qty').eq('user_id', s.user.id).maybeSingle(),
-      db().from('vacation_vault').select('place_id,name,icon,lat,lng,vault_number').eq('user_id', s.user.id).eq('status', 'ready'),
+      db().from('vacation_vault').select('*').eq('user_id', s.user.id).eq('status', 'ready'),
       db().from('home_vault').select('state').eq('user_id', s.user.id).eq('vault_key', 'home').maybeSingle(),
     ]).then(([l, w, st, tm, vc, hv]) => {
       setHomeRooms(((hv.data?.state as { rooms?: { type?: string }[] } | undefined)?.rooms ?? []).filter((r) => r.type !== 'entry' && r.type !== 'stairs' && r.type !== 'hallway').length);
-      setVacations(((vc.data ?? []) as { place_id: string; name: string; icon: string; lat: number; lng: number; vault_number: number | null }[]).map((r) => ({ placeId: r.place_id, name: r.name, icon: r.icon, lat: r.lat, lng: r.lng, number: r.vault_number ?? undefined })));
+      setVacations(((vc.data ?? []) as { place_id: string; name: string; icon: string; lat: number; lng: number; vault_number?: number | null }[]).map((r) => ({ placeId: r.place_id, name: r.name, icon: r.icon, lat: r.lat, lng: r.lng, number: r.vault_number ?? undefined })));
       setStimpaks((st.data?.qty as number | undefined) ?? 0);
       setLegendaryTime((tm.data?.qty as number | undefined) ?? 0);
       const bag: LootBag = {};
