@@ -1563,3 +1563,14 @@ html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating .rm-screen { height: cal
   html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-foot { flex: 0 0 auto; height: calc(14px + env(safe-area-inset-bottom)); min-height: 0; padding: 0; overflow: hidden; }
   html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-foot > * { display: none; }
 }
+
+/* sideways, again: the page scrolls a little (the casing's small print is below the fold, not showing at rest); a thin fixed strip of casing with its curved corners stays at the foot of the phone, and the map and the info
+   screen are as tall as the room between the header and that strip allows */
+@media (max-width: 960px) and (orientation: landscape) and (max-height: 620px) {
+  html.rm-shell[data-look='pipboy'] body { overflow-y: auto; }
+  html.rm-shell[data-look='pipboy'] body::after { display: block; height: calc(env(safe-area-inset-bottom) + 7px); }
+  html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) { height: auto; min-height: 100dvh; display: block; overflow: visible; padding-bottom: 0; }
+  html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-device { height: calc(100dvh - 40px - env(safe-area-inset-bottom) - 7px); flex: none; }
+  html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-foot { height: auto; padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); overflow: visible; margin-top: 7px; }
+  html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-foot > * { display: revert; }
+}
