@@ -1639,3 +1639,30 @@ html.rm-in-vault body::before, html.rm-in-vault body::after, html.rm-in-vault::b
 /* the vault edit sheet: the two buttons centred under the number, the address button wide and thin under them */
 .rm-vh-row.rm-vh-row-center { justify-content: center; }
 .rm-vh-row.rm-vh-row-center .rm-vh-wide { width: 100%; max-width: 320px; padding-top: 3px; padding-bottom: 3px; font-size: 15px; }
+
+/* a fight on: no Pip-Boy shell, in either way up; the bars and the foot are black and the game takes the whole screen */
+html.rm-fighting, html.rm-fighting body, html.rm-fighting .rm-app { background: #000 !important; background-image: none !important; }
+html.rm-fighting::before, html.rm-fighting::after, html.rm-fighting body::before, html.rm-fighting body::after, html.rm-fighting .rm-app::before, html.rm-fighting .rm-app::after { display: none !important; }
+html.rm-fighting .rm-app { visibility: hidden; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html.rm-fighting .rm-raid { visibility: visible; inset: env(safe-area-inset-top) 0 0 0; }
+
+.rm-suggest-problem { margin: 8px 4px; font-size: 14px; letter-spacing: 1px; color: #ffb36b; }
+
+/* ---- the navigation bubbles, in the manner of the other map: the turn drawn as it bends with its distance and the road under it; at the foot the arrival, the distance and the time, then the buttons ---- */
+.rm-nav { top: max(2px, calc(env(safe-area-inset-top) - 8px)); padding: 12px 14px; }
+.rm-nav-turn { gap: 14px; }
+.rm-nav-arrow { width: auto; font-size: 0; display: grid; place-items: center; flex: none; text-shadow: none; }
+.rm-nav-arrow .em-nav-svg { display: block; width: 78px; height: 82px; filter: drop-shadow(0 0 6px var(--glow)); }
+.rm-nav-busy { font-size: 48px; }
+.rm-nav-text { gap: 2px; }
+.rm-nav-text b { font-size: 40px; letter-spacing: 1px; line-height: 1.05; }
+.rm-nav-text span { font-family: var(--font-display); font-size: 26px; line-height: 1.15; letter-spacing: 1px; color: var(--ink-dim); overflow-wrap: anywhere; }
+.rm-nav-bottom { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 12px; padding: 12px 14px; }
+.rm-nav-stats { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; text-align: center; }
+.rm-nav-stats > div { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; }
+.rm-nav-stats b { font-family: var(--font-display); font-weight: 400; font-size: 40px; line-height: 1; letter-spacing: 1px; }
+.rm-nav-stats small { font-size: 16px; letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; color: var(--ink-dim); }
+.rm-nav-bottom .rm-nav-buttons { gap: 10px; justify-content: space-between; width: 100%; }
+.rm-nav-bottom .rm-nav-buttons .rm-btn { min-height: 56px; }
+.rm-nav-bottom .rm-nav-voice { padding: 8px 16px; }
+.rm-nav-bottom .rm-nav-end { margin-left: auto; flex: 1 1 auto; max-width: 52%; font-size: 30px; letter-spacing: 3px; padding: 8px 22px; background: var(--ink); color: var(--panel); border-color: var(--ink); box-shadow: 0 0 14px var(--glow); }

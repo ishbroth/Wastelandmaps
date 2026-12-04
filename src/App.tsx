@@ -58,7 +58,7 @@ import { carEnd, carUpdate, onCarEndRequested, type CarPayload } from './lib/car
 import { waitingLine } from './lib/waitingLoot';
 import { ROOMS_FOR_VACATION } from './lib/vaultHome';
 import { ferryUrl, isFerryByName, loadFerryIds, ROAD_STOPS_SHORT_M } from './lib/ferry';
-import { currentFix, flightsUrl, isOverseas, progressAlong, requestRoute, snapToRoute, spokenInstruction, type NavRoute } from './lib/navigation';
+import { currentFix, flightsUrl, isOverseas, progressAlong, requestRoute, setUnits, snapToRoute, spokenInstruction, unitsForCountry, type NavRoute } from './lib/navigation';
 import {
   VAULT_ID, distanceMeters, generateWasteland, locationFromData, spotFromLocation, vaultSpot,
   type CategoryId, type LatLng, type Location, type Spot, type Wasteland,
@@ -1373,6 +1373,16 @@ export default function App() {
       return;
     }
     setNav({ spot, route: null, step: 0, toTurn: null, remaining: null, busy: 'ROUTING' });
+    {
+      // the units of the road are those of the country the person is in (asked of Google; feet and miles if it cannot be told)
+      let country: string | undefined;
+      try {
+        const { Geocoder } = (await google.maps.importLibrary('geocoding')) as google.maps.GeocodingLibrary;
+        const found = await Promise.race([new Geocoder().geocode({ location: here }), new Promise<null>((r) => window.setTimeout(() => r(null), 2500))]);
+        country = found?.results?.flatMap((r) => r.address_components).find((c) => c.types.includes('country'))?.short_name;
+      } catch { /* feet, then */ }
+      setUnits(unitsForCountry(country));
+    }
     const answer = await requestRoute(here, spot.position);
     if (answer.kind === 'no_route') {
       setNav(null);

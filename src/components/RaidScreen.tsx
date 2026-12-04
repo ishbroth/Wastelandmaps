@@ -93,6 +93,8 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
   /** The fight is slow to come up: a way out is offered (the screen is never left black with nothing to press). */
   const [slow, setSlow] = useState(false);
   useEffect(() => { const t = window.setTimeout(() => setSlow(true), 9000); return () => window.clearTimeout(t); }, []);
+  // while a fight is on, the Pip-Boy shell is put away: the status bar and the foot are plain black and the game has the whole screen
+  useEffect(() => { document.documentElement.classList.add('rm-fighting'); return () => document.documentElement.classList.remove('rm-fighting'); }, []);
   // the size of the screen right now: turning the phone gives the new size a moment late (the viewport units lag behind on some phones), so it is read again a few times after every turn
   const [screenBox, setScreenBox] = useState({ w: window.innerWidth, h: window.innerHeight });
   useEffect(() => {

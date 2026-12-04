@@ -296,3 +296,61 @@ export function spokenInstruction(text: string): string {
   t = t.replace(/\b(onto|on|at|via|to stay on|to merge onto|onto the)\s+([^,]+?)(?=$|,)/i, (_m, word: string, road: string) => `${word} ${shortRoad(road)}`);
   return expandRoadWords(t.replace(/[.,]+$/, '').trim()) || text;
 }
+
+// ---- units, and the next turn drawn and named the way the other map does it ----
+
+export type Units = 'imperial' | 'metric';
+let units: Units = 'imperial';
+/** The units of the road: those of the country the person is in. */
+export const setUnits = (u: Units): void => { units = u; };
+export const unitsNow = (): Units => units;
+const IMPERIAL_LANDS = new Set(['US', 'GB', 'LR', 'MM', 'PR', 'GU', 'VI']);
+export const unitsForCountry = (iso2: string | undefined): Units => (!iso2 || IMPERIAL_LANDS.has(iso2.toUpperCase()) ? 'imperial' : 'metric');
+const metresRound = (m: number) => Math.max(10, Math.round(m / 10) * 10);
+/** A distance in words, as the banner shows it: "0.2 miles", "500 feet" (or "300 meters", "2.4 kilometers"). */
+export function formatDistanceLong(m: number, walking = false): string {
+  if (units === 'metric') { const km = m / 1000; return m < 1000 ? `${metresRound(m)} meters` : `${km < 10 ? km.toFixed(1) : Math.round(km)} kilometers`; }
+  if (walking && m < 400) return `${Math.max(10, Math.round((m * 3.281) / 10) * 10)} feet`;
+  if (m < 250) return `${Math.max(50, feet(m))} feet`;
+  const mi = Math.round((m / 1609.34) * 10) / 10;
+  return mi < 0.2 ? '1000 feet' : mi < 10 ? `${mi.toFixed(1)} ${mi === 1 ? 'mile' : 'miles'}` : `${Math.round(mi)} miles`;
+}
+/** The number and the unit apart, for the trip bubble: ["13", "miles"]. */
+export function distanceParts(m: number): [string, string] {
+  if (units === 'metric') return m < 1000 ? [String(metresRound(m)), 'meters'] : [String(m / 1000 < 10 ? (m / 1000).toFixed(1) : Math.round(m / 1000)), 'km'];
+  const mi = m / 1609.34;
+  return mi < 0.2 ? [String(Math.max(50, feet(m))), 'feet'] : [mi < 10 ? mi.toFixed(1) : String(Math.round(mi)), mi < 1.05 && mi >= 0.95 ? 'mile' : 'miles'];
+}
+
+/** The shape of the next maneuver, read from its words. */
+export function turnShape(text: string): { kind: 'turn' | 'slight' | 'sharp' | 'uturn' | 'round' | 'arrive' | 'straight'; dir: 'l' | 'r' } {
+  const t = text.toLowerCase();
+  const dir: 'l' | 'r' = /\bleft\b/.test(t) ? 'l' : 'r';
+  const side = /\b(left|right)\b/.test(t);
+  if (/u-turn|make a u/.test(t)) return { kind: 'uturn', dir };
+  if (/roundabout|rotary|traffic circle/.test(t)) return { kind: 'round', dir };
+  if (/destination|arrive/.test(t)) return { kind: 'arrive', dir };
+  if (/sharp/.test(t) && side) return { kind: 'sharp', dir };
+  if (/slight|keep|bear|fork|merge|ramp|exit|take the/.test(t) && side) return { kind: 'slight', dir };
+  if (side && /turn|left|right/.test(t)) return { kind: 'turn', dir };
+  return { kind: 'straight', dir };
+}
+
+/** The road an instruction leads onto ("Turn left onto Main St" is "Main St"); the destination's name when it is the end. Places named along the way are left out. */
+export function streetOf(text: string, destination: string): string {
+  const t = withoutLandmarks(text.replace(/\s+/g, ' ').trim());
+  if (/destination|^arrive/i.test(t)) return destination;
+  const m = /\b(?:onto|on to|toward|towards|stay on|to stay on|continue on|on)\s+(.+?)(?:\s*\(|\s+(?:for|in|at)\s+\d|[,.;]|$)/i.exec(t);
+  let name = m ? m[1] : '';
+  name = name.replace(/\s*\/.*$/, '').trim();
+  return name || (/\b(?:merge|ramp|exit)\b/i.test(t) ? 'the ramp' : 'Continue');
+}
+/** What a step says without the places named along the way ("Pass by the 7-Eleven (on the right in 300 ft)", "Entering Chula Vista"). */
+export function withoutLandmarks(t: string): string {
+  return t
+    .replace(/\s*\((?:[^)]*\b(?:on the|in|at)\b[^)]*)\)/gi, '')
+    .replace(/\b(?:pass(?:ing)?\s+by|go\s+past|continue\s+past|drive\s+past)\b[^.]*\.?/gi, ' ')
+    .replace(/\b(?:entering|restricted usage road|toll road|this road has tolls)\b[^.]*\.?/gi, ' ')
+    .replace(/\s+(?:at|after|before|by|near|past|opposite)\s+the\s+[^.,]+$/i, '')
+    .replace(/\s+/g, ' ').replace(/\s+\./g, '.').trim();
+}

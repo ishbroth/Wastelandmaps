@@ -24,10 +24,13 @@ let tokenAt = 0;
 const TOKEN_LIFE_MS = 120_000;
 
 /** Suggestions for what has been typed so far (a few, best first). Empty if Google cannot be asked. */
+/** Why the last request for suggestions failed (empty when it did not), so the list can say so instead of staying silent. */
+export let suggestProblem = '';
 export async function suggest(input: string): Promise<Suggestion[]> {
+  suggestProblem = '';
   let lib: google.maps.PlacesLibrary;
   // (Google may not be loaded yet when typing starts: it is loaded first, not given up on)
-  try { await loadGoogle(); lib = (await google.maps.importLibrary('places')) as google.maps.PlacesLibrary; } catch (e) { console.warn('address suggestions: Google is not available', e); return []; }
+  try { await loadGoogle(); lib = (await google.maps.importLibrary('places')) as google.maps.PlacesLibrary; } catch (e) { console.warn('address suggestions: Google is not available', e); suggestProblem = 'GOOGLE MAPS DID NOT LOAD: ' + String((e as Error)?.message ?? e).slice(0, 80); return []; }
   const { AutocompleteSuggestion, AutocompleteSessionToken } = lib;
   const ask = async (withToken: boolean) => {
     if (withToken && (!token || Date.now() - tokenAt > TOKEN_LIFE_MS)) { token = new AutocompleteSessionToken(); tokenAt = Date.now(); }
@@ -37,9 +40,10 @@ export async function suggest(input: string): Promise<Suggestion[]> {
   let suggestions: google.maps.places.AutocompleteSuggestion[] | null = null;
   // a failed request (a token Google no longer accepts, a service that blinked) is tried again with a new token, and then once with none, so the list never stays dead
   for (const withToken of [true, true, false]) {
-    try { suggestions = await ask(withToken); break; } catch (e) { token = null; console.warn('address suggestions failed', e); }
+    try { suggestions = await ask(withToken); break; } catch (e) { token = null; console.warn('address suggestions failed', e); suggestProblem = 'GOOGLE REFUSED THE REQUEST: ' + String((e as Error)?.message ?? e).slice(0, 80); }
   }
   if (!suggestions) return [];
+  suggestProblem = '';
   return suggestions
     .map((s) => s.placePrediction)
     .filter((p): p is google.maps.places.PlacePrediction => !!p)

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, 
 import { createPortal } from 'react-dom';
 import ScrollRow from './ScrollRow';
 import { shuffledShowcase } from '../lib/showcase';
-import { suggest, type Suggestion } from '../lib/addressSearch';
+import { suggest, suggestProblem, type Suggestion } from '../lib/addressSearch';
 import { hapticsAvailable, hapticsEnabled, setHaptics } from '../lib/haptics';
 
 /** Cities with a permanent landmark snapshot, as one-click starting points (a different order each visit, three showing at a time). Typing also suggests real addresses. */
@@ -13,6 +13,7 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
   const [value, setValue] = useState(initial);
   const [items, setItems] = useState<Suggestion[]>([]);
   const [active, setActive] = useState(-1);
+  const [problem, setProblem] = useState('');
   const typed = useRef(false);
   /** The dropdown is open while the field is focused or tapped (a tap on a field that is still focused, after clearing it, opens it again). */
   const [open, setOpen] = useState(false);
@@ -34,6 +35,7 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
       void suggest(q).then((found) => {
         if (mine === latest.current) {
           setItems(found);
+          setProblem(found.length === 0 ? suggestProblem : '');
           setActive(-1);
         }
       });
@@ -84,7 +86,7 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
         onClick={() => setOpen(true)}
         onPointerDown={() => setOpen(true)}
         onKeyDown={onKey}
-        onBlur={() => { if (ov) window.setTimeout(() => setOpen(false), 200); }}
+        onBlur={() => { if (ov) window.setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) { if (!value.trim()) setOpen(false); } }, 200); }}
         placeholder="Enter a city or an address"
         autoComplete="off"
         spellCheck={false}
@@ -112,6 +114,7 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
           ))}
         </ul>
       )}
+      {open && items.length === 0 && problem && value.trim().length >= 3 && <p className="rm-suggest-problem" role="status">{problem}</p>}
       {open && items.length > 0 && (
         <ul className="rm-suggest" role="listbox">
           {items.map((s, i) => (
