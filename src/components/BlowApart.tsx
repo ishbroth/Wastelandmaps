@@ -446,11 +446,12 @@ export default function BlowApart({ actionsHost, active = true, sound = false, p
       {discovered && state !== 'loading' && <span className="rm-discovered-by">DISCOVERED BY {(discovered.by ?? 'A SURVIVOR').toUpperCase()} {discoveredDate(discovered.at)}</span>}
       {state === 'loading' && <div className="rm-render-loading" role="status"><CogSpinner big label="Loading the picture" /><span>LOADING…</span></div>}
       </div>
-      {big && (
+      {big && createPortal(
         <div className="rm-lightbox" role="dialog" aria-label={`${name}, full size`} onClick={() => setBig(false)}>
           <img src={afterUrl} alt={`${name} in the wasteland`} />
           <button type="button" className="rm-lightbox-x" aria-label="Close">×</button>
-        </div>
+        </div>,
+        document.body,
       )}
       {actionsHost ? (active ? createPortal(<div className="rm-snap-actions rm-snap-fixed"><div className="rm-snap-row" role="group" aria-label="Snapshot options">
           <button type="button" className="rm-btn rm-btn-ghost" disabled={state !== 'done' || recording} onClick={() => play()}>REPLAY</button>
