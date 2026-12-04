@@ -394,8 +394,7 @@ export function SharePanel({ query, look, account, mapPoster, atlasFocus, onOpen
       <p className="rm-fine">
         Map imagery belongs to Google and is for your own use; WastelandMaps is an unofficial fan project and is not affiliated with any game publisher or developer.
       </p>
-      <AtlasProgress focus={atlasFocus ?? null} />
-      <Leaderboard account={account} />
+      <AtlasProgress focus={atlasFocus ?? null} between={<Leaderboard account={account} />} />
     </div>
   );
 }

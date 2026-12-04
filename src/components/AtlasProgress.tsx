@@ -55,7 +55,7 @@ function Window({ rows, label }: { rows: Contributor[]; label: string }) {
  * Progress: Atlas, under the leaderboard: how much of the world's pre-plotted places have a finished render, for the earth, the country, the state and the metro
  * the map is looking at, then the top discoverers of the world and of that metro (by callsign; only survivors on the leaderboard appear).
  */
-export default function AtlasProgress({ focus }: { focus: AtlasFocus | null }) {
+export default function AtlasProgress({ focus, between }: { focus: AtlasFocus | null; /** Put between the percentages and the top contributors (the leaderboard). */ between?: React.ReactNode }) {
   const [index, setIndex] = useState<MetroEntry[] | null>(null);
   const [rendered, setRendered] = useState<Map<string, number> | null>(null);
   const [world, setWorld] = useState<Contributor[] | null>(null);
@@ -109,6 +109,7 @@ export default function AtlasProgress({ focus }: { focus: AtlasFocus | null }) {
           {rows.map((r) => <li key={r.label} className={r.total ? 'rm-atlas-total' : undefined}><span>{r.label}:</span> <b>{share(r.pct)}</b></li>)}
         </ul>
       )}
+      {between}
       <h4>TOP CONTRIBUTORS</h4>
       {world === null ? <p className="rm-fine">Loading…</p> : <Window rows={world} label="Top contributors in the world" />}
       {metroName && (
