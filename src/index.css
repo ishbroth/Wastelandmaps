@@ -1416,7 +1416,9 @@ html.rm-shell[data-look='pipboy'] .rm-foot {
 html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating::before, html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating::after { display: none; }
 /* upright, at rest from the top: the map is a little shorter so the three tabs show at the foot of the phone (there is more below to scroll to) */
 @media (max-width: 960px) and (orientation: portrait) {
-  html.rm-shell[data-look='pipboy'] .rm-screen { height: calc(100dvh - 350px); min-height: 300px; }
+  html.rm-shell[data-look='pipboy'] .rm-screen { height: calc(100dvh - 262px - env(safe-area-inset-top)); min-height: 300px; }
+  /* the logo and the toggle sit where they do in parchment (the casing's fill behind the status bar came down a little too far): the header is drawn a little higher, under the status bar's fill */
+  html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-head { margin-top: -13px; }
 }
 /* turned sideways: the data side scrolls inside the frame and does not hand its scrolling to the page at the ends */
 @media (orientation: landscape) { .rm-side, .rm-panel { overscroll-behavior: contain; } }
@@ -1574,3 +1576,19 @@ html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating .rm-screen { height: cal
   html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-foot { height: auto; padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); overflow: visible; margin-top: 7px; }
   html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-foot > * { display: revert; }
 }
+
+/* the zoom buttons: ours, bright green like the ME button, always on the map */
+.rm-zoombox { display: flex; flex-direction: column; margin: 0 10px 44px 0; border: 2px solid var(--ink); border-radius: 6px; background: var(--panel); box-shadow: 0 0 8px var(--glow); overflow: hidden; }
+.rm-zoombtn { width: 36px; height: 38px; padding: 0; background: transparent; color: var(--ink); border: 0; font: inherit; font-size: 26px; line-height: 1; cursor: pointer; text-shadow: 0 0 6px var(--glow); }
+.rm-zoombtn + .rm-zoombtn { border-top: 1px solid color-mix(in srgb, var(--ink) 55%, transparent); }
+.rm-zoombtn:active { background: var(--ink); color: var(--on-ink, #021a0c); text-shadow: none; }
+.rm-car .rm-zoombox { display: none !important; }
+
+/* the gallery's buttons stand still above the pictures, all five within the width of the screen; the link button's words are centred */
+.rm-gallery-actions { margin: 0 0 6px; }
+.rm-snap-fixed { padding: 4px 0 !important; border-top: 0 !important; background: transparent !important; }
+.rm-snap-row { display: flex; gap: 5px; width: 100%; }
+.rm-snap-row .rm-btn { flex: 1 1 0; min-width: 0; padding: 4px 2px !important; font-size: 13px !important; letter-spacing: 0.04em; display: inline-flex; align-items: center; justify-content: center; text-align: center; white-space: nowrap; }
+.rm-snap-row .rm-btn:disabled { opacity: 0.4; }
+.rm-snap-row .rm-share-ico { flex: 0 0 36px; }
+.rm-share .rm-row-buttons .rm-btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; padding-left: 4px; padding-right: 4px; }

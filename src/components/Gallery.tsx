@@ -120,6 +120,8 @@ export default function Gallery({ account, onNow, onOpenPlace }: { account: Acco
   };
 
   const note = '';
+  /** The buttons of the picture on show stand still above the row of pictures (they used to ride along with each one). */
+  const [actionsHost, setActionsHost] = useState<HTMLDivElement | null>(null);
 
   return (
     <section className="rm-gallery" aria-label="Gallery">
@@ -142,13 +144,14 @@ export default function Gallery({ account, onNow, onOpenPlace }: { account: Acco
           )}
           {shown.length > 0 && (
             <>
+              <div className="rm-gallery-actions" ref={setActionsHost} />
               <div className="rm-gallery-track" ref={track} onScroll={onScroll}>
                 {shown.map((it) => {
                   const url = urls[it.id];
                   return (
                     <figure className="rm-gallery-slide" key={it.id}>
                       {url && url !== 'none'
-                        ? <BlowApart instant sound={false} key={url} beforeUrl={befores[it.id] ?? ''} afterUrl={url} name={it.name} file={`${it.name.replace(/[^A-Za-z0-9]+/g, '-')}-wastelandmaps.png`} seed={hashString(it.id)} seenId={it.id} discovered={finders[it.id] ?? null} />
+                        ? <BlowApart actionsHost={actionsHost} active={it.id === shown[index]?.id} instant sound={false} key={url} beforeUrl={befores[it.id] ?? ''} afterUrl={url} name={it.name} file={`${it.name.replace(/[^A-Za-z0-9]+/g, '-')}-wastelandmaps.png`} seed={hashString(it.id)} seenId={it.id} discovered={finders[it.id] ?? null} />
                         : <div className="rm-gallery-frame"><div className="rm-gallery-wait">{url === 'none' ? 'THIS PICTURE IS NOT AVAILABLE RIGHT NOW' : 'LOADING…'}</div></div>}
                       <figcaption>{notes[it.id] && !befores[it.id] ? <small className="rm-gallery-note">{notes[it.id]}</small> : null}<button type="button" className="rm-gallery-name" onClick={() => onOpenPlace?.(it)}><b>{it.name}</b>{cities[it.id] ? <i>{cities[it.id]}</i> : null}</button></figcaption>
                     </figure>

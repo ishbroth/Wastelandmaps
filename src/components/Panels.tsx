@@ -136,7 +136,7 @@ export function LocationsPanel({ found, metro, account, region, locations: every
               <span className="rm-row-text">
                 <b>{l.name}{cleared.has(l.id) ? <em className="rm-tag"> [CLEARED]</em> : visited.has(l.id) ? <em className="rm-tag"> [DISCOVERED]</em> : null}{showLock && <LockIcon open={snapshotUnlocked(account, l.id, true)} />}</b>
                 <i>{subtitle(l)}</i>
-                {!cleared.has(l.id) && <small>{enemiesLine(l, (account.home?.changes ?? 0) <= 3)}{l.rads > 60 ? ` · ${l.rads} RADS` : ''} · loot: {lootSummary(raidFor(l, (account.home?.changes ?? 0) <= 3))}</small>}
+                {!cleared.has(l.id) && <small>{enemiesLine(l, (account.home?.changes ?? 0) <= 3)} · loot: {lootSummary(raidFor(l, (account.home?.changes ?? 0) <= 3))}</small>}
                 {cleared.has(l.id) && !visited.has(l.id) && waitingLine(account.waiting.get(l.id)) && <small className="rm-waiting">HELD: {waitingLine(account.waiting.get(l.id))}</small>}
               </span>
               <span className="rm-row-dist">{miles(d)}</span>

@@ -2,6 +2,7 @@ import { blastFiles, nextBlast, playBlast, preloadSfx, recordingSink, setSfxMute
 import ScrollRow from './ScrollRow';
 import CogSpinner from './CogSpinner';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { downloadImage, shareImage } from '../lib/usePaidRender';
 import { saveBlob } from '../lib/native';
 import { framedPicture, printImage, saveImage, shareImage as shareFramed } from '../lib/poster';
@@ -310,7 +311,7 @@ export function blastSeen(userId: string | undefined, id: string): boolean {
   try { return !!localStorage.getItem(`wastelandmaps:seen:${userId}:${id}`); } catch { return false; }
 }
 
-export default function BlowApart({ sound = false, pristine = false, beforeUrl, afterUrl, name, file, seed, seenId, seenUser, discovered, onSeen, instant = false }: { /** Show the finished picture at once, with no blast (the gallery). */ instant?: boolean; /** Called once the blast has been watched (or was already seen). */ onSeen?: () => void; /** Who paid for this place's first render, and when (not for the permanent landmarks). */ discovered?: { by: string | null; at: string } | null; /** Sound effects are on. */ sound?: boolean; /** Nothing is destroyed here (Vault 0): just show the picture, with no bomb and no before/after. */ pristine?: boolean; beforeUrl: string; afterUrl: string; name: string; file: string; seed: number; /** What counts as having seen it (when the picture's own address changes each visit). */ seenId?: string; /** Who is watching: the blast is a first time for each person, not for each phone. */ seenUser?: string }) {
+export default function BlowApart({ actionsHost, active = true, sound = false, pristine = false, beforeUrl, afterUrl, name, file, seed, seenId, seenUser, discovered, onSeen, instant = false }: { /** Where the buttons are put when they stand still above a row of pictures (the one on show puts them there; the others put none). */ actionsHost?: HTMLElement | null; active?: boolean; /** Show the finished picture at once, with no blast (the gallery). */ instant?: boolean; /** Called once the blast has been watched (or was already seen). */ onSeen?: () => void; /** Who paid for this place's first render, and when (not for the permanent landmarks). */ discovered?: { by: string | null; at: string } | null; /** Sound effects are on. */ sound?: boolean; /** Nothing is destroyed here (Vault 0): just show the picture, with no bomb and no before/after. */ pristine?: boolean; beforeUrl: string; afterUrl: string; name: string; file: string; seed: number; /** What counts as having seen it (when the picture's own address changes each visit). */ seenId?: string; /** Who is watching: the blast is a first time for each person, not for each phone. */ seenUser?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const images = useRef<{ before: HTMLImageElement; after: HTMLImageElement; plan: ReturnType<typeof plan>; sky: Sky; cloud: CanvasRenderingContext2D | null; width: number; height: number } | null>(null);
   const frame = useRef(0);
@@ -451,6 +452,15 @@ export default function BlowApart({ sound = false, pristine = false, beforeUrl, 
           <button type="button" className="rm-lightbox-x" aria-label="Close">×</button>
         </div>
       )}
+      {actionsHost ? (active ? createPortal(<div className="rm-snap-actions rm-snap-fixed"><div className="rm-snap-row" role="group" aria-label="Snapshot options">
+          <button type="button" className="rm-btn rm-btn-ghost" disabled={state !== 'done' || recording} onClick={() => play()}>REPLAY</button>
+          <button type="button" className="rm-btn rm-btn-ghost" onClick={() => void saveFramed()}>SAVE</button>
+          <button type="button" className="rm-btn rm-btn-ghost" onClick={() => void printFramed()}>PRINT</button>
+          {(canRecord || true) && (
+            <button type="button" className="rm-btn rm-btn-ghost" disabled={state !== 'done' || recording || !canRecord} onClick={saveAnimation}>{recording ? <><CogSpinner /> RECORDING…</> : 'SAVE VIDEO'}</button>
+          )}
+          <button type="button" className="rm-btn rm-btn-ghost rm-share-ico" aria-label="Share" title="Share" onClick={() => void shareFramedPic()}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg></button>
+        </div></div>, actionsHost) : null) : (
       <div className="rm-snap-actions">
         <ScrollRow label="Snapshot options">
           {state !== 'plain' && <button type="button" className="rm-btn rm-btn-ghost" disabled={state !== 'done' || recording} onClick={() => play()}>REPLAY</button>}
@@ -462,6 +472,7 @@ export default function BlowApart({ sound = false, pristine = false, beforeUrl, 
           <button type="button" className="rm-btn rm-btn-ghost rm-share-ico" aria-label="Share" title="Share" onClick={() => void shareFramedPic()}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg></button>
         </ScrollRow>
       </div>
+      )}
     </>
   );
 }

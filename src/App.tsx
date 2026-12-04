@@ -834,6 +834,7 @@ export default function App() {
   }, [show]);
 
   const viewNow = useRef<{ lat: number; lng: number; zoom: number } | null>(null);
+  const nameTimer = useRef(0);
   // where the map is (as state, for the street view button)
   const [mapAt, setMapAt] = useState<{ lat: number; lng: number; zoom: number } | null>(null);
   // our own street view is in testing: only this account can see the binoculars or open it
@@ -858,11 +859,14 @@ export default function App() {
   const onViewport = useCallback((center: LatLng, zoom: number) => {
     viewNow.current = { lat: center.lat, lng: center.lng, zoom };
     setMapAt((p) => (p && Math.abs(p.lat - center.lat) < 1e-5 && Math.abs(p.lng - center.lng) < 1e-5 && p.zoom === zoom ? p : { lat: center.lat, lng: center.lng, zoom }));
+    // the names follow the map within a moment (the regions are already held); the places of a new metro are brought in a little after
+    window.clearTimeout(nameTimer.current);
+    nameTimer.current = window.setTimeout(() => { void loadRegions().then((regions) => { if (regions) { setZoomName(nameForZoom(regions, center, zoom)); setExploreScope(scopeForZoom(regions, center, zoom)); } }); }, 120);
     window.clearTimeout(viewTimer.current);
     viewTimer.current = window.setTimeout(() => {
       if (travelRef.current || busyRef.current) return;
       void followMap(center, zoom);
-    }, 900);
+    }, 450);
     // signed in: remember where the map is, at most every few seconds
     const who = accountRef.current?.session;
     if (who && started.current && Date.now() - lastSaved.current > 4000) {
@@ -1310,15 +1314,22 @@ export default function App() {
   }, [nav?.route, nav?.step, nav?.toTurn, nav?.remaining, nav?.spot, fix, mapLocations]);
 
   // the line under the map: what an action says (NAVIGATING TO..., ARRIVED AT..., an error) goes back to the normal line once it is over
+  // the name is the one on the title above the map (it follows the map at once), and the count is of the locations in view (it follows the map and its zoom, like the count in ElderMaps)
+  const inView = useMemo(() => {
+    if (!mapAt) return locations.length;
+    const lngPerPx = 360 / (256 * 2 ** mapAt.zoom), latPerPx = lngPerPx * Math.cos((mapAt.lat * Math.PI) / 180);
+    const dLng = 210 * lngPerPx, dLat = 300 * latPerPx;
+    return locations.filter((l) => Math.abs(l.position.lat - mapAt.lat) <= dLat && Math.abs(l.position.lng - mapAt.lng) <= dLng).length;
+  }, [mapAt, locations]);
   const restLine = useMemo(() => {
     if (!wasteland) return 'AWAITING COORDINATES';
-    const name = (liveName || wasteland.regionName).toUpperCase();
-    return locations.length > 0 ? `${name}: ${locations.length} LOCATIONS MARKED. PICK ONE TO FAST TRAVEL` : `${name}: NO SURVIVORS ON RECORD HERE. TRY A BIGGER CITY NEARBY`;
-  }, [wasteland, liveName, locations.length]);
+    const name = (zoomName ?? (liveName || wasteland.regionName)).toUpperCase();
+    return inView > 0 ? `${name}: ${inView} LOCATIONS MARKED. PICK ONE TO FAST TRAVEL` : `${name}: NO SURVIVORS ON RECORD HERE. TRY A BIGGER CITY NEARBY`;
+  }, [wasteland, liveName, zoomName, inView]);
   useEffect(() => {
     if (/^NAVIGATING TO /.test(message)) { if (!nav) setMessage(restLine); return; }
     if (!/^(ARRIVED AT |YOU EMERGE INTO |\d+ NEW LOCATIONS|NO SUCH PLACE|ERROR: |LOOKING FOR YOU)/.test(message)) return;
-    const t = window.setTimeout(() => setMessage(restLine), /^ERROR: /.test(message) ? 9000 : 6500);
+    const t = window.setTimeout(() => setMessage(restLine), /^ERROR: /.test(message) ? 9000 : /^\d+ NEW LOCATIONS/.test(message) ? 2200 : 6500);
     return () => window.clearTimeout(t);
   }, [message, nav, restLine]);
   const endNavigation = useCallback(() => {

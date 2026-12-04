@@ -268,8 +268,7 @@ export default function MapView({ onLongPress, onLocate, locateDisabled, look, r
       center: WORLD_VIEW.center,
       zoom: WORLD_VIEW.zoom,
       disableDefaultUI: true,
-      zoomControl: true,
-      zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_BOTTOM },
+      zoomControl: false,   // (our own buttons below: Google's drop away at some zooms)
       gestureHandling: 'greedy',
       clickableIcons: false,
       styles: stylesAt(look, WORLD_VIEW.zoom),
@@ -286,6 +285,12 @@ export default function MapView({ onLongPress, onLocate, locateDisabled, look, r
     // on the road the same button (in the same place) brings the map back in on the rider; otherwise it finds where you are
     me.addEventListener('click', () => { if (navLive.current) recenterRef.current(); else locateRef.current(); });
     meButton.current = me;
+    // the zoom buttons are ours (Google's own vanished for a moment one step from the closest view): + and - in the green of the ME button, always there
+    const zoomBox = document.createElement('div');
+    zoomBox.className = 'rm-zoombox';
+    const zbtn = (label: string, title: string, by: number) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'rm-zoombtn'; b.textContent = label; b.title = title; b.setAttribute('aria-label', title); b.addEventListener('click', () => { const z = map.getZoom() ?? 4; map.setZoom(Math.max(2, Math.min(21, z + by))); }); return b; };
+    zoomBox.append(zbtn('+', 'Zoom in', 1), zbtn('−', 'Zoom out', -1));
+    map.controls[google.maps.ControlPosition.RIGHT_BOTTOM].push(zoomBox);
     map.controls[google.maps.ControlPosition.RIGHT_BOTTOM].push(me);
     if (import.meta.env.DEV) (window as unknown as { __wlmap?: google.maps.Map }).__wlmap = map; // for the browser checks in _tools
     if (import.meta.env.DEV) (window as unknown as { __wlflood?: Map<string, google.maps.Polygon> }).__wlflood = floodShapes.current;
@@ -422,7 +427,7 @@ export default function MapView({ onLongPress, onLocate, locateDisabled, look, r
       }));
       const marker = createHtmlMarker({
         position: zone.position,
-        element: pinElement('rad', iconFor('rad'), zone.name ? zone.name.toUpperCase() : 'IRRADIATED', zone.name ? `IRRADIATED · ${zone.rads} RADS` : `${zone.rads} RADS`, 'rm-pin-rad'),
+        element: pinElement('rad', iconFor('rad'), zone.name ? zone.name.toUpperCase() : 'IRRADIATED', '[IRRADIATED]', 'rm-pin-rad'),
         zIndex: 10,
       });
       marker.setMap(map);

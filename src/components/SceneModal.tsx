@@ -313,7 +313,6 @@ export default function SceneModal({ vacation, onVacation, zones = [], startOn =
           {journal.map((line, i) => <p key={i}>{line}</p>)}
           <dl>
             <div><dt>ENEMIES</dt><dd>{plan ? planEnemies(plan) : spot.kind === 'vault' ? 'None' : spot.threat}</dd></div>
-            <div><dt>RADS</dt><dd>{spot.rads}</dd></div>
             <div><dt>LOOT</dt><dd>{raid ? lootSummary(raid) : plan ? plan.lootTypes.map(lootName).join(', ') : spot.loot}</dd></div>
           </dl>
         </div>
