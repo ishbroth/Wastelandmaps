@@ -16,6 +16,7 @@ import { imageModelError, isOutOfCredits } from '../_shared/modelError.ts';
 import { callerId, corsHeaders, reply, serviceClient, dailyRenderCap, nextRenderReset } from '../_shared/common.ts';
 import { streetPrompt } from '../_shared/streetPrompt.ts';
 import { findPhotoFor } from '../_shared/photoSources.ts';
+import { doorReads, swapOnPixels } from '../_shared/doorSwap.ts';
 import { normalize, vacationRecipe, ROOMS_FOR_VACATION, MAX_VACATIONS, roomCount, type VaultHome } from '../_shared/vaultHome.ts';
 
 const UA = { 'User-Agent': 'WastelandMaps/1.0 (https://wastelandmaps.com; fan project)' };
@@ -92,6 +93,24 @@ async function generate(picture: Picture, name: string, number: string): Promise
   return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 }
 
+/** The picture with only the number on the vault door changed (the image model redraws it: the last resort after the cheap way on the pixels). */
+async function editNumber(png: Uint8Array, from: string, to: string): Promise<Uint8Array> {
+  const key = Deno.env.get('GEMINI_API_KEY');
+  if (!key) throw new Error('image generation is not set up');
+  const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3-pro-image';
+  const prompt = `This picture has a massive round steel vault door with the number ${from} painted on it. Edit the picture so that the number on the vault door reads ${to} instead: the four digits ${to[0]} ${to[1]} ${to[2]} ${to[3]} in the same stencil style, size, color, position, perspective, weathering and wear as the old number. Change NOTHING else: every building, rock, rubble, car, plant, shadow, color and the sky stay pixel-for-pixel as they are, and no other text is added.`;
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/png', data: toBase64(png) } }] }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } }),
+  });
+  if (!res.ok) throw new Error(`image model said ${res.status}`);
+  const body = await res.json();
+  // deno-lint-ignore no-explicit-any
+  const part = (body.candidates?.[0]?.content?.parts ?? []).find((p: any) => p.inlineData?.data || p.inline_data?.data);
+  const b64: string | undefined = part?.inlineData?.data ?? part?.inline_data?.data;
+  if (!b64) throw new Error('the image model returned no image');
+  return Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+}
 const slug = (id: string) => id.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 120);
 
 Deno.serve(async (req) => {
@@ -136,11 +155,44 @@ Deno.serve(async (req) => {
   if (b.action === 'number') {
     const n = Number(b.number);
     if (!Number.isInteger(n) || n < 0 || n > 9999) return reply(req, { error: 'bad_number' }, 400);
-    const { data: mine } = await db.from('vacation_vault').select('place_id').eq('user_id', user).eq('place_id', placeId).eq('status', 'ready').maybeSingle();
+    const { data: mine } = await db.from('vacation_vault').select('place_id,vault_number,storage_path').eq('user_id', user).eq('place_id', placeId).eq('status', 'ready').maybeSingle();
     if (!mine) return reply(req, { error: 'not_yours' }, 403);
     if (await numberTaken(n, placeId)) return reply(req, { error: 'number_taken' }, 409);
+    // the number on the door of its picture is changed too: on the pixels first (cheap, and checked by reading the door back), and only if that does not come out, by the image model (at most
+    // three redraws a day per person, shared with the home vault's); if neither works the number still changes and the old picture stays
+    let swapped = false;
+    const hadPicture = !!mine.storage_path;
+    if (hadPicture && mine.vault_number !== n) {
+      const to = String(n).padStart(4, '0');
+      let oldNumber = mine.vault_number as number | null;
+      if (oldNumber === null || oldNumber === undefined) { const { data: h } = await db.from('user_home').select('vault_number').eq('user_id', user).maybeSingle(); oldNumber = (h?.vault_number as number | null | undefined) ?? null; }   // (made before vacation vaults had numbers: the home number is on the door)
+      const from = oldNumber === null ? '0000' : String(oldNumber).padStart(4, '0');
+      const path = mine.storage_path as string;
+      try {
+        const dl = await db.storage.from('renders').download(path);
+        if (dl.error || !dl.data) throw new Error('no picture');
+        const original = new Uint8Array(await dl.data.arrayBuffer());
+        const keep = async (edited: Uint8Array) => {
+          const up = await db.storage.from('renders').upload(path, edited, { contentType: 'image/png', upsert: true });
+          if (up.error) throw new Error('could not store the image');
+          swapped = true;
+        };
+        const quick = await swapOnPixels(original, to);
+        if (quick && (await doorReads(quick, to))) await keep(quick);
+        if (!swapped) {
+          const { data: slot } = await db.rpc('vault_swap_slot', { p_user: user, p_max: 3 });
+          if (slot === true) {
+            for (let attempt = 0; attempt < 2 && !swapped; attempt++) {
+              const edited = await editNumber(original, from, to);
+              if (!(await doorReads(edited, to))) continue;
+              await keep(edited);
+            }
+          }
+        }
+      } catch (e) { console.error('vacation door swap failed', e instanceof Error ? e.message : e); }
+    }
     const { error: upErr } = await db.from('vacation_vault').update({ vault_number: n }).eq('user_id', user).eq('place_id', placeId);
-    return upErr ? reply(req, { error: 'server' }, 500) : reply(req, { ok: true });
+    return upErr ? reply(req, { error: 'server' }, 500) : reply(req, { ok: true, swapped, hadPicture });
   }
   if (b.action !== 'unlock') return reply(req, { error: 'bad_action' }, 400);
 
