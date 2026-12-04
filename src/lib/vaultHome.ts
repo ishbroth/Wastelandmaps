@@ -466,7 +466,10 @@ export function recipeFor(seed: number, key: string, pieces: number): LootBag {
 export const buildRecipe = (v: VaultHome, type: RoomType): LootBag => recipeFor(v.seed ?? 0, `room:${type}:${type === 'hallway' ? v.rooms.filter((r) => r.type === 'hallway').length : type === 'stairs' ? stairwellsBuilt(v) : slotsUsed(v)}`, buildCost(v, type));
 /** Pieces of loot a vacation vault costs, as a random mix (the same for the same place in the same vault, on the phone and on the server). */
 export const VACATION_PIECES = 8;
-export const vacationRecipe = (v: VaultHome, placeId: string): LootBag => recipeFor(v.seed ?? 0, `vacation:${placeId}`, VACATION_PIECES);
+/** One mix of loot unlocks any one place as a vacation vault: it is dealt anew every four hours, and again after each vacation vault made (`count` is how many they have). The same on the phone and on the server. */
+export const VACATION_WINDOW_MS = 4 * 3_600_000;
+export const vacationWindow = (now: number = Date.now()): number => Math.floor(now / VACATION_WINDOW_MS);
+export const vacationRecipe = (v: VaultHome, count: number, window: number): LootBag => recipeFor(v.seed ?? 0, `vacation:${count}:${window}`, VACATION_PIECES);
 /** What the next piece of furniture in a room costs, as a mix of loot (each piece has its own). */
 export const furnishRecipe = (v: VaultHome, roomIndex: number, item: string): LootBag => {
   const room = v.rooms[roomIndex];

@@ -8,7 +8,7 @@ import ConfirmSpend from './ConfirmSpend';
 import { canAfford, describeBag, lootName, type LootId } from '../lib/raid/loot';
 type Bag = Partial<Record<string, number>>;
 import {
-  COLS, ENTRY_AT, isPassage, MAX_HALLWAYS_PER_LEVEL, hallwaysOn, isDoorCell, LEVELS, ROOMS_FOR_VACATION, VACATION_PIECES, ROOM_DEFS, ROWS, buildRecipe, furnishCost, furnishRecipe, furnitureOf, hasDecon, moodAt, roomAt, roomComplete, roomDef, roomsOn, settlersWaiting, slotsOf,
+  COLS, ENTRY_AT, isPassage, MAX_HALLWAYS_PER_LEVEL, hallwaysOn, isDoorCell, LEVELS, ROOMS_FOR_VACATION, vacationWindow, ROOM_DEFS, ROWS, buildRecipe, furnishCost, furnishRecipe, furnitureOf, hasDecon, moodAt, roomAt, roomComplete, roomDef, roomsOn, settlersWaiting, slotsOf,
   whyNotBuild, stairOptions, stairFaces, type Face as Side, whyNotDemolish, settlerSlots, hasWayDown, hasWayUp, stairDir, openCell, spentOn, INSTRUMENTS, INSTRUMENT_NAMES, slotOf, DECON_REASON, MAX_VACATIONS, vacationRecipe, SETTLER_NAME_MAX, cleanSettlerName,
   type RoomType, type Settler, type SettlerKind, type VaultHome, type VaultRoom,
 } from '../lib/vaultHome';
@@ -981,13 +981,13 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation, 
                 <p>{panel.replace
                   ? `PICK THE PLACE THAT TAKES OVER ${(vacation.mine.find((m) => m.placeId === panel.replace)?.name ?? 'THIS VAULT').toUpperCase()}: ITS ROOMS AND FURNITURE MOVE WITH IT.`
                   : `PICK A PLACE YOU HAVE DISCOVERED AND CLEARED OUTSIDE YOUR HOME METRO AREA, NEWEST FIRST. IT BECOMES A VAULT OF ITS OWN, WITH ITS OWN ENTRYWAY. (${vacation.count} OF ${MAX_VACATIONS} MADE)`}</p>
-                <p className="rm-vh-rule">UNLOCKING A VACATION VAULT TAKES {VACATION_PIECES} PIECES OF LOOT. WHICH KINDS DEPENDS ON THE PLACE: EACH ONE IS SHOWN BELOW IT.</p>
+                <p className="rm-vh-rule">UNLOCKING ANY ONE OF THESE COSTS {describeBag(vacationRecipe(vault, account.vacations.length, vacationWindow()) as never).toUpperCase()}. THE MIX CHANGES EVERY FOUR HOURS, AND AFTER EACH VAULT YOU MAKE.</p>
                 {vacation.choicesFor(panel.replace).length === 0
                   ? <p className="rm-vh-warn">NOTHING YET: DISCOVER AND CLEAR PLACES OUTSIDE YOUR HOME METRO AREA, OR UNLOCK AN ADDRESS THERE, THEN COME BACK.</p>
                   : (
                     <ul className="rm-vh-types rm-vh-places">
                       {[...vacation.choicesFor(panel.replace)].sort((p, q) => p.km - q.km).map((c) => (
-                        <li key={c.placeId}><button type="button" className="rm-vh-choice" onClick={() => setPanel({ kind: 'vacation', choosing: true, replace: panel.replace, pick: c, number: panel.replace ? four(account.vacations.find((v) => v.placeId === panel.replace)?.number) : '' })}><span className="rm-vh-choice-ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: placeIcon(c.icon as IconId) }} /><span className="rm-vh-choice-name">{c.name.toUpperCase()} <em>[CLEARED]</em><small className="rm-vh-choice-cost">{describeBag(vacationRecipe(vault, c.placeId) as never).toUpperCase()}</small></span><i>{(c.km * 0.621371).toFixed(1)} mi</i></button></li>
+                        <li key={c.placeId}><button type="button" className="rm-vh-choice" onClick={() => setPanel({ kind: 'vacation', choosing: true, replace: panel.replace, pick: c, number: panel.replace ? four(account.vacations.find((v) => v.placeId === panel.replace)?.number) : '' })}><span className="rm-vh-choice-ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: placeIcon(c.icon as IconId) }} /><span className="rm-vh-choice-name">{c.name.toUpperCase()} <em>[CLEARED]</em></span><i>{(c.km * 0.621371).toFixed(1)} mi</i></button></li>
                       ))}
                     </ul>
                   )}
@@ -998,7 +998,7 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation, 
               <>
               <div className="rm-vh-numberbox"><label>VAULT NUMBER</label><input className="rm-vh-number" inputMode="numeric" pattern="[0-9]*" maxLength={4} value={panel.number ?? ''} placeholder="0000" aria-label="Vault number" onChange={(e) => setPanel({ ...panel, number: e.target.value.replace(/\D/g, '').slice(0, 4) })} /></div>
               <RecipeCard
-                verb="UNLOCK" what={panel.pick.name.toUpperCase()} title={`TURN ${panel.pick.name.toUpperCase()} INTO A VAULT`} recipe={vacationRecipe(vault, panel.pick.placeId)} have={ownLoot} busy={busy}
+                verb="UNLOCK" what={panel.pick.name.toUpperCase()} title={`TURN ${panel.pick.name.toUpperCase()} INTO A VAULT`} recipe={vacationRecipe(vault, account.vacations.length, vacationWindow())} have={ownLoot} busy={busy}
                 onBack={() => setPanel({ kind: 'vacation', choosing: true, replace: panel.replace })}
                 onPay={async () => {
                   const pick = panel.pick as VacationChoice;

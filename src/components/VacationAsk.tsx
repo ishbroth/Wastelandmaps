@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import ConfirmSpend from './ConfirmSpend';
 import CogSpinner from './CogSpinner';
 import { vaultCall, type Account } from '../lib/account';
-import { MAX_VACATIONS, ROOMS_FOR_VACATION, roomCount, vacationRecipe, type VaultHome } from '../lib/vaultHome';
+import { MAX_VACATIONS, ROOMS_FOR_VACATION, roomCount, vacationRecipe, vacationWindow, type VaultHome } from '../lib/vaultHome';
 import type { VacationChoice, VacationOffer } from './VaultHome';
 
 /**
@@ -67,7 +67,7 @@ export default function VacationAsk({ choice, offer, account, onClose, onDone }:
   }
   return (
     <ConfirmSpend
-      tone="vault" title={`MAKE ${choice.name.toUpperCase()} VAULT ${num}?`} what={choice.name.toUpperCase()} cost={vacationRecipe(vault, choice.placeId) as never} have={account.loot as never} verb="UNLOCK"
+      tone="vault" title={`MAKE ${choice.name.toUpperCase()} VAULT ${num}?`} what={choice.name.toUpperCase()} cost={vacationRecipe(vault, account.vacations.length, vacationWindow()) as never} have={account.loot as never} verb="UNLOCK"
       onClose={onClose}
       onConfirm={async (_q, _pay) => {
         const msg = await offer.unlock(choice.placeId, choice.icon, replace ?? undefined, Number(num));

@@ -782,7 +782,7 @@ export type VacationAnswer = { ok: true; url: string } | { ok: false; error: str
 
 /** Turns a discovered place into a vacation vault: its picture is made again with a vault door in it, and 8 pieces of loot are taken once it exists. */
 export async function vacationUnlock(placeId: string, icon: string, replace?: string, number?: number): Promise<VacationAnswer> {
-  const { data, error } = await db().functions.invoke('vacation-vault', { body: { action: 'unlock', placeId, icon, replace, number } });
+  const { data, error } = await db().functions.invoke('vacation-vault', { body: { action: 'unlock', placeId, icon, replace, number, window: Math.floor(Date.now() / (4 * 3_600_000)) } });
   if (error || !data) {
     // a refusal comes back as an error with a body: read what it said
     try { const body = await (error as { context?: Response } | null)?.context?.json?.(); if (body?.error) return { ok: false, error: String(body.error), resetsAt: body.resetsAt }; } catch { /* no body */ }

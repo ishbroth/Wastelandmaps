@@ -17,7 +17,7 @@ import { callerId, corsHeaders, reply, serviceClient, dailyRenderCap, nextRender
 import { streetPrompt } from '../_shared/streetPrompt.ts';
 import { findPhotoFor } from '../_shared/photoSources.ts';
 import { doorReads, swapOnPixels } from '../_shared/doorSwap.ts';
-import { normalize, vacationRecipe, ROOMS_FOR_VACATION, MAX_VACATIONS, roomCount, type VaultHome } from '../_shared/vaultHome.ts';
+import { normalize, vacationRecipe, vacationWindow, ROOMS_FOR_VACATION, MAX_VACATIONS, roomCount, type VaultHome } from '../_shared/vaultHome.ts';
 
 const UA = { 'User-Agent': 'WastelandMaps/1.0 (https://wastelandmaps.com; fan project)' };
 /** A place this far from home (km) is outside the home metro (metros reach 80 km at most). */
@@ -118,7 +118,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return reply(req, { error: 'POST only' }, 405);
   const user = await callerId(req);
   if (!user) return reply(req, { error: 'sign_in' }, 401);
-  const b = (await req.json().catch(() => ({}))) as { action?: string; placeId?: string; icon?: string; replace?: string; number?: number };
+  const b = (await req.json().catch(() => ({}))) as { action?: string; placeId?: string; icon?: string; replace?: string; number?: number; window?: number };
   const db = serviceClient();
   const signed = async (path: string) => {
     const s = await db.storage.from('renders').createSignedUrl(path, 3600);
@@ -256,7 +256,11 @@ Deno.serve(async (req) => {
     }
   }
   if (await numberTaken(number, replace)) return reply(req, { error: 'number_taken' }, 409);
-  const recipe = vacationRecipe(homeVault, placeId);
+  // the one mix of the moment (the phone says which four-hour window it showed; the one before or after is allowed, so a mix shown just before the change still holds)
+  const { count: readyCount } = await db.from('vacation_vault').select('place_id', { count: 'exact', head: true }).eq('user_id', user).eq('status', 'ready');
+  const nowWindow = vacationWindow();
+  const askedWindow = typeof b.window === 'number' && Number.isFinite(b.window) && Math.abs(b.window - nowWindow) <= 1 ? Math.floor(b.window) : nowWindow;
+  const recipe = vacationRecipe(homeVault, readyCount ?? 0, askedWindow);
   // the loot is checked now (and taken at the end, once the picture exists)
   const { data: loot } = await db.from('player_loot').select('loot,qty').eq('user_id', user);
   const have: Record<string, number> = {};
