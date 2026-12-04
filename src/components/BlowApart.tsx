@@ -380,11 +380,9 @@ export default function BlowApart({ sound = false, pristine = false, beforeUrl, 
         // the blast point is where the mushroom cloud stands (the middle of the picture when there is no open sky for it)
         const ox = (sky.hasSky ? sky.cloudX : 0.5) * width, oy = (sky.hasSky ? sky.horizon : 0.55) * height;
         images.current = { before, after, plan: plan(width, height, seed, ox, oy), sky, cloud: layer.getContext('2d'), width, height };
-        let seen = false;
         // a signed-in survivor sees it once; a guest sees it every time (nothing is kept for them)
-        if (seenUser) { try { seen = !!localStorage.getItem(seenKey); } catch { /* storage unavailable: play it */ } }
         const watched = () => { onSeenRef.current?.(); window.dispatchEvent(new CustomEvent('rm-blast-seen', { detail: { id: seenId } })); };
-        if (seen || instant) { finish(); if (!instant) watched(); }
+        if (instant) finish();   // (a place seen before plays its opening again each time: the original photograph is kept on the device)
         else play(() => { if (seenUser) { try { localStorage.setItem(seenKey, '1'); } catch { /* fine */ } } watched(); });
       })
       .catch(() => {
