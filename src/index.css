@@ -1700,3 +1700,7 @@ html[data-look='pipboy'] .rm-vh-mix.can { color: #7dffb0; }
 /* turned sideways, the enlarged picture still fills the real screen from its very top (no gap above it) */
 .rm-lightbox { top: 0; left: 0; right: 0; bottom: 0; padding: 0 !important; }
 .rm-lightbox .rm-pz { top: 0; left: 0; right: 0; bottom: 0; }
+
+/* the enlarged picture fills the whole screen box and is fitted inside it (contain), centred, in any way the phone is held: it no longer depends on a grid row that is sized by the picture itself */
+.rm-pz { display: block; }
+.rm-pz img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; object-position: center center; }
