@@ -426,7 +426,7 @@ function AtlasBox({ account, metro, on, onToggle, placed }: { account: Account; 
       </div>
       {asking && !unlocked && (
         <div className="rm-atlas-ask" role="alertdialog" aria-label="Unlock Project: Atlas">
-          <p>Spend <b><Caps n={caps(METRO_COST)} /></b> caps to unlock Project: Atlas for {metro.name}?{enough ? '' : <> You have <Caps n={caps(account.credits ?? 0)} />: buy a pack to get more.</>}</p>
+          <p>Spend <b><Caps n={caps(METRO_COST)} /></b> caps to unlock Project: Atlas for {metro.name}?{enough ? '' : <> You have <Caps n={caps(account.credits ?? 0) + account.loose} />: buy a pack to get more.</>}</p>
           <div className="rm-row-buttons">
             <button type="button" className="rm-btn" disabled={busy || !enough} onClick={() => void confirmUnlock()}>{busy ? 'WORKING…' : 'UNLOCK'}</button>
             <button type="button" className="rm-btn rm-btn-ghost" disabled={busy} onClick={() => setAsking(false)}>CANCEL</button>

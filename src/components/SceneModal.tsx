@@ -287,7 +287,7 @@ export default function SceneModal({ vacation, onVacation, zones = [], startOn =
               ) : paid.state.kind === 'working' || (ownedAlready && paid.state.kind !== 'error') ? (
                 <button type="button" className="rm-btn rm-developing" disabled><CogSpinner /> RETRIEVING FILM<LoadBar seconds={20} /></button>
               ) : (
-                <button type="button" className="rm-btn" onClick={() => (!account.session ? onAccount() : (account.credits ?? 0) < cost ? setBuying(true) : void paid.run())}>{home ? 'BLOW UP MY HOME' : 'UNLOCK'} FOR <Caps n={account.session ? `${caps(cost)}/${caps(account.credits ?? 0).toLocaleString('en-US')}` : caps(cost)} /></button>
+                <button type="button" className="rm-btn" onClick={() => (!account.session ? onAccount() : (account.credits ?? 0) < cost ? setBuying(true) : void paid.run())}>{home ? 'BLOW UP MY HOME' : 'UNLOCK'} FOR <Caps n={account.session ? `${caps(cost)}/${(caps(account.credits ?? 0) + account.loose).toLocaleString('en-US')}` : caps(cost)} /></button>
               )}
             </div>
           )}
