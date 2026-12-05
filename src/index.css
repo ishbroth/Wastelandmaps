@@ -1688,3 +1688,8 @@ html[data-look='pipboy'] .rm-vh-mix.can { color: #7dffb0; }
 @keyframes rm-gift-once { 0% { opacity: 0; } 14% { opacity: 1; } 30% { opacity: 0.2; } 44% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
 .rm-gift { animation: rm-gift-once 5.6s ease forwards; }
 @media (prefers-reduced-motion: reduce) { .rm-toast.rm-toast-link, .rm-gift { animation: none; } }
+
+/* the full-screen picture: sized to fit the whole screen whichever way it is held, pinched larger with two fingers */
+.rm-pz { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; cursor: zoom-in; }
+.rm-pz img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; will-change: transform; }
+.rm-lightbox-x { z-index: 2; }

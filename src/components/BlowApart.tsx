@@ -3,6 +3,7 @@ import ScrollRow from './ScrollRow';
 import CogSpinner from './CogSpinner';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import PinchZoom from './PinchZoom';
 import { downloadImage, shareImage } from '../lib/usePaidRender';
 import { saveBlob } from '../lib/native';
 import { framedPicture, printImage, saveImage, shareImage as shareFramed } from '../lib/poster';
@@ -447,9 +448,9 @@ export default function BlowApart({ actionsHost, active = true, sound = false, p
       {state === 'loading' && <div className="rm-render-loading" role="status"><CogSpinner big label="Loading the picture" /><span>LOADING…</span></div>}
       </div>
       {big && createPortal(
-        <div className="rm-lightbox" role="dialog" aria-label={`${name}, full size`} onClick={() => setBig(false)}>
-          <img src={afterUrl} alt={`${name} in the wasteland`} />
-          <button type="button" className="rm-lightbox-x" aria-label="Close">×</button>
+        <div className="rm-lightbox" role="dialog" aria-label={`${name}, full size`}>
+          <PinchZoom src={afterUrl} alt={`${name} in the wasteland`} onTap={() => setBig(false)} />
+          <button type="button" className="rm-lightbox-x" aria-label="Close" onClick={() => setBig(false)}>×</button>
         </div>,
         document.body,
       )}
