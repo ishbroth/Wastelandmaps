@@ -266,7 +266,7 @@ export function AccountPanel({ account, metroRows, onChangeHome, onAccount }: {
         {!account.home?.address && <button type="button" className="rm-btn rm-btn-ghost" onClick={onChangeHome}>SET HOME</button>}
       </div>
       <div className="rm-acct-credits">
-        <div><b className="rm-caps-big"><CapIcon />{account.credits === null ? '…' : caps(account.credits).toLocaleString('en-US')}</b> <span>CAPS</span></div>
+        <div><b className="rm-caps-big"><CapIcon />{account.credits === null ? '…' : (caps(account.credits) + account.loose).toLocaleString('en-US')}</b> <span>CAPS</span></div>
       </div>
       <Packs onBought={() => void account.refresh()} />
 
@@ -336,7 +336,7 @@ export function AccountPanel({ account, metroRows, onChangeHome, onAccount }: {
             <ConfirmSpend
               title={account.arsenal[ask.id] === 0 ? 'UNLOCK A GUN' : 'UPGRADE A GUN'} what={next.name.toUpperCase()} cost={next.recipe} have={account.loot} verb={account.arsenal[ask.id] === 0 ? 'UNLOCK' : 'UPGRADE'}
               onClose={() => setAsk(null)}
-              caps={caps(account.credits ?? 0)} onConfirm={async (_q, pay) => { const r = await craftWeapon(ask.id, pay); if (r.ok && r.tier) equip(ask.id, r.tier as 1 | 2 | 3 | 4 | 5); await account.refresh(); return r.ok ? null : failed(r.reason); }}
+              caps={caps(account.credits ?? 0) + account.loose} onConfirm={async (_q, pay) => { const r = await craftWeapon(ask.id, pay); if (r.ok && r.tier) equip(ask.id, r.tier as 1 | 2 | 3 | 4 | 5); await account.refresh(); return r.ok ? null : failed(r.reason); }}
             />
           );
         }
@@ -346,7 +346,7 @@ export function AccountPanel({ account, metroRows, onChangeHome, onAccount }: {
         return (
           <ConfirmSpend
             title={ask.kind === 'time' ? 'BUY LEGENDARY TIME' : 'BUY A STIM PAK'} what={ask.kind === 'time' ? 'LEGENDARY TIME' : 'STIM PAK'} cost={trade.cost as LootBag} have={account.loot}
-            max={1} owned={owned} verb="BUY" caps={caps(account.credits ?? 0)}
+            max={1} owned={owned} verb="BUY" caps={caps(account.credits ?? 0) + account.loose}
             onClose={() => setAsk(null)}
             onConfirm={async (qty, pay) => { const r = await (ask.kind === 'time' ? tradeTime : tradeStimpak)(trade.id, qty, pay); await account.refresh(); refreshBought(); return r.ok ? null : failed(r.reason); }}
           />

@@ -63,6 +63,8 @@ export interface Account {
   email: string | null;
   /** Credits left, or null while it is being fetched. */
   credits: number | null;
+  /** Caps found in loot that have not yet made a whole credit (under a hundred). */
+  loose: number;
   /** False until we know whether someone is signed in. */
   loaded: boolean;
   /** Places this person has unlocked ("wd:Q243"). */
@@ -93,6 +95,7 @@ export interface Account {
 export function useAccount(): Account {
   const [session, setSession] = useState<Session | null>(null);
   const [credits, setCredits] = useState<number | null>(null);
+  const [loose, setLoose] = useState(0);
   const [loaded, setLoaded] = useState(!accountsEnabled);
   const [unlocked, setUnlocked] = useState<Set<string>>(new Set());
   const [discoveries, setDiscoveries] = useState(0);
@@ -194,7 +197,7 @@ export function useAccount(): Account {
     void db().from('metro_clears').select('metro_id').eq('user_id', s.user.id).then((r) => setMetrosCleared(new Set(((r.data ?? []) as { metro_id: string }[]).map((x) => x.metro_id))));
     void db().from('metro_unlocks').select('metro_id').eq('user_id', s.user.id).then((r) => setMetros(new Set(((r.data ?? []) as { metro_id: string }[]).map((x) => x.metro_id))));
     const [bal, owned, found] = await Promise.all([
-      db().from('credits').select('balance').eq('user_id', s.user.id).maybeSingle(),
+      db().from('credits').select('*').eq('user_id', s.user.id).maybeSingle(),
       db().from('unlocks').select('place_id').eq('user_id', s.user.id),
       db().from('discoveries').select('place_id,points').eq('user_id', s.user.id),
     ]);
@@ -209,6 +212,7 @@ export function useAccount(): Account {
       setPoints(rows.reduce((sum, r) => sum + (r.points ?? 10), 0));
     }
     setCredits((bal.data?.balance as number | undefined) ?? 0);
+    setLoose((bal.data as { loose?: number } | null)?.loose ?? 0);
     setUnlocked(new Set(((owned.data ?? []) as { place_id: string }[]).map((r) => r.place_id)));
   };
 
@@ -237,7 +241,7 @@ export function useAccount(): Account {
     const { data } = await db().auth.getSession();
     await load(data.session);
   };
-  return { session, email: session?.user.email ?? null, credits, unlocked, discoveries, points, noPhoto, loot, stimpaks, legendaryTime, vacations, homeRooms, waiting, arsenal, cleared, personal, home, homeLoaded, metros, metrosCleared, clearedByMetro, clearedPaid, refresh, loaded };
+  return { session, email: session?.user.email ?? null, credits, loose, unlocked, discoveries, points, noPhoto, loot, stimpaks, legendaryTime, vacations, homeRooms, waiting, arsenal, cleared, personal, home, homeLoaded, metros, metrosCleared, clearedByMetro, clearedPaid, refresh, loaded };
 }
 
 /** The welcome gift of 500 caps for being signed in from the phone app: in the app it is claimed (once per person, the server checks); on the website it only asks whether it is still waiting. */
@@ -638,16 +642,16 @@ export async function startRaid(placeId: string, worth: number, enemies: number,
 }
 
 /** Ends a raid. A win pays the loot the server decided at the start. */
-export async function finishRaid(runId: string, won: boolean, kills?: Record<string, number>): Promise<{ won: boolean; /** XP a win paid (only Vault 0 pays any). */ xp?: number; loot?: LootBag; lost?: LootBag; /** A permanent landmark fought from afar: the loot waits until it is discovered. */ pending?: boolean; /** What is waiting for them. */ waiting?: LootBag }> {
+export async function finishRaid(runId: string, won: boolean, kills?: Record<string, number>): Promise<{ won: boolean; /** XP a win paid (only Vault 0 pays any). */ xp?: number; loot?: LootBag; lost?: LootBag; /** A permanent landmark fought from afar: the loot waits until it is discovered. */ pending?: boolean; /** What is waiting for them. */ waiting?: LootBag; /** Caps found with the loot (a surprise, now and then). */ caps?: number }> {
   const { data, error } = await db().functions.invoke('raid', { body: { action: 'finish', runId, won, ...(kills ? { kills } : {}) } });
   if (!error && data?.xp) showXp(Number(data.xp));
-  return error || !data?.ok ? { won: false } : { won: data.won === true, loot: data.loot as LootBag | undefined, lost: data.lost as LootBag | undefined, pending: data.pending === true, waiting: data.waiting as LootBag | undefined, xp: typeof data.xp === 'number' ? data.xp : undefined };
+  return error || !data?.ok ? { won: false } : { won: data.won === true, loot: data.loot as LootBag | undefined, lost: data.lost as LootBag | undefined, pending: data.pending === true, waiting: data.waiting as LootBag | undefined, xp: typeof data.xp === 'number' ? data.xp : undefined, caps: typeof data.caps === 'number' ? data.caps : undefined };
 }
 
 /** A landmark fought from afar has now been discovered: pays the loot that was waiting for it (nothing if none was). */
-export async function claimLoot(placeId: string): Promise<{ claimed: number; loot: LootBag }> {
+export async function claimLoot(placeId: string): Promise<{ claimed: number; loot: LootBag; caps?: number }> {
   const { data, error } = await db().functions.invoke('raid', { body: { action: 'claim', placeId } });
-  return error || !data?.ok ? { claimed: 0, loot: {} } : { claimed: Number(data.claimed ?? 0), loot: (data.loot ?? {}) as LootBag };
+  return error || !data?.ok ? { claimed: 0, loot: {} } : { claimed: Number(data.claimed ?? 0), loot: (data.loot ?? {}) as LootBag, caps: typeof data.caps === 'number' ? data.caps : undefined };
 }
 
 /** Keeps an address they reached on their own map. */

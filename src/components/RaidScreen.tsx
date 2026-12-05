@@ -1,3 +1,4 @@
+import { CapIcon } from './Caps';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { finishRaid, startRaid, useStimpak, useTime, type Account } from '../lib/account';
@@ -134,6 +135,8 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
   const [waiting, setWaiting] = useState<LootBag>({});
   const [lost, setLost] = useState<LootBag>({});
   const [xp, setXp] = useState(0);
+  /** Caps found with the loot (a surprise: not listed anywhere before). */
+  const [found, setFound] = useState(0);
   const finished = useRef(false);
   /** The "retreat, are you sure?" question is up (the fight is held still). */
   const [retreatAsk, setRetreatAsk] = useState(false);
@@ -149,7 +152,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
     if (g) { setPhase(won ? 'won' : 'lost'); buzz(won ? 'victory' : 'defeat'); }
     if (run.current) {
       const result = await finishRaid(run.current, won, g ? { ...g.killedBy } : undefined);
-      if (won) { setPending(result.pending === true); setWaiting(result.waiting ?? {}); setLoot(result.won ? (result.loot ?? {}) : {}); setLost(result.lost ?? {}); setXp(result.xp ?? 0); }
+      if (won) { setPending(result.pending === true); setWaiting(result.waiting ?? {}); setLoot(result.won ? (result.loot ?? {}) : {}); setLost(result.lost ?? {}); setXp(result.xp ?? 0); setFound(result.caps ?? 0); }
       void account.refresh();
     }
   }, [account]);
@@ -866,6 +869,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
                 {(Object.entries(loot) as [LootId, number][]).map(([id, n]) => <li key={id}><b>+{n}</b> {lootName(id)}</li>)}
                 {(Object.entries(lost) as [LootId, number][]).map(([id, n]) => <li key={`lost-${id}`} className="rm-raid-lost">{lootName(id)} FULL ({LOOT_CAP}): {n} LEFT BEHIND</li>)}
                 {xp > 0 && <li><b>+{xp}</b> XP</li>}
+                {found > 0 && <li className="rm-raid-found">Found <CapIcon /> {found}!</li>}
               </ul>
             )
           ) : <p>The Wasteland is cruel and unforgiving. Buy weapons and stim paks and try again.</p>}

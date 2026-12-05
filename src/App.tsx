@@ -582,7 +582,7 @@ export default function App() {
             const paid = await claimLoot(mine.id);
             if (paid.claimed > 0) {
               const list = Object.entries(paid.loot).filter(([, n]) => (n ?? 0) > 0).map(([id, n]) => `+${n} ${id.toUpperCase()}`).join(' ');
-              setToast(`LOOT AWARDED FROM ${mine.name.toUpperCase()}: ${list || 'PACK FULL'}`);
+              setToast(`LOOT AWARDED FROM ${mine.name.toUpperCase()}: ${list || 'PACK FULL'}${paid.caps ? ` · FOUND ${paid.caps} CAPS!` : ''}`);
               window.clearTimeout(toastTimer.current);
               toastTimer.current = window.setTimeout(() => setToast(''), 6000);
             }
@@ -614,10 +614,10 @@ export default function App() {
         const paid = await claimLoot(p.id);
         if (paid.claimed > 0) {
           const list = Object.entries(paid.loot).filter(([, n]) => (n ?? 0) > 0).map(([id, n]) => `+${n} ${id.toUpperCase()}`).join(' ');
-          setToast(`LOOT AWARDED FROM ${p.name.toUpperCase()}: ${list || 'PACK FULL'}`);
+          setToast(`LOOT AWARDED FROM ${p.name.toUpperCase()}: ${list || 'PACK FULL'}${paid.caps ? ` · FOUND ${paid.caps} CAPS!` : ''}`);
           window.clearTimeout(toastTimer.current);
           toastTimer.current = window.setTimeout(() => setToast(''), 6000);
-          void pushNotice('Loot awarded', `You discovered ${p.name}: ${list || 'your pack was full'}`);
+          void pushNotice('Loot awarded', `You discovered ${p.name}: ${list || 'your pack was full'}${paid.caps ? `\nFound ${paid.caps} caps!` : ''}`);
           void accountRef.current?.refresh();
         }
       }

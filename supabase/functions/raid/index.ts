@@ -12,6 +12,7 @@
 // and is released by 'claim' the moment the place is discovered. A person's own home is discovered from the start and pays at once.
 // Deploy: supabase functions deploy raid
 
+import { foundCaps } from '../_shared/foundCaps.ts';
 import { callerId, corsHeaders, reply, serviceClient } from '../_shared/common.ts';
 import { FREE_LANDMARKS as FREE } from '../_shared/freeLandmarks.ts';
 import { fightTenths } from '../_shared/combatXp.ts';
@@ -160,19 +161,22 @@ Deno.serve(async (req) => {
     }
     const { data: paid, error } = await db.rpc('grant_loot', { p_user: user, p_loot: loot });
     if (error) return reply(req, { error: 'server' }, 500);
+    // now and then a few caps are found with the loot (a surprise; Vault 0 has its own rules and pays none)
+    const found = vault ? 0 : foundCaps(Number(run.worth) || 10);
+    if (found > 0) await db.rpc('grant_found_caps', { p_user: user, p_caps: found });
     // beating Vault 0 is worth XP too (once: a won raid clears the place for good). The XP is a bonus row, not a discovery: the vault stays undiscovered.
     let xp = fightXp;
     if (vault) {
       const { data: bonus } = await db.rpc('record_discovery', { p_user: user, p_place: VAULT_ZERO_RAID_XP_ID, p_points: VAULT_ZERO_RAID_XP });
       xp += Number((bonus as { added?: number } | null)?.added ?? 0);
     }
-    return reply(req, { ok: true, won: true, loot: (paid as { granted: unknown }).granted, lost: (paid as { lost: unknown }).lost, ...(xp ? { xp } : {}), ...(firstClear ? { firstClear: true } : {}) });
+    return reply(req, { ok: true, won: true, loot: (paid as { granted: unknown }).granted, lost: (paid as { lost: unknown }).lost, ...(xp ? { xp } : {}), ...(firstClear ? { firstClear: true } : {}), ...(found > 0 ? { caps: found } : {}) });
   }
 
   if (b.action === 'claim') {
     const placeId = String(b.placeId ?? '');
     if (!(await discovered(db, user, placeId))) return reply(req, { ok: true, loot: {}, claimed: 0 });
-    const { data: waiting } = await db.from('raid_runs').select('id,loot').eq('user_id', user).eq('place_id', placeId).eq('won', true).eq('paid', false);
+    const { data: waiting } = await db.from('raid_runs').select('id,loot,worth').eq('user_id', user).eq('place_id', placeId).eq('won', true).eq('paid', false);
     if (!waiting || waiting.length === 0) return reply(req, { ok: true, loot: {}, claimed: 0 });
     const total: Record<string, number> = {};
     for (const r of waiting) for (const [k, n] of Object.entries(r.loot as Record<string, number>)) total[k] = (total[k] ?? 0) + n;
@@ -187,7 +191,11 @@ Deno.serve(async (req) => {
     const { data: paid, error } = await db.rpc('grant_loot', { p_user: user, p_loot: total });
     if (error) return reply(req, { error: 'server' }, 500);
     await db.from('raid_runs').update({ paid: true }).in('id', waiting.map((r: { id: string }) => r.id));
-    return reply(req, { ok: true, claimed: waiting.length, loot: (paid as { granted: unknown }).granted, lost: (paid as { lost: unknown }).lost });
+    // the caps that may be found are rolled now, as the loot is delivered (Vault 0 pays none)
+    let found = 0;
+    if (placeId !== VAULT_ZERO_ID) for (const r of waiting as { worth: number | null }[]) found += foundCaps(Number(r.worth) || 10);
+    if (found > 0) await db.rpc('grant_found_caps', { p_user: user, p_caps: found });
+    return reply(req, { ok: true, claimed: waiting.length, loot: (paid as { granted: unknown }).granted, lost: (paid as { lost: unknown }).lost, ...(found > 0 ? { caps: found } : {}) });
   }
 
   return reply(req, { error: 'bad_action' }, 400);

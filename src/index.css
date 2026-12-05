@@ -1693,3 +1693,6 @@ html[data-look='pipboy'] .rm-vh-mix.can { color: #7dffb0; }
 .rm-pz { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; cursor: zoom-in; }
 .rm-pz img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; will-change: transform; }
 .rm-lightbox-x { z-index: 2; }
+
+.rm-raid-found { color: #ffe27a; text-shadow: 0 0 8px rgba(255, 226, 122, 0.6); }
+.rm-raid-found .rm-caps-icon, .rm-raid-found svg { vertical-align: -0.12em; }
