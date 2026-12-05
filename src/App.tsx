@@ -1155,12 +1155,15 @@ export default function App() {
       spoken.current = { route: nav.route, step: nav.step, near: false, rerouting: false };
       return;
     }
+    // the last step's words ('destination on the left') are not said as it begins and no 'now' is said for it: 'ahead' is said as the end nears and 'arrived' only on arriving
+    const endNext = /destination|^arrive|you have arrived/i.test(next);
     if (said.step !== nav.step) {
+      if (endNext) { spoken.current = { ...said, step: nav.step, near: true }; return; }
       speak(`${nav.toTurn !== null && nav.toTurn > (nav.walking ? 50 : 120) ? `In ${spokenDistance(nav.toTurn, nav.walking)}, ` : ''}${lower}.`);
       spoken.current = { ...said, step: nav.step, near: false };
       return;
     }
-    if (!said.near && nav.toTurn !== null && nav.toTurn < (nav.walking ? 40 : 130)) {
+    if (!endNext && !said.near && nav.toTurn !== null && nav.toTurn < (nav.walking ? 16 : 38)) {
       speak(`${plain}. Now.`);
       spoken.current = { ...said, near: true };
     }
@@ -1435,7 +1438,7 @@ export default function App() {
     const p = progressAlong(n.route, here);
     const toDestination = distanceMeters(here, n.spot.position);
     const foot = !!n.walking;
-    if (toDestination < (foot ? 22 : 60) || p.remaining < (foot ? 14 : 40)) {
+    if (toDestination < (foot ? 20 : 45) && p.remaining < (foot ? 16 : 28)) {
       // arriving: the road stays open a few seconds (the END button still there) while the voice finishes, then it closes into the place, like Apple Maps; END in the meantime ends it at once
       if (arrivingHold.current) return;
       arrivingHold.current = true;
