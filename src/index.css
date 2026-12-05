@@ -1704,3 +1704,14 @@ html[data-look='pipboy'] .rm-vh-mix.can { color: #7dffb0; }
 /* the enlarged picture fills the whole screen box and is fitted inside it (contain), centred, in any way the phone is held: it no longer depends on a grid row that is sized by the picture itself */
 .rm-pz { display: block; }
 .rm-pz img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; object-position: center center; }
+
+/* the invitation to the other world, after the first level */
+.rm-promo { position: fixed; inset: 0; z-index: 10060; display: grid; place-items: center; background: rgba(0, 8, 3, 0.78); padding: 20px; animation: rm-promo-in 0.5s ease both; }
+.rm-promo-card { position: relative; width: min(440px, 100%); padding: 26px 24px 18px; text-align: center; background: rgba(2, 20, 10, 0.97); color: var(--ink, #3dff8a); border: 1px solid var(--ink, #3dff8a); box-shadow: 0 0 26px rgba(61, 255, 138, 0.35); }
+.rm-promo-card h3 { margin: 0 0 10px; font-family: inherit; font-weight: 700; font-size: 22px; letter-spacing: 0.08em; text-transform: uppercase; }
+.rm-promo-card p { margin: 0 0 16px; font-size: 18px; line-height: 1.4; color: #9dffc4; }
+.rm-promo-go { display: block; margin: 0 auto 8px; padding: 0; border: none; background: none; cursor: pointer; }
+.rm-promo-go img { width: 120px; height: auto; display: block; filter: drop-shadow(0 0 12px rgba(0, 0, 0, 0.7)); }
+.rm-promo-card small { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-dim, #13a550); }
+.rm-promo-x { position: absolute; top: 6px; right: 8px; width: 36px; height: 36px; font-size: 26px; line-height: 1; background: none; border: none; color: inherit; cursor: pointer; }
+@keyframes rm-promo-in { from { opacity: 0; } to { opacity: 1; } }

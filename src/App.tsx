@@ -23,6 +23,7 @@ import { addressIcon, placeIcon, type IconId } from './lib/placeIcons';
 import { personalId, personalLocation, type PersonalPlace } from './lib/personal';
 import { enableNotifications, onNoticeTapped, pushNotice } from './lib/notify';
 import { levelInfo, pointsFor } from './lib/points';
+import CrossPromo, { PROMO_KEY } from './components/CrossPromo';
 import { enemiesLine, homePlan, raidFor } from './lib/raid/raid';
 import XpPopups from './components/XpPopups';
 import { freeRenderFor } from './lib/renders';
@@ -985,6 +986,15 @@ export default function App() {
   }, [account.session]);
 
   // A popup opens on the map (a place's card or its scene, the home prompt, the sign-in or vault-number windows, a vacation vault question): whatever tab it was started from, held upright
+  // after the first level, once: an invitation to the other world (back on the map first, where nothing else is open)
+  const [promo, setPromo] = useState(false);
+  const promoLevel = levelInfo(account.points).level;
+  useEffect(() => {
+    if (promo || promoLevel < 1 || sceneId || vaultOpen || homeOpen || accountOpen || travel) return;
+    try { if (localStorage.getItem(PROMO_KEY)) return; } catch { return; }
+    const t = window.setTimeout(() => { try { localStorage.setItem(PROMO_KEY, '1'); } catch { /* fine */ } showMapNow(); setPromo(true); }, 2200);
+    return () => window.clearTimeout(t);
+  }, [promo, promoLevel, sceneId, vaultOpen, homeOpen, accountOpen, travel]); // eslint-disable-line react-hooks/exhaustive-deps
   // the map is above the tabs, so if it has been scrolled out of view, the screen goes back up to it. Sideways the map is beside the Terminal and nothing moves.
   /** Back up to the map (upright phone): used when an icon on the part of the map still in view is tapped, even if its card was already the open one. */
   const showMapNow = useCallback(() => {
@@ -1788,6 +1798,7 @@ export default function App() {
           {vaultOpen !== null && <VaultHome key={vaultOpen.key ?? 'home'} title={vaultOpen.title} vaultKey={vaultOpen.key} account={account} onExit={() => setVaultOpen(null)} vacation={vacationOffer} onSwitch={(key, t) => setVaultOpen({ title: t, key })} onChangeHome={() => { setVaultOpen(null); setHomeOpen(true); }} />}
           {resetOpen && account.session && <ResetVaultNumber email={account.email} onDone={() => { setResetOpen(false); setAccountOpen(true); setToast('NEW VAULT NUMBER SAVED: SIGN IN WITH IT'); window.clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(''), 5000); }} />}
           {accountOpen && !account.session && <AccountModal auto={accountAuto} onClose={() => { setAccountOpen(false); setAccountAuto(false); }} />}
+          {promo && <CrossPromo onClose={() => setPromo(false)} />}
           <FaceIdOffer onShow={() => { if (window.matchMedia('(orientation: portrait)').matches) toScreenTop(); }} />
           <RatePrompt quiet={!!nav || !!sceneId || accountOpen || homeOpen} />
           {account.session && ((account.homeLoaded && (!account.home || (!!account.home.address && account.home.vaultNumber === undefined)) && !homeSkipped) || homeOpen) && (
