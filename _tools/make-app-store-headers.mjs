@@ -72,7 +72,7 @@ const GRAPH = (() => {
 const routeFor = (W, H) => {
   const px = project(W, H), { adj, at } = GRAPH;
   const pick = (tx, ty, box) => { let best = null, bd = 1e12; for (const [k, p] of at) { const [x, y] = px(p); if (x < box[0] * W || x > box[1] * W || y < box[2] * H || y > box[3] * H) continue; const d = Math.hypot(x - tx * W, y - ty * H); if (d < bd) { bd = d; best = k; } } return best; };
-  const from = pick(0.3, 0.9, [0.04, 0.45, 0.82, 0.95]), to = pick(0.2, 0.1, [0.04, 0.45, 0.05, 0.18]);
+  const from = pick(0.3, 0.9, [0.04, 0.45, 0.82, 0.95]), to = pick(0.3, 0.1, [0.19, 0.45, 0.05, 0.2]);
   const dist = new Map([[from, 0]]), prev = new Map(), todo = new Set([from]);
   while (todo.size) {
     let cur = null, cd = 1e12;
@@ -161,13 +161,13 @@ html,body{margin:0;background:#000}
 .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,0.22) 0,rgba(0,0,0,0.22) calc(var(--u)*0.12),rgba(0,0,0,0) calc(var(--u)*0.12),rgba(0,0,0,0) calc(var(--u)*0.34));pointer-events:none}
 .vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,0.55) 100%)}
 .frame{position:absolute;inset:calc(var(--u)*3.2);border:calc(var(--u)*0.45) solid rgba(61,255,138,0.75);border-radius:calc(var(--u)*3);box-shadow:0 0 calc(var(--u)*3) rgba(61,255,138,0.45),inset 0 0 calc(var(--u)*3) rgba(61,255,138,0.25)}
-.text{position:absolute;left:calc(var(--u)*11);top:50%;transform:translateY(-52%)}
-.cog{width:calc(var(--u)*19);height:calc(var(--u)*19);border-radius:calc(var(--u)*4.2);box-shadow:0 0 calc(var(--u)*3.5) rgba(61,255,138,0.65);display:block;margin-bottom:calc(var(--u)*3.2)}
-h1{margin:0;font-size:calc(var(--u)*18);line-height:0.9;letter-spacing:calc(var(--u)*1.2);font-weight:bold;color:var(--ink);text-shadow:0 0 calc(var(--u)*3.2) rgba(61,255,138,0.75);white-space:nowrap}
+.text{position:absolute;left:calc(var(--u)*9);top:calc(var(--u)*6.5);bottom:calc(var(--u)*23.3);display:flex;flex-direction:column;align-items:flex-start}
+.cog{width:calc(var(--u)*25);height:calc(var(--u)*25);border-radius:calc(var(--u)*5.5);box-shadow:0 0 calc(var(--u)*3.5) rgba(61,255,138,0.65);display:block;margin-bottom:calc(var(--u)*1.6)}
+h1{margin:0;font-size:calc(var(--u)*${Math.min(25, (0.72 * (W / H) * 100) / 6.1).toFixed(2)});line-height:0.9;letter-spacing:calc(var(--u)*1.2);font-weight:bold;color:var(--ink);text-shadow:0 0 calc(var(--u)*3.2) rgba(61,255,138,0.75);white-space:nowrap}
 h1 span{color:var(--dim)}
-p{margin:calc(var(--u)*2.6) 0 0;font-size:calc(var(--u)*5.4);letter-spacing:calc(var(--u)*0.9);color:#9dffc4;text-shadow:0 0 calc(var(--u)*2) rgba(61,255,138,0.6);white-space:nowrap}
-.tags{margin-top:calc(var(--u)*3.8);display:flex;gap:calc(var(--u)*2.2)}
-.tags b{font-weight:normal;font-size:calc(var(--u)*4);letter-spacing:calc(var(--u)*0.7);color:var(--ink);border:calc(var(--u)*0.3) solid rgba(61,255,138,0.75);padding:calc(var(--u)*0.6) calc(var(--u)*2.2);border-radius:calc(var(--u)*1);background:rgba(0,10,4,0.55)}
+p{margin:auto 0 0;font-size:calc(var(--u)*${Math.min(7.6, (0.8 * (W / H) * 100) / 21.3).toFixed(2)});letter-spacing:calc(var(--u)*0.9);color:#9dffc4;text-shadow:0 0 calc(var(--u)*2) rgba(61,255,138,0.6);white-space:nowrap}
+.tags{margin-top:calc(var(--u)*2.4);display:flex;gap:calc(var(--u)*2.6)}
+.tags b{font-weight:normal;font-size:calc(var(--u)*5.6);letter-spacing:calc(var(--u)*0.9);color:var(--ink);border:calc(var(--u)*0.3) solid rgba(61,255,138,0.75);padding:calc(var(--u)*0.9) calc(var(--u)*3);border-radius:calc(var(--u)*1);background:rgba(0,10,4,0.55)}
 </style><div class="f">
 <div class="tiles">${TILES.map((t, i) => `<div style="left:${i * 15.5}%;background-image:url(${t})"></div>`).join('')}</div>
 <div class="shade"></div><div class="tint"></div>${streetsSvg(W, H)}${(() => { const d = doorAt(W, H); return `<img class="door" src="${doorKeyed}" style="left:${d.x - d.size / 2}px;top:${d.y - d.size / 2}px;width:${d.size}px;transform:rotate(-9deg)">` + `<img class="rubf" src="${RUBBLE_FRONT[0]}" style="left:${d.x - d.size * 0.95}px;top:${d.y + d.size * 0.12}px;width:${d.size * 1.9}px">` + `<img class="rubf" src="${RUBBLE_FRONT[1]}" style="left:${d.x - d.size * 0.15}px;top:${d.y + d.size * 0.02}px;width:${d.size * 0.8}px">`; })()}<div class="scan"></div><div class="vig"></div><div class="frame"></div>
