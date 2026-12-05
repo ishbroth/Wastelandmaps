@@ -356,7 +356,7 @@ export async function signInWithFaceId(email: string): Promise<string | null> {
   const saved = await readFaceId(email);
   if (saved === 'cancelled') return 'cancelled';
   if (!saved) return 'No sign-in is saved for that account on this phone. Sign in with your vault number.';
-  const digits = /^vault-(d{4})$/.exec(saved.password)?.[1];
+  const digits = /^vault-(\d{4})$/.exec(saved.password)?.[1];
   const r = digits ? await vaultServerSignIn(saved.email, digits) : ({ ok: false, error: 'wrong' } as const);
   if (!r.ok) {
     if (r.error === 'locked') return LOCKED_MESSAGE;
