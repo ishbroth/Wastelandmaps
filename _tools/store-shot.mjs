@@ -23,6 +23,12 @@ const [lat, lng] = geo.split(',').map(Number);
 const origin = new URL(url).origin;
 await send('Browser.grantPermissions', { permissions: ['geolocation'], origin }).catch(() => {});
 await send('Emulation.setGeolocationOverride', { latitude: lat, longitude: lng, accuracy: 20 });
+if (process.env.WM_SESSION) { const sess = fs.readFileSync(process.env.WM_SESSION, 'utf8'); await send('Page.addScriptToEvaluateOnNewDocument', { source: 'try { localStorage.setItem("sb-tdwikatzogfwfssyzmlw-auth-token", ' + JSON.stringify(sess) + '); localStorage.setItem("wastelandmaps:promo-eldermaps", "1"); } catch (e) {}' }); }
+if (process.env.HOOK) {
+  // logs what the app's own server calls say (the function name, what was sent, the status and the start of the answer) into window.__log
+  const hook = `window.__log = []; const of = window.fetch; window.fetch = async (...a) => { const u = String((a[0] && a[0].url) || a[0]); const r = await of(...a); try { if (/functions\\/v1\\//.test(u)) { const c = r.clone(); window.__log.push([u.split('/').pop(), a[1] && String(a[1].body).slice(0, 200), r.status, (await c.text()).slice(0, 160)]); } } catch (e) {} return r; };`;
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: hook });
+}
 await send('Page.navigate', { url });
 await sleep(+wait);
 const shot = async (file) => { const s = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(file, Buffer.from(s.data, 'base64')); console.log('saved', file); };
