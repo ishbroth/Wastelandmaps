@@ -122,7 +122,7 @@ const TAG_ZOOM = 12;
 /** What a pin looks like, so a pin made too early (the home, before the account's home had loaded: a plain house instead of the vault cog) is made again when its place changes. */
 const pinSig = (l: Location): string => `${l.icon}|${l.name}|${l.personal?.home ? 'home' : ''}|${l.vault ? 'vault' : ''}|${l.famous ? 'famous' : ''}`;
 
-function minZoomFor(loc: Location, selectedId: string | null): number {
+export function minZoomFor(loc: Location, selectedId: string | null): number {
   // vault entrances are everywhere in a big city (a couple of dozen on screen at zoom 9 and 10), so they drop off the map early on the way out: zoom 10 and
   // below, long before the places around them (those go at 8 to 11), unless one is the place picked or your home. (Vault 0 is not one of these: see below.)
   if (loc.vault && !loc.personal?.home && loc.id !== selectedId) return 11;

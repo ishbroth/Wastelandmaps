@@ -17,7 +17,8 @@ import { STIMPAK_TRADES, TIME_TRADES, offersFor, tradeWindow } from '../../supab
 import ConfirmSpend from './ConfirmSpend';
 import BuyCaps from './BuyCaps';
 import { METRO_COST, caps, loadTradesBought, tradeStimpak, tradeTime, atlasUnlock, craftWeapon, deleteAccount, requestDeleteAccount, signOut, myCallsign, type Account, type FoundPlace } from '../lib/account';
-import { levelInfo } from '../lib/points';
+import { levelInfo, pointsFor } from '../lib/points';
+import { minZoomFor } from './MapView';
 import { LOOT_TYPES, canAfford, describeBag, type LootBag } from '../lib/raid/loot';
 import { WEAPON_CLASS_IDS, WEAPON_CLASSES, magazineOf, nextWeapon, weaponAt, type Weapon, type WeaponClass } from '../lib/raid/weapons';
 import { loadEquipped, saveEquipped, type Equipped } from '../lib/raid/equipped';
@@ -45,7 +46,7 @@ function snapshotUnlocked(account: Account, id: string, own = false): boolean {
 
 const miles = (m: number) => (m < 160 ? `${Math.round(m * 3.281)} ft` : `${(m / 1609.34).toFixed(1)} mi`);
 
-export function LocationsPanel({ found, metro, account, region, locations: everywhere, hidden, onToggleCategory, atlasOn, onToggleAtlas, atlasCount, selectedId, visited, cleared, onSelect, vacation, onVacation }: {
+export function LocationsPanel({ found, metro, zoom, account, region, locations: everywhere, hidden, onToggleCategory, atlasOn, onToggleAtlas, atlasCount, selectedId, visited, cleared, onSelect, vacation, onVacation }: {
   /** The places discovered in person (for the order of the completed list by time). */
   found: FoundPlace[];
   /** Vacation vaults: a cog beside [CLEARED] on a cleared place outside the home metro. */
@@ -53,6 +54,8 @@ export function LocationsPanel({ found, metro, account, region, locations: every
   onVacation?: (choice: VacationChoice) => void;
   /** The metro under the map: the list is its places only, and changes as the map moves to another metro (its Project: Atlas sits above the list). */
   metro?: { id?: string; name?: string; lat?: number; lng?: number; radiusKm?: number } | null;
+  /** How far in the map is: the lists follow it, like the markers do (zoomed far out, only the biggest landmarks are listed; coming in, more of the places come into the lists). */
+  zoom?: number;
   account: Account;
   region: Region | null;
   locations: Location[];
@@ -76,10 +79,11 @@ export function LocationsPanel({ found, metro, account, region, locations: every
   const rows = useMemo(() => {
     if (!from) return [];
     return locations
-      .filter((l) => !hidden.has(l.category))
+      .filter((l) => !hidden.has(l.category) && (zoom === undefined || minZoomFor(l, selectedId) <= Math.round(zoom)))
       .map((l) => ({ l, d: distanceMeters(from, l.position) }))
-      .sort((a, b) => a.d - b.d);
-  }, [locations, hidden, from?.lat, from?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+      // zoomed out the biggest places come first (the landmarks), nearer in the nearest first
+      .sort((a, b) => (zoom !== undefined && zoom < 11 ? pointsFor(b.l) - pointsFor(a.l) || a.d - b.d : a.d - b.d));
+  }, [locations, hidden, from?.lat, from?.lng, zoom === undefined ? -1 : Math.round(zoom), selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const counts = useMemo(() => {
     const m = new Map<CategoryId, number>();

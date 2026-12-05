@@ -1820,7 +1820,7 @@ export default function App() {
               <LocationsPanel
                 found={found}
                 vacation={vacationOffer} onVacation={setVacationAsk}
-                metro={metroInfo} account={account}
+                metro={metroInfo} zoom={mapAt?.zoom} account={account}
                 region={region} locations={[...locations, ...personalLocs.filter((p) => !p.personal?.home)]} hidden={hidden} onToggleCategory={toggleCategory} atlasOn={atlasOn} atlasCount={atlas.length} onToggleAtlas={() => { if (!metroInfo) return; sound('tick'); setAtlasOnIn((prev) => { const n = new Set(prev); if (n.has(metroInfo.id)) n.delete(metroInfo.id); else n.add(metroInfo.id); try { localStorage.setItem('wastelandmaps:atlason', JSON.stringify([...n])); } catch { /* storage unavailable */ } return n; }); }} selectedId={selectedId} visited={shownVisited} cleared={account.cleared}
                 onSelect={(id) => { if (navRef.current) return; setSceneId(null); setSelectedId(id); sound('select'); showMapNow(); }}
               />
