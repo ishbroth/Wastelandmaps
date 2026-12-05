@@ -806,6 +806,13 @@ export async function vacationSetNumber(placeId: string, number: number): Promis
   return 'THAT DID NOT GO THROUGH';
 }
 
+/** The one mix of loot that makes a vacation vault anywhere right now, as the server has it (from the home vault's seed). */
+export async function vacationMix(): Promise<{ recipe: LootBag; window: number } | null> {
+  const { data } = await db().functions.invoke('vacation-vault', { body: { action: 'recipe' } });
+  const d = data as { recipe?: LootBag; window?: number } | null;
+  return d?.recipe && typeof d.window === 'number' ? { recipe: d.recipe, window: d.window } : null;
+}
+
 /** A link to the picture of one of their vacation vaults (the place with the vault door in it). */
 export async function vacationPicture(placeId: string): Promise<string | null> {
   const { data } = await db().functions.invoke('vacation-vault', { body: { action: 'url', placeId } });

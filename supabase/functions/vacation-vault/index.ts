@@ -137,6 +137,16 @@ Deno.serve(async (req) => {
   const placeId = String(b.placeId ?? '');
   if (!/^[A-Za-z0-9:_-]{3,220}$/.test(placeId)) return reply(req, { error: 'bad_place' }, 400);
 
+  // the one mix of the moment, from the HOME vault's seed (a phone looking at a vacation vault does not hold it)
+  if (b.action === 'recipe') {
+    const [{ data: hv }, { count: ready }] = await Promise.all([
+      db.from('home_vault').select('state').eq('user_id', user).eq('vault_key', 'home').maybeSingle(),
+      db.from('vacation_vault').select('place_id', { count: 'exact', head: true }).eq('user_id', user).eq('status', 'ready'),
+    ]);
+    if (!hv?.state) return reply(req, { error: 'no_home' });
+    return reply(req, { recipe: vacationRecipe(normalize(hv.state as VaultHome), ready ?? 0, vacationWindow()), window: vacationWindow() });
+  }
+
   if (b.action === 'url') {
     const { data: row } = await db.from('vacation_vault').select('storage_path,status').eq('user_id', user).eq('place_id', placeId).maybeSingle();
     if (!row || row.status !== 'ready' || !row.storage_path) return reply(req, { error: 'not_yours' }, 404);

@@ -2,7 +2,7 @@ import { buzz } from '../lib/haptics';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isNative, saveBlob } from '../lib/native';
-import { saveHome, spendFlags, vacationSetNumber, vaultCall, type Account } from '../lib/account';
+import { saveHome, spendFlags, vacationMix, vacationSetNumber, vaultCall, type Account } from '../lib/account';
 import { placeIcon, type IconId } from '../lib/placeIcons';
 import ConfirmSpend from './ConfirmSpend';
 import { canAfford, describeBag, lootName, type LootId } from '../lib/raid/loot';
@@ -197,6 +197,9 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation, 
   // the numbers just saved, shown at once (the account is read again a moment later)
   const [savedNumbers, setSavedNumbers] = useState<Record<string, number>>({});
   const [slotNew, setSlotNew] = useState(false);
+  // the one mix of loot that makes a vacation vault, as the server has it
+  const [mixNow, setMixNow] = useState<{ recipe: Record<string, number>; window: number } | null>(null);
+  useEffect(() => { if (panel?.kind === 'vacation') void vacationMix().then(setMixNow); }, [panel?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [level, setLevel] = useState(0);
@@ -981,7 +984,7 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation, 
                 <p>{panel.replace
                   ? `PICK THE PLACE THAT TAKES OVER ${(vacation.mine.find((m) => m.placeId === panel.replace)?.name ?? 'THIS VAULT').toUpperCase()}: ITS ROOMS AND FURNITURE MOVE WITH IT.`
                   : `PICK A PLACE YOU HAVE DISCOVERED AND CLEARED OUTSIDE YOUR HOME METRO AREA, NEWEST FIRST. IT BECOMES A VAULT OF ITS OWN, WITH ITS OWN ENTRYWAY. (${vacation.count} OF ${MAX_VACATIONS} MADE)`}</p>
-                {(() => { const mix = vacationRecipe(vault, account.vacations.length, vacationWindow()); const have = canAfford(ownLoot as never, mix as never); return <div className={'rm-vh-mix' + (have ? ' can' : '')} aria-label={'What a vacation vault costs: ' + describeBag(mix as never)}>{describeBag(mix as never).toUpperCase()}</div>; })()}
+                {(() => { const mix = (mixNow?.recipe ?? vacationRecipe(vault, account.vacations.length, vacationWindow())); const have = canAfford(ownLoot as never, mix as never); return <div className={'rm-vh-mix' + (have ? ' can' : '')} aria-label={'What a vacation vault costs: ' + describeBag(mix as never)}>{describeBag(mix as never).toUpperCase()}</div>; })()}
                 {vacation.choicesFor(panel.replace).length === 0
                   ? <p className="rm-vh-warn">NOTHING YET: DISCOVER AND CLEAR PLACES OUTSIDE YOUR HOME METRO AREA, OR UNLOCK AN ADDRESS THERE, THEN COME BACK.</p>
                   : (
@@ -998,7 +1001,7 @@ export default function VaultHome({ title, account, onExit, vaultKey, vacation, 
               <>
               <div className="rm-vh-numberbox"><label>VAULT NUMBER</label><input className="rm-vh-number" inputMode="numeric" pattern="[0-9]*" maxLength={4} value={panel.number ?? ''} placeholder="0000" aria-label="Vault number" onChange={(e) => setPanel({ ...panel, number: e.target.value.replace(/\D/g, '').slice(0, 4) })} /></div>
               <RecipeCard
-                verb="UNLOCK" what={panel.pick.name.toUpperCase()} title={`TURN ${panel.pick.name.toUpperCase()} INTO A VAULT`} recipe={vacationRecipe(vault, account.vacations.length, vacationWindow())} have={ownLoot} busy={busy}
+                verb="UNLOCK" what={panel.pick.name.toUpperCase()} title={`TURN ${panel.pick.name.toUpperCase()} INTO A VAULT`} recipe={(mixNow?.recipe ?? vacationRecipe(vault, account.vacations.length, vacationWindow()))} have={ownLoot} busy={busy}
                 onBack={() => setPanel({ kind: 'vacation', choosing: true, replace: panel.replace })}
                 onPay={async () => {
                   const pick = panel.pick as VacationChoice;
