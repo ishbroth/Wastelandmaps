@@ -2,6 +2,7 @@
 // browser or from the background, the status bar and the splash screen. Each function does the web thing in a browser and the native thing in the app.
 
 import { App } from '@capacitor/app';
+import { keepGoogleInTheBrowser } from './googleDirect';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
@@ -112,6 +113,7 @@ const SPLASH_MS = 2000;
 /** The app's first moments: a dark status bar that matches the map, and the splash screen goes away once the page is up. */
 export async function startNative(): Promise<void> {
   if (!isNative()) return;
+  keepGoogleInTheBrowser();   // (Google refuses requests that name no website: see googleDirect.ts)
   keepUnzoomed();
   try {
     await StatusBar.setStyle({ style: Style.Dark });

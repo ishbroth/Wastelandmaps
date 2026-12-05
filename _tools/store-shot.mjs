@@ -1,0 +1,35 @@
+// A phone-sized picture of the app for the App Store (headless Chrome, real Google tiles):  node _tools/store-shot.mjs <out.png> <url> [wait ms] [lat,lng] [width,height] [js ...]
+// Several steps of js can follow, each run after the page settles; "shot:<file>" takes another picture. Pictures are taken at 3x (402x874 gives 1206x2622, 393x852 gives 1179x2556).
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+const [out, url, wait = '12000', geo = '34.0522,-118.2437', size = '402,874', ...steps] = process.argv.slice(2);
+const [W, H] = size.split(',').map(Number);
+const CH = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const port = 9200 + Math.floor(Math.random() * 600);
+const profile = path.join(process.env.TEMP, 'wm-store-' + port);
+const chrome = spawn(CH, ['--headless=new', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', `--remote-debugging-port=${port}`, '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
+let tabs; for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 400)); try { tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if (tabs.some((t) => t.type === 'page')) break; } catch { /* */ } }
+const ws = new WebSocket(tabs.find((t) => t.type === 'page').webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
+let id = 0; const pending = new Map();
+ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.method === 'Runtime.exceptionThrown') console.log('EXC', (d.params.exceptionDetails.exception?.description || '').slice(0, 200)); if (d.id && pending.has(d.id)) { pending.get(d.id)(d.result ?? d.error); pending.delete(d.id); } };
+const send = (method, params = {}) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params })); });
+const ev = async (e) => (await send('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }))?.result?.value;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+await send('Page.enable'); await send('Runtime.enable');
+await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 3, mobile: true });
+await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+const [lat, lng] = geo.split(',').map(Number);
+const origin = new URL(url).origin;
+await send('Browser.grantPermissions', { permissions: ['geolocation'], origin }).catch(() => {});
+await send('Emulation.setGeolocationOverride', { latitude: lat, longitude: lng, accuracy: 20 });
+await send('Page.navigate', { url });
+await sleep(+wait);
+const shot = async (file) => { const s = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(file, Buffer.from(s.data, 'base64')); console.log('saved', file); };
+for (const st of steps) {
+  if (st.startsWith('shot:')) { await shot(st.slice(5)); continue; }
+  if (st.startsWith('wait:')) { await sleep(+st.slice(5)); continue; }
+  const r = await ev(st); if (r !== undefined) console.log(String(r).slice(0, 200)); await sleep(1500);
+}
+await shot(out);
+ws.close(); chrome.kill(); process.exit(0);
