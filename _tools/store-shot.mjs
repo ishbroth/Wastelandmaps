@@ -17,8 +17,8 @@ const send = (method, params = {}) => new Promise((res) => { const i = ++id; pen
 const ev = async (e) => (await send('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }))?.result?.value;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 await send('Page.enable'); await send('Runtime.enable');
-await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 3, mobile: true });
-await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: process.env.DESKTOP ? 1 : 3, mobile: !process.env.DESKTOP });
+await send('Emulation.setTouchEmulationEnabled', { enabled: !process.env.DESKTOP });
 const [lat, lng] = geo.split(',').map(Number);
 const origin = new URL(url).origin;
 await send('Browser.grantPermissions', { permissions: ['geolocation'], origin }).catch(() => {});

@@ -1715,3 +1715,12 @@ html[data-look='pipboy'] .rm-vh-mix.can { color: #7dffb0; }
 .rm-promo-card small { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-dim, #13a550); }
 .rm-promo-x { position: absolute; top: 6px; right: 8px; width: 36px; height: 36px; font-size: 26px; line-height: 1; background: none; border: none; color: inherit; cursor: pointer; }
 @keyframes rm-promo-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* the search field once it takes over the screen: the same green-screen line as on the page (large text, a plain x with no circle), the SCAN button a little smaller and close to the right edge, so the line has the room */
+.rm-takeover-layer .rm-search-row { display: flex; align-items: center; gap: 6px; }
+.rm-takeover-layer .rm-prompt { font-family: var(--font-display); font-size: 30px; color: var(--ink); }
+.rm-takeover-layer input { flex: 1; min-width: 0; background: transparent; border: none; border-radius: 0; border-bottom: 2px solid var(--ink); color: var(--ink); font-family: var(--font-display); font-size: 28px; padding: 4px 4px; outline: none; letter-spacing: 1px; box-shadow: 0 6px 10px -8px var(--glow); -webkit-appearance: none; appearance: none; }
+.rm-takeover-layer input::placeholder { color: var(--ink-dim); opacity: 0.7; }
+.rm-takeover-layer .rm-clear { width: 30px; height: 36px; padding: 0; border: none; border-radius: 0; background: none; font-size: 30px; color: var(--ink-dim); }
+.rm-takeover-layer .rm-search-row .rm-btn { flex: none; margin-right: 0; padding: 8px 10px; font-size: 16px; letter-spacing: 1px; }
+.rm-search .rm-clear { width: 26px; border: none; border-radius: 0; background: none; font-size: 26px; }

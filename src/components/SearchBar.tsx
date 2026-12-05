@@ -68,7 +68,10 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
     else if (e.key === 'Escape') close();
   };
 
-  const takeover = open && !off;
+  // only a phone (a touch screen, or a narrow window, in the browser or in the app) gives the whole screen to the typing; on a computer the list drops down right under the field
+  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse), (max-width: 760px)').matches);
+  useEffect(() => { const m = window.matchMedia('(pointer: coarse), (max-width: 760px)'); const f = () => setPhone(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
+  const takeover = open && !off && phone;
   const overlayInput = useRef<HTMLInputElement>(null);
   // the keyboard comes up at once: focus passes to the field in the layer within the same touch that focused the one on the page (a second tap is not needed)
   useLayoutEffect(() => { if (takeover) overlayInput.current?.focus(); }, [takeover]);
@@ -134,6 +137,7 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
     <>
     <div className="rm-search">
       {formEl(input, false)}
+      {!phone && !off && listsEl}
       <div className="rm-quick">
         <button type="button" className={`rm-track${tracking ? ' on' : ''}`} aria-pressed={tracking} onClick={onToggleTracking} title="Discover places automatically when you are near them">
           {tracking ? '◉ AUTO-DISCOVER ON' : '○ AUTO-DISCOVER OFF'}
