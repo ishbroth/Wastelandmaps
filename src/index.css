@@ -1682,3 +1682,9 @@ html.rm-fighting .rm-raid { visibility: visible; inset: env(safe-area-inset-top)
 .rm-vh-mix { margin: 6px 0 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 16px; letter-spacing: 1px; text-align: center; color: var(--ink-dim); opacity: 0.55; }
 .rm-vh-mix.can { opacity: 1; color: var(--ink); border-color: var(--ink); text-shadow: 0 0 6px var(--glow); }
 html[data-look='pipboy'] .rm-vh-mix.can { color: #7dffb0; }
+
+/* the welcome gift reminder (on the website): only the words, fading in, flashing once and fading away; no box */
+.rm-toast.rm-toast-link { background: none; border: 0; box-shadow: none; padding: 0; font-size: 24px; letter-spacing: 3px; animation: rm-gift-once 5.6s ease forwards; }
+@keyframes rm-gift-once { 0% { opacity: 0; } 14% { opacity: 1; } 30% { opacity: 0.2; } 44% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+.rm-gift { animation: rm-gift-once 5.6s ease forwards; }
+@media (prefers-reduced-motion: reduce) { .rm-toast.rm-toast-link, .rm-gift { animation: none; } }

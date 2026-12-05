@@ -4,193 +4,333 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>WastelandMaps support and FAQ</title>
-<meta name="description" content="Help for WastelandMaps: your vault and callsign, navigation, discovering places, percent explored, unlocking snapshots, the leaderboard and Progress: Atlas, looting, guns, bottle caps and refunds.">
+<meta name="description" content="Help for WastelandMaps: the map, navigation, discovering places and levelling up, fighting and loot, guns, building your vault and vacation vaults, pictures, the gallery and sharing, Progress: Atlas, what everything costs in bottle caps, refunds and your account.">
 <link rel="canonical" href="https://wastelandmaps.com/support.html">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
 <style>
-  body { margin: 0; background: #000a04; color: #3dff8a; font: 17px/1.55 'Share Tech Mono', ui-monospace, Menlo, Consolas, monospace; }
-  main { max-width: 800px; margin: 0 auto; padding: 28px 20px 60px; }
-  h1 { font-size: 32px; letter-spacing: 3px; margin: 0 0 4px; font-weight: 400; text-shadow: 0 0 10px rgba(61, 255, 138, 0.5); }
-  h2 { font-size: 21px; letter-spacing: 2px; margin: 34px 0 8px; border-bottom: 1px solid #13a550; padding-bottom: 4px; font-weight: 400; }
-  p, li { color: #b6ffd0; }
+  /* the same two faces as the game screen: VT323 for headings and buttons, Share Tech Mono for the words (a little larger here) */
+  body { margin: 0; background: #000a04; color: #3dff8a; font: 19px/1.6 'Share Tech Mono', 'Courier New', ui-monospace, Menlo, Consolas, monospace; }
+  main { max-width: 820px; margin: 0 auto; padding: 28px 20px 70px; }
+  h1 { font-family: 'VT323', 'Courier New', monospace; font-size: 58px; line-height: 1; letter-spacing: 4px; margin: 0 0 6px; font-weight: 400; text-shadow: 0 0 12px rgba(61, 255, 138, 0.6); }
+  h2 { font-family: 'VT323', 'Courier New', monospace; font-size: 34px; letter-spacing: 3px; margin: 40px 0 10px; border-bottom: 1px solid #13a550; padding-bottom: 4px; font-weight: 400; text-shadow: 0 0 8px rgba(61, 255, 138, 0.35); }
+  p, li, td, th { color: #b6ffd0; }
   a { color: #3dff8a; }
-  small { color: #13a550; }
-  details { border: 1px solid #13a550; border-radius: 6px; margin: 8px 0; background: #021a0b; }
-  summary { cursor: pointer; padding: 10px 14px; color: #3dff8a; letter-spacing: 1px; list-style: none; }
+  small { color: #13a550; font-size: 16px; }
+  b { color: #d6ffe5; font-weight: 400; text-shadow: 0 0 6px rgba(61, 255, 138, 0.3); }
+  details { border: 1px solid #13a550; border-radius: 6px; margin: 9px 0; background: #021a0b; }
+  summary { font-family: 'VT323', 'Courier New', monospace; font-size: 25px; cursor: pointer; padding: 8px 14px; color: #3dff8a; letter-spacing: 1.5px; list-style: none; }
   summary::-webkit-details-marker { display: none; }
   summary::before { content: '▸ '; }
   details[open] > summary::before { content: '▾ '; }
   details[open] > summary { border-bottom: 1px solid #0d6b34; }
   details > div { padding: 4px 14px 12px; }
-  details p { margin: 8px 0; }
+  details p { margin: 9px 0; }
   ul { padding-left: 1.2em; }
-  .contact { border: 2px solid #3dff8a; border-radius: 8px; padding: 12px 16px; margin: 20px 0; }
-  .back { display: inline-block; margin-bottom: 14px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 18px; }
+  th, td { border: 1px solid #0d6b34; padding: 5px 9px; text-align: left; vertical-align: top; }
+  th { font-family: 'VT323', 'Courier New', monospace; font-size: 22px; font-weight: 400; letter-spacing: 1.5px; color: #3dff8a; background: #031f0e; }
+  .contact { border: 2px solid #3dff8a; border-radius: 8px; padding: 12px 16px; margin: 22px 0; }
+  .back { display: inline-block; margin-bottom: 14px; font-family: 'VT323', 'Courier New', monospace; font-size: 24px; letter-spacing: 2px; }
+  .note { color: #13a550; font-size: 17px; }
+  @media (max-width: 560px) { body { font-size: 18px; } h1 { font-size: 46px; } h2 { font-size: 30px; } summary { font-size: 23px; } table { font-size: 16px; } }
 </style>
 </head>
 <body>
 <main>
   <a class="back" href="/">&lt; BACK TO THE MAP</a>
   <h1>SUPPORT</h1>
-  <small>WastelandMaps, an unofficial fan project. Answers to the common questions, and how to reach us.</small>
+  <small>WastelandMaps, an unofficial fan project. How everything works, what it costs, and how to reach us.</small>
 
   <div class="contact">
-    <b>Need a hand?</b> Write to <a href="mailto:support@wastelandmaps.com">support@wastelandmaps.com</a>. Tell us what device you use (iPhone, Android or the website), what you tried, and what happened. A screenshot helps.
+    <b>Need a hand?</b> Write to <a href="mailto:support@wastelandmaps.com">support@wastelandmaps.com</a>. Tell us what device you use (iPhone, Android or the website), what you tried, and what happened.
   </div>
 
   <h2>GETTING STARTED</h2>
   <details><summary>Do I need an account?</summary><div>
-    <p>You can look around the map without one. Sign in to keep what you do: the places you find, your snapshots, loot, guns, caps, levels, callsign and your home vault follow you to any device.</p>
+    <p>You can look around the map without one. Sign in to keep what you do: the places you find, your pictures, loot, guns, caps, levels, callsign, vaults and everything you build follow you to any device. Fighting needs an account.</p>
   </div></details>
   <details><summary>How do I sign in?</summary><div>
-    <p>Enter your email and the four-digit vault number you chose for your home. The first time, or if you forgot the number, choose EMAIL ME A LINK and open the link on the same device. There is no other password. You can be signed in on one device at a time: signing in on a new phone signs you out of the old one.</p>
+    <p>Enter your email and the four-digit vault number you chose for your home. The first time, or if you forgot the number, choose EMAIL ME A LINK and open the link on the same device. Signing in on a second device signs the first one out. Five wrong vault numbers in a row lock the number until you use the emailed link.</p>
+  </div></details>
+  <details><summary>I forgot my vault number.</summary><div>
+    <p>On the sign-in screen enter your email and choose EMAIL ME A LINK INSTEAD. Once you are in, your number is shown at the top of your vault, and you can change it with the pencil there. Vault numbers are not unique between people: you can pick any number you like.</p>
   </div></details>
   <details><summary>Is there a welcome gift?</summary><div>
-    <p>Yes. The first time you sign in from the iPhone or Android app you get 500 free bottle caps. It is given once per account.</p>
+    <p>Yes: 500 free bottle caps, the first time you are signed in from the iPhone or Android app. Signing up on the website gets nothing until you open the app. It is given once per email address (dots and plus-tags in an address do not make a new one) and once per phone, so deleting the account or reinstalling the app does not give it again. The one exception: if you delete your account while the gift is still completely untouched, with nothing spent, bought or earned, it is given back so a new account can have it.</p>
   </div></details>
-
   <details><summary>What is my home vault?</summary><div>
-    <p>When you first sign in you pick where home is and a four-digit vault number, 0000 to 9999 (it may start with a zero, and 0730 is not the same as Vault 730). Your home becomes your own vault on the map, and no one else can have your number. It is also your sign-in number. You can change your home from the Data tab.</p>
-    <p>You also choose your callsign when you build your vault (see below). Your vault door is drawn on the map as a vault cog with a house inside. If your home turns out to be one of the places already on the map, such as a landmark or a named building, it is that place: the cog shows that building's own icon, and it is counted once, not twice, in your percent explored. If you have given an address that is clearly another kind of building, such as an apartment tower or a church, its icon sits in the cog instead of the house.</p>
+    <p>When you first sign in you pick where home is and a four-digit vault number, 0000 to 9999 (it may start with a zero: 0730 is not the same as 730). Your home becomes your own vault on the map, drawn as a vault cog with a house inside. Its picture carries your vault number on the door, and only you can open it. The vault is also where you build, see "Building your vault" below.</p>
   </div></details>
   <details><summary>What is a callsign?</summary><div>
-    <p>Your callsign is the survivor name other people see: on the leaderboard, in the top contributor lists and under the picture of any place you were the first to render. You pick it when you build your vault: 3 to 20 letters, numbers and spaces, no links, email addresses or long numbers, and nothing rude in any language. Nobody else can have the same one, and your email and vault number are never shown.</p>
-    <p>To change it, open the Share tab, find the leaderboard and tap RANDOM or CHOOSE (the app asks if you are sure). LEAVE THE LISTS only takes your name out of the leaderboard and the contributor lists; your callsign is kept and still appears under pictures you render. JOIN THE LISTS puts it back.</p>
+    <p>Your callsign is the survivor name other people see: on the leaderboard, in the top contributor lists and under the picture of any place you were the first to render. It is 3 to 20 characters with at least two letters, and no two are alike. Change it with the pencil beside SIGN OUT on the INVENTORY tab, where you can type one or press RANDOM.</p>
   </div></details>
 
-  <details><summary>I forgot my vault number.</summary><div>
-    <p>On the sign-in screen enter your email and choose EMAIL ME A LINK INSTEAD. Once you are in, your number is shown in the HOME section of the Data tab.</p>
+  <h2>THE MAP</h2>
+  <details><summary>The three tabs and the buttons under the map.</summary><div>
+    <p>Under the map is the search field, then AUTO-DISCOVER, the sound switch and (on phones that have it) the vibration switch, and then three tabs: <b>MISSIONS</b> (the places around you, with filters by kind), <b>INVENTORY</b> (your loot, guns, stim paks, caps, level, vault number, callsign and the trade board) and <b>SHARE</b> (your share link, the gallery, the leaderboard and Progress: Atlas).</p>
+  </div></details>
+  <details><summary>How do I search for a city or an address?</summary><div>
+    <p>Tap the field and type. Google suggests addresses and places as you type (a few at a time); a city, state or country opens that area's map, and an address becomes a destination with its own card. When you are signed in, the list also offers your home vault first, then your vacation vaults, then the addresses you have navigated to before.</p>
+  </div></details>
+  <details><summary>Terminal and Parchment.</summary><div>
+    <p>The two buttons at the top right of the map change its look: TERMINAL is the green Pip-Boy screen, PARCHMENT is an old paper map. Everything works the same in both.</p>
+  </div></details>
+  <details><summary>What is a place's card?</summary><div>
+    <p>Tap any icon on the map. The card shows the name, whether the place is discovered, unlocked or cleared, how far it is and how long it takes. Its buttons: <b>FAST TRAVEL</b> (free: starts the navigation there), <b>VIEW</b> (opens its picture, scene and loot), <b>CLEAR</b> (fight it from where you are, when you hold its picture) and <b>ENTER</b> (on your home vault and your vacation vaults: opens the vault).</p>
+  </div></details>
+  <details><summary>Can I get the address of a building I see on the map?</summary><div>
+    <p>Yes. Zoom in to street level (zoom 17 or closer, where the building outlines appear) and press and hold on a building. Its address opens as a destination card with FAST TRAVEL and VIEW, as if you had typed it in. If there is no address there, it says so.</p>
+  </div></details>
+  <details><summary>What is "% EXPLORED" under the name at the top of the map?</summary><div>
+    <p>When you are signed in and not navigating, the Terminal title shows how much of the area on the map you have explored. It follows your zoom: zoomed in on a city it is that city, then your state, your country and finally the whole wasteland region. It is the places you have discovered out of all the places plotted in that area, and your home vault counts as one more place in its city (not twice if it is itself one of the plotted places). Places you unlocked by typing an address, and Project: Atlas addresses, are not counted. It always shows one decimal, like 56.8%.</p>
+  </div></details>
+  <details><summary>What do the icons mean?</summary><div>
+    <p>Dozens of the world's best-known buildings and monuments have a larger icon drawn in their own shape and a free picture. Other places have a plain icon for their kind (bridge, school, hospital, museum and so on). Your home is the vault cog with a house in it, and a vacation vault is a vault cog with the old icon of its place inside. Zooming out shows fewer icons, which keeps the map light.</p>
+  </div></details>
+  <details><summary>Sound and vibration.</summary><div>
+    <p>The speaker button under the search field switches the map's sounds (chirps, shots, clicks) on and off. The vibration button, shown where the phone can vibrate, switches the buzzes. Neither changes the navigation voice, which has its own VOICE button while you are navigating.</p>
   </div></details>
 
   <h2>NAVIGATION</h2>
   <details><summary>How do I start navigating to a place?</summary><div>
-    <p>Tap a place on the map, then tap its travel button. The navigation needs your real position, so AUTO-DISCOVER must be switched on and the app must be allowed to use your location. It draws the route as a glowing path with pulsing arrows, shows the next turn and the distance in the bar at the top, and shows the distance and time left along the bottom. Tap END to stop.</p>
+    <p>Open a place's card and tap <b>FAST TRAVEL</b>. The navigation uses your real position, so AUTO-DISCOVER must be switched on and the app must be allowed to use your location. It costs nothing. Turning AUTO-DISCOVER off ends the navigation.</p>
+  </div></details>
+  <details><summary>What do the bubbles on the screen show?</summary><div>
+    <p><b>At the top:</b> the next turn drawn as it bends (a hook left, a veer, a U-turn, a roundabout, a flag at the end), how far it is, and the name of the road it leads onto. <b>At the bottom:</b> your arrival time, the distance left and the minutes left, then three buttons: VOICE, the walking man, and END. The map turns so the road ahead is always up.</p>
+  </div></details>
+  <details><summary>Miles or kilometers?</summary><div>
+    <p>It follows the country you are in: miles and feet in the United States, the United Kingdom, Liberia, Myanmar, Puerto Rico, Guam and the US Virgin Islands; meters and kilometers everywhere else.</p>
   </div></details>
   <details><summary>Can it speak the directions? Does it work in my car?</summary><div>
-    <p>Yes. In the app, directions are spoken in a robot voice. They play through whatever the phone is connected to, including car Bluetooth or CarPlay audio and headphones, lower other audio while they speak, and keep going with the screen locked. Use VOICE ON / VOICE OFF in the navigation bar to switch it. The full map is not shown on the car's screen; it stays on the phone.</p>
+    <p>Yes. In the app the directions are spoken by the phone's own voice. They play through whatever the phone is connected to, including car Bluetooth and headphones, lower the music while they speak, and keep going with the screen locked. Turn the voice on and off with the VOICE button in the bottom bubble. The road's own words are trimmed to the turn and the road: landmarks like "pass by the 7-Eleven" are left out. The full map is not shown on the car's screen; it stays on the phone.</p>
   </div></details>
-  <details><summary>The navigation says it could not get directions.</summary><div>
-    <p>The route service could not be reached. Check your connection and try again in a moment. If the place is across the water, the app offers a link to flights instead.</p>
+  <details><summary>What is the walking man button?</summary><div>
+    <p>It switches the route between driving and walking directions, from where you are standing. The route follows footpaths and sidewalks, the distances shrink to feet, and re-routing is stricter. If you move faster than a walk for several seconds, it tells you and goes back to driving.</p>
   </div></details>
   <details><summary>I left the route. What happens?</summary><div>
-    <p>If you drift more than a short way off the route, the app works out a new one and says "Recalculating route."</p>
+    <p>If you are more than about 90 meters (300 feet) off the road for three readings in a row (30 meters when walking), the app finds a new road from where you are and says "Recalculating route." It does this at most once every 25 seconds.</p>
+  </div></details>
+  <details><summary>How does it know I have arrived?</summary><div>
+    <p>Within about 60 meters of the destination (22 meters on foot) it announces the arrival, waits a few seconds so the voice is not cut off, closes the route and discovers the place (earning its XP). Pressing END before that just stops the navigation without discovering anything.</p>
+  </div></details>
+  <details><summary>The navigation says it could not get directions.</summary><div>
+    <p>The route service could not be reached. Check your connection and try again in a moment. If the place is across the water or on another continent, the app offers a link to ferries or flights instead.</p>
   </div></details>
   <details><summary>The map is slow or my battery drains quickly.</summary><div>
-    <p>Navigation and AUTO-DISCOVER use location, the screen and the network. Turn AUTO-DISCOVER off when you do not need it, and end navigation when you arrive. Zooming out also shows fewer icons, which keeps the map lighter.</p>
+    <p>Navigation and AUTO-DISCOVER use location, the screen and the network. Turn AUTO-DISCOVER off when you do not need it, and end navigation when you arrive.</p>
   </div></details>
 
   <h2>DISCOVERING PLACES AND LEVELLING UP</h2>
-  <details><summary>What is "% EXPLORED" under the name at the top of the map?</summary><div>
-    <p>When you are signed in and not navigating, the Terminal title shows how much of the area on the map you have explored. It follows your zoom: zoomed in on a city it is that city, then your state (US), your country and finally the whole wasteland region. It is the places you have discovered out of all the places plotted in that area, and your home vault counts as one more place in its city (it is not counted twice if it is itself one of the plotted places). Places you unlocked by typing an address, and Project: Atlas addresses, are not counted. It always shows one decimal, like 56.8%.</p>
-  </div></details>
-
   <details><summary>How do I discover a place?</summary><div>
-    <p>Switch AUTO-DISCOVER on and go there. When you are within about a block or two (roughly 120 to 250 meters, depending on how accurate your location is) the place is discovered: its icon fills in, you hear a chirp and you earn XP. Arriving by navigation discovers it too. It keeps working with the phone in your pocket or locked.</p>
+    <p>Switch AUTO-DISCOVER on and go there. When you come within about a block of it (at least 245 meters, more if your location is poor, and 900 meters for airports) the place is discovered: its icon fills in, you hear a chirp and you earn XP. Arriving by navigation discovers it too. It keeps working with the phone in your pocket or locked, and it eases off after a few minutes of standing still. Your own home is discovered like any other place: by being there.</p>
   </div></details>
   <details><summary>How much XP is a place worth?</summary><div>
-    <p>It depends on the place. An ordinary place is 10 points, a bridge, school or hospital 15, a library, theater, stadium or restaurant 20, a government building, museum or skyscraper 30, a famous landmark 50 and a landmark with a free snapshot 75. A place only counts once.</p>
+    <p>A landmark with a free picture is 75, another famous place 50, a lore or vault place and a government building, castle, museum, aquarium or skyscraper 30, a library, theater, stadium, restaurant, shop, mall or office 20, a bridge, school, university, laboratory or hospital 15, and anything else 10 (a neighborhood too). A place counts once. A typed-in address you have unlocked pays 10 once you really get there. Vault 0 in Antarctica pays 1,000.</p>
+  </div></details>
+  <details><summary>What else earns XP?</summary><div>
+    <p>XP comes from doing things, not only from visiting:</p>
+    <ul>
+      <li><b>Winning a fight:</b> the XP of what you killed, from a fraction of a point for a bloat fly up to nearly 3 for a death claw and 7 to 10 for a boss, rounded to whole points, 60 at most for one fight. Only a win pays, and only the first time you clear a place. Vault 0 pays a flat 100.</li>
+      <li><b>Building a gun:</b> 2, 3, 4, 6 and 8 XP for tiers 1 to 5, once each.</li>
+      <li><b>Building a room:</b> half the pieces of loot it cost (rounded up, at least 2), every time.</li>
+      <li><b>Furnishing a room:</b> a quarter of the pieces it cost (at least 1), every time.</li>
+    </ul>
+    <p>There is no daily limit on XP.</p>
   </div></details>
   <details><summary>How do levels work?</summary><div>
-    <p>Level 1 takes 80 points, and every level after that asks for 5% more than the one before. Each level you reach pays you 100 bottle caps. Level rewards are limited to two levels' worth (200 caps) in any one day.</p>
+    <p>Level 1 takes 80 points in all, and every level after that asks for 5% more than the one before: level 2 at 164 points, level 5 at 443, level 10 at 1,007, level 20 at 2,646, level 30 at 5,316 and level 50 at 16,748. Each level you reach pays you 100 bottle caps, and at most two levels' worth (200 caps) in any 24 hours: if you gain more at once, the rest arrive with the next XP you earn. Your level counts everything above (visits, fights, guns and building), and it is the level shown on the leaderboard.</p>
+    <p>Levels also make the wasteland harder: the waves in a fight grow 7% per level (up to five times as big), every 20 levels adds one more full wave, enemies get 1% stronger per level, and your health grows with them.</p>
   </div></details>
   <details><summary>Why did a place not get discovered?</summary><div>
     <p>Check that AUTO-DISCOVER is on, that location is allowed for the app (always, if you want it to work in your pocket) and that you were close enough. Places you reach are checked against your real position, so spoofed locations do not count.</p>
   </div></details>
   <details><summary>What does [CLEARED] under a city's name mean?</summary><div>
-    <p>You have looted every building and landmark in that city that counts (the ones with a photograph, so a snapshot can always be unlocked). You get a 400-caps bonus, once for each city. See your progress for each city in the METROS CLEARED list on the Data tab.</p>
+    <p>You have looted every building and landmark in that city that counts (the ones with a photograph, so a picture can always be unlocked), and the loot was delivered. You get a 400-caps bonus, once for each city. See your progress for each city in the cleared-cities list on the INVENTORY tab.</p>
   </div></details>
 
-  <h2>UNLOCKING SNAPSHOTS</h2>
-  <details><summary>What is a snapshot?</summary><div>
-    <p>A snapshot is the real photograph of a place torn apart by a blast to reveal it as it looks two hundred years after the bombs. You can replay the animation, save the picture or the video, and share them.</p>
-  </div></details>
-  <details><summary>What does a snapshot cost?</summary><div>
-    <p>The permanent landmarks cost nothing. Any other place with a free photograph on the map is 100 caps, whether it is an ordinary building or one of the famous landmarks that are always on the map. A street-level snapshot of any address, including your own home, is 400 caps. The unlock button shows the price and your balance, for example 400/5,200.</p>
-  </div></details>
-  <details><summary>What are permanent landmarks?</summary><div>
-    <p>Dozens of the world's best-known buildings and monuments have a snapshot made for everyone, free, and a larger map icon drawn in their own shape. Every other place has its picture made the first time someone unlocks it, from a freely licensed photograph, and after that everyone can open the same picture. The photographer and the license are credited under every picture.</p>
-  </div></details>
-  <details><summary>What does "Discovered by" under a picture mean?</summary><div>
-    <p>The first time anyone unlocks a place that has no permanent snapshot, the picture is made for them, and their callsign and the date are shown in small green text at the lower left of the picture for everyone who opens it later. It is not shown for the permanent landmarks or for anyone's home. Someone who has not set a callsign shows as "a survivor".</p>
-  </div></details>
-  <details><summary>A snapshot is not available for a place.</summary><div>
-    <p>Some places have no free photograph, and some addresses have no street imagery. In that case the snapshot tab says so and nothing is charged. If a snapshot cannot be made, or something goes wrong while it is being made, your caps are returned automatically. A place that turns out to have no usable photo or street picture is marked cleared for you and your caps are refunded.</p>
-  </div></details>
-  <details><summary>What happens to the picture of my address?</summary><div>
-    <p>A street-level render is part of the public atlas of destroyed places: everyone who unlocks the same address sees the same picture, and it appears on a page of this site that search engines can find. Your name and email are never attached to it. The original street photo is shown straight from Google and is not stored by us. Your own home vault render is the exception: it carries your vault number and stays private to you.</p>
-  </div></details>
-  <details><summary>What is Project: Atlas for a city?</summary><div>
-    <p>The Data tab can unlock every address that other survivors have rendered in the city on the map, now and in the future, for 4,800 caps. They then appear on your map, and you can switch them on and off with the ATLAS switch for that city.</p>
-  </div></details>
-
-  <h2>LEADERBOARD AND PROGRESS: ATLAS</h2>
-  <details><summary>How does the leaderboard work?</summary><div>
-    <p>In the Share tab, under the share link, the leaderboard ranks survivors by level, then by places discovered. It shows ten rows and scrolls through the rest, and your own row is highlighted. Joining and leaving only changes whether your callsign is listed; see "What is a callsign?" above.</p>
-  </div></details>
-  <details><summary>What is Progress: Atlas?</summary><div>
-    <p>Below the leaderboard, Progress: Atlas shows how much of the plotted places in the world have a finished render: the whole earth, the country, the US state and the city the map is looking at, and the figures change as you move the map. Under it are the top contributors in the world and in that city, five rows at a time with the rest a scroll away. A contributor is a survivor on the lists with places discovered; someone with nothing but their own vault is left out unless their home is itself a plotted place.</p>
-  </div></details>
-
-  <h2>GAMEPLAY</h2>
+  <h2>FIGHTING AND LOOT</h2>
   <details><summary>How do I loot a place?</summary><div>
-    <p>Open a place whose snapshot is unlocked and press LOOT. You fight what lives there: tap or hold the screen to shoot, and use the WEAPONS button to switch guns (the fight pauses while you choose). Win and you are paid loot. Each place can be looted once.</p>
+    <p>Open a place whose picture you hold and press LOOT (or CLEAR on its card). You fight what lives there, in waves. Win and you are paid loot and XP. A place can be cleared once, and a lost fight costs you nothing but you can try again. You can fight at most 30 times an hour, and a win that is impossibly fast does not count.</p>
   </div></details>
-  <details><summary>The LOOT button is faded. Why?</summary><div>
-    <p>You have to discover a place before you can loot it. Go there, or navigate there, and come back. The exceptions are your own home vault, which you can loot as soon as its snapshot is unlocked, and the landmarks with a free snapshot.</p>
+  <details><summary>How do I fight?</summary><div>
+    <p><b>Tap or hold the screen to shoot.</b> Automatic weapons fire while you hold. The <b>WEAPONS</b> button opens the weapon wheel and pauses the fight while you choose: pistols, automatic weapons, sniper rifles and heavy weapons. With a sniper rifle the view zooms in: drag to move it, and a tap fires at the crosshair. With the M79 launcher you press, aim and let go. Tap the <b>AMMO</b> button to reload. <b>RETREAT</b> leaves the fight (it asks first). On a keyboard, the arrow keys or 1 to 4 pick the weapon class.</p>
   </div></details>
-  <details><summary>I fought a landmark from afar. Where is my loot?</summary><div>
-    <p>You can fight a landmark with a free snapshot before you have been there, but the loot waits until you actually discover it. The moment you do, it is delivered automatically and you get a notification.</p>
+  <details><summary>How do I die?</summary><div>
+    <p>You have a health bar. Each enemy that reaches you lands a blow worth about a third of it, so you can take about three, at every level. At zero you are down. If you hold a stim pak, the fight stops and asks whether to use it or give up; giving up counts as dying. A lost fight pays nothing and does not use the place up.</p>
   </div></details>
-  <details><summary>How do I die, and what are strikes?</summary><div>
-    <p>Enemies strike when they reach you, and you can take three strikes. The third is fatal. If you have a stim pak, the fight stops and asks whether to use it. Declining counts as dying, and you can try again.</p>
+  <details><summary>What are stim paks and Legendary Time?</summary><div>
+    <p><b>A stim pak</b> restores all your health in a fight (there is a button for it). <b>Legendary Time</b> slows every enemy to 30% speed for four seconds (another button). You get both from the trade board on the INVENTORY tab by trading spare loot. You can hold up to 99 of each.</p>
   </div></details>
-  <details><summary>What are stim paks?</summary><div>
-    <p>A stim pak takes back all your strikes. You make them in the Data tab by trading spare loot, for example 3 wood, 3 screws and 2 adhesive for one. Your count is shown in the fight and on the Data tab.</p>
+  <details><summary>How does the trade board work?</summary><div>
+    <p>It shows three stim pak offers and three Legendary Time offers, each for one item and each with its own mix of loot (for example 3 wood, 3 screws and 2 adhesive for a stim pak). The offers are picked from a set of seven each and change every four hours, the same for everyone. Each offer can be bought once, then it is gone until the board changes. If you are a piece or two short of the loot, you can pay 400 caps for each missing piece.</p>
+  </div></details>
+  <details><summary>Who lives in a place?</summary><div>
+    <p>Small places have raiders, bloat flies, rad roaches, mole rats and ghouls. The more valuable the place, the more it adds: robots and radscorpions, mire lurks, mutants and then death claws. Famous places and landmarks also have a boss with its own health bar (a gangrenous ghoul, a glowing bloat fly, a mire lurk queen or a behemoth), who strikes, backs off and comes back. It is the same for everyone at the same place.</p>
   </div></details>
   <details><summary>How much loot do I get, and is there a limit?</summary><div>
-    <p>The more valuable the place, the more it pays: 2 to 3 pieces for the smallest places, up to 7 to 10 for the landmarks with a free snapshot. You can carry 99 of each kind. Anything more is left behind and the fight tells you.</p>
+    <p>There are twelve kinds: steel, wood, springs, adhesive, screws, concrete, glass, circuitry, oil, gears, plastic and nuclear material (only in richer places). A place pays one to three kinds. The smallest places pay 2 to 3 pieces, ordinary ones 3 to 5, famous ones 5 to 8, and the landmarks with a free picture 7 to 10. You can carry 99 of each kind: anything more is left behind and the fight tells you.</p>
+  </div></details>
+  <details><summary>The LOOT button is faded. Why?</summary><div>
+    <p>You need the place's picture first: unlock it (free for the landmarks) and then you can fight it. Your own home is fought after you have unlocked its picture and discovered it by being there.</p>
+  </div></details>
+  <details><summary>I fought a place from afar. Where is my loot?</summary><div>
+    <p>You can fight any place you hold the picture of from anywhere. If you have not been there yet, you still get the XP, but the loot waits until you actually discover it. The moment you do, it is delivered automatically and you get a notification. On arrival the card also offers to clear the area for you.</p>
+  </div></details>
+  <details><summary>What is the home vault fight?</summary><div>
+    <p>Your home is an easy fight of seven rad roaches, paying steel and wood. It stays easy while you have changed your home address three times or fewer. Clearing it the first time also gives five bonus pieces of loot, once per account.</p>
+  </div></details>
+  <details><summary>What is Vault 0?</summary><div>
+    <p>Vault 0, at the bottom of the world in Antarctica, can be fought from anywhere without unlocking it: eight waves of nothing but bosses. A win pays 100 XP and 20 pieces of loot, once. Really visiting it, with a location in Antarctica, pays 1,000 XP and 20 more pieces.</p>
   </div></details>
 
   <h2>GUNS</h2>
   <details><summary>How do the guns work?</summary><div>
-    <p>There are four classes: pistols, automatic weapons, sniper rifles and explosives. Each has four tiers, every one a real gun. You start with the tier 1 pistol. Open the WEAPONS button during a fight to choose a class; locked classes are not built yet.</p>
+    <p>There are four classes with five tiers each, every one a real gun: pistols, automatic weapons, sniper rifles and heavy weapons. You start with the tier 1 pistol (the S&amp;W Model 29). You can equip a lower tier than your best. Pistols, automatics and snipers use magazines with unlimited spare ammunition and a reload; the flamethrower, M79, Gatling laser, M72 and Fat Man have limited ammunition in each fight.</p>
   </div></details>
   <details><summary>How do I get better guns?</summary><div>
-    <p>Build them in the GUNS section of the Data tab with loot. The first gun of a class costs 4 pieces of loot, tier 2 costs 7 more, tier 3 costs 10 more and tier 4 costs 15 more. Tiers cannot be skipped, and each gun uses its own mix of loot.</p>
+    <p>Build them in the guns section of the INVENTORY tab with loot. The first gun of a class costs 4 pieces, and each tier above costs more: roughly 7, then 10, then 13 to 15, then 15 to 20 pieces. Tiers cannot be skipped, and each gun uses its own fixed mix of loot. A missing piece can be bought for 400 caps.</p>
   </div></details>
   <details><summary>Which gun is best?</summary><div>
-    <p>Automatics fire fast with the button held. Snipers hit very hard but slowly. Pistols are steady and cheap. Explosives hit everything in a blast, and some have limited ammunition for each fight. Bosses and big enemies take more shots, so build up as you go.</p>
+    <p>Automatics fire fast with the button held. Snipers hit very hard but slowly. Pistols are steady and cheap. Heavy weapons hit everything in a blast. Bosses and big enemies take many shots, so build up as you go.</p>
+  </div></details>
+
+  <h2>BUILDING YOUR VAULT</h2>
+  <details><summary>How do I get into my vault?</summary><div>
+    <p>Unlock your home's picture ("blow up my home"), clear your home's easy fight and visit your home so it is discovered, then tap ENTER on your home vault's card. The first thing to build in the entryway is the decontamination shower; after that you can build rooms.</p>
+  </div></details>
+  <details><summary>How does building work?</summary><div>
+    <p>The vault is a floor plan of five levels, eleven cells across and eleven deep. Tap an empty spot beside the entryway or beside a room to build a new room there. Every room must stay connected to the entryway: you must be able to trace a route from the entryway to it through touching rooms, hallways and stairwells (a route may go down one stairwell and come back up another). You can build up to 25 room slots; the big rooms take two. Hallways and stairwells take no slot (at most six hallways a level; stairwells go straight or in a U, and building one makes its twin on the other level).</p>
+  </div></details>
+  <details><summary>What rooms can I build, and what goes in them?</summary><div>
+    <table>
+      <tr><th>Room</th><th>Slots</th><th>At most</th><th>Furniture</th></tr>
+      <tr><td>Living room</td><td>1</td><td>4</td><td>couch, TV, chair, coffee table</td></tr>
+      <tr><td>Dining room</td><td>1</td><td>3</td><td>table, china cabinet, punchbowl</td></tr>
+      <tr><td>Kitchen</td><td>1</td><td>3</td><td>cabinets and sink, fridge, stove</td></tr>
+      <tr><td>Bedroom</td><td>1</td><td>7</td><td>bed, nightstands, dresser, lamp</td></tr>
+      <tr><td>Bathroom</td><td>1</td><td>4</td><td>toilet, sink, shower</td></tr>
+      <tr><td>Laundry</td><td>1</td><td>2</td><td>washer, dryer, ironing board</td></tr>
+      <tr><td>Study</td><td>1</td><td>2</td><td>bookshelf, desk, an instrument (guitar, piano, harp or drums), art easel</td></tr>
+      <tr><td>Garden</td><td>2</td><td>2</td><td>corn, tato plants, mutfruit plants</td></tr>
+      <tr><td>Entertainment</td><td>2</td><td>1</td><td>seating, screen, speakers, snack bar</td></tr>
+      <tr><td>Game room</td><td>2</td><td>1</td><td>pool table, bar, pinball, dartboard</td></tr>
+      <tr><td>Workshop</td><td>2</td><td>1</td><td>tool chest, power armor stand, weapon crafting table</td></tr>
+    </table>
+    <p>Hallways hold one piece (a fish tank, weapon rack, statue or indoor tree). The entryway has a coat rack, shoe bench and the decontamination shower.</p>
+  </div></details>
+  <details><summary>What does building cost?</summary><div>
+    <p>Rooms are paid in loot, never in caps. The price depends on how many slots you have used, not on the kind of room: 4 pieces for the first two, then 5, 5, 6, 7, 8, 8, 9, 10, 11, 12 and on up to 25 pieces for the last slot. A two-slot room costs the same as a one-slot room. Each build is a fixed mix of two to five kinds of loot that the vault chooses; the cost screen shows it, lit when you have the loot. A piece you are short of can be bought for 400 caps. Furniture costs 3, 4, 5 and then 6 pieces for the first to fourth piece in a room. Building and furnishing also earn XP.</p>
+  </div></details>
+  <details><summary>What are settlers and happiness?</summary><div>
+    <p>The first settler moves in when you have three room slots, and one more arrives for every four slots after that: a man, a woman, a dog or a cat. Tap one to name it (10 characters at most). Happiness starts from a baseline of 50 plus your rooms and furniture, climbs toward it while you visit, slips a point every four hours, and furnishing gives a temporary lift that fades. The mood runs from ANGRY to ECSTATIC. If you demolish rooms and settlers are crowded, happiness drops fast and they leave after a day at the bottom; settlers with enough rooms but at the bottom may steal a piece of loot a day.</p>
+  </div></details>
+  <details><summary>Can I take a room down?</summary><div>
+    <p>Yes: DEMOLISH gives back half of the loot spent on the room and its furniture (rounded down, as random pieces, up to your 99 limit). A room that other rooms depend on for their route to the entryway cannot be demolished.</p>
+  </div></details>
+  <details><summary>How do I change my vault number or my address?</summary><div>
+    <p>Tap the pencil beside the address at the top of the vault. SAVE changes the four-digit number. CHANGE ADDRESS gives the vault to another place: the whole vault, with every room and piece of furniture, moves with it. Moving your home more than three times makes the home fight an ordinary one. The number on the door in the picture is redrawn for you (up to three redraws a day).</p>
+  </div></details>
+  <details><summary>What are the arrows at the top of the vault?</summary><div>
+    <p>They flip through your vaults: the home vault first, then your vacation vaults. On the home vault the up arrow is dimmed; going down past your last vault shows the VACATION VAULT button, dimmed if you cannot make another yet. The up arrow takes you back.</p>
+  </div></details>
+
+  <h2>VACATION VAULTS</h2>
+  <details><summary>What is a vacation vault?</summary><div>
+    <p>A vault of its own in another city: the picture of a place you have discovered and cleared far from home becomes a second entryway you can furnish and build in just like your home. You can have up to four.</p>
+  </div></details>
+  <details><summary>What do I need to make one?</summary><div>
+    <p>Twelve rooms built in your home vault, and a place that you have discovered and cleared (won the fight for), at least 80 kilometers (50 miles) from your home. No two of your vaults can be in the same metro area: your home's metro is out, and so is any metro (or any place within 60 kilometers) of a vacation vault you already have. Discover and clear a location outside your home wastes, and it appears in the list.</p>
+  </div></details>
+  <details><summary>What does it cost?</summary><div>
+    <p>One mix of loot, shown in a box above the list of places: for example "3 WOOD, 2 PLASTIC, 3 SCREWS", lit when you have it and dim when you do not. Any place on the list costs that same mix. It is dealt anew every four hours, and again after each vacation vault you make. You pick the place from the list and choose a four-digit vault number for it (any number your other vaults do not use). The loot is only taken once the picture is made; if that fails, nothing is taken.</p>
+  </div></details>
+  <details><summary>Can I move a vacation vault?</summary><div>
+    <p>Yes: tap the pencil in the vault and CHANGE ADDRESS, then pick another place. The same rules apply (never in your home metro, never two in one metro), and the rooms and furniture move with it. It costs the same current mix.</p>
+  </div></details>
+
+  <h2>PICTURES, THE GALLERY AND SHARING</h2>
+  <details><summary>What is a snapshot?</summary><div>
+    <p>A snapshot is the real photograph of a place torn apart by a bomb blast to reveal it as it looks two hundred years later. It plays once when you unlock it, and after that the finished picture stays with a REPLAY button. You can replay the blast, save the picture or the video, print it and share it. Tap the picture to see it full screen, sized to fit whichever way you hold the phone; tap anywhere to close.</p>
+  </div></details>
+  <details><summary>What are permanent landmarks?</summary><div>
+    <p>Dozens of the world's best-known buildings and monuments have a picture made for everyone, free, and a larger map icon in their own shape. Every other place has its picture made the first time someone unlocks it, from a freely licensed photograph, and after that everyone can open the same picture. The photographer and the license are credited under every picture.</p>
+  </div></details>
+  <details><summary>What does "Discovered by" under a picture mean?</summary><div>
+    <p>The first time anyone unlocks a place that has no permanent picture, it is made for them, and their callsign and the date are shown in small green text at the lower left of the picture for everyone who opens it later. It is not shown for the permanent landmarks or for anyone's home. Someone with no callsign shows as "a survivor".</p>
+  </div></details>
+  <details><summary>What is the gallery?</summary><div>
+    <p>On the SHARE tab, the GALLERY section (tap its arrow to open it) keeps every finished picture you have unlocked. Swipe left and right through them (it says "3 OF 12"). The chips above it filter by kind of place (the same kinds as the missions list, plus PERSONAL for your own addresses), and you can sort by distance or by time (newest first). Tap a picture's name to open the place on the map, and tap the picture for the full-screen view. The gallery never shows the original photograph, the blast or the video: only the finished picture.</p>
+  </div></details>
+  <details><summary>How do I share and save a picture?</summary><div>
+    <p>Under a picture in the gallery or in a place's snapshot there are buttons: <b>SHARE</b> sends a framed picture through your phone's share sheet, <b>SAVE</b> keeps it on your phone, <b>PRINT</b> prints it, <b>REPLAY</b> plays the blast again and <b>SAVE VIDEO</b> records the blast as a video you can keep and post. In your vault, the share button on the floor plan shares a picture of the level you are looking at.</p>
+  </div></details>
+  <details><summary>How do I share the map?</summary><div>
+    <p>On the SHARE tab: <b>SHARE LINK</b> copies a link to exactly what you are looking at (the place you searched for, the look, the exact view, and the place you have open) and opens your phone's share menu. <b>SAVE MAP</b> and <b>PRINT</b> make a Pip-Boy framed poster of the current map. Anyone opening the link sees the same map.</p>
+  </div></details>
+  <details><summary>What happens to the picture of my address?</summary><div>
+    <p>A street-level picture of an ordinary address is part of the public atlas of destroyed places: everyone who unlocks the same address sees the same picture, and it appears on a page of this site that search engines can find. Your name and email are never attached to it. The original street photo is shown straight from Google and is not stored by us. Your own home vault picture is the exception: it carries your vault number and stays private to you.</p>
+  </div></details>
+  <details><summary>A picture is not available for a place.</summary><div>
+    <p>Some places have no free photograph, and some addresses have no street imagery. In that case the picture tab says so and nothing is charged. If a picture cannot be made, or something goes wrong while it is being made, your caps are returned automatically. If a street address has no usable street picture, only the aftermath is made and 300 of the 400 caps are given back. When the day's picture-making limit has been reached, the vault projector is "down" and nothing is charged.</p>
+  </div></details>
+
+  <h2>LEADERBOARD AND PROGRESS: ATLAS</h2>
+  <details><summary>How does the leaderboard work?</summary><div>
+    <p>On the SHARE tab it ranks survivors by level, then by places discovered, then by total XP. It shows five rows at a time and scrolls through the top hundred; your own row is highlighted, and if you are lower down it tells you your place. Only survivors with a callsign are listed.</p>
+  </div></details>
+  <details><summary>What is Progress: Atlas?</summary><div>
+    <p>Above and below the leaderboard, Progress: Atlas shows how much of the plotted places in the world have a finished picture: the city the map is looking at, its state or region, its country and the whole earth (Earth Rendered). The figures change as you move the map. Under it are the top contributors in the world and in that city, five rows at a time. A contributor is a listed survivor with places discovered; someone with only their own vault is left out unless their home is itself a plotted place.</p>
+  </div></details>
+  <details><summary>What is Project: Atlas for a city?</summary><div>
+    <p>On a city's page you can unlock every address that other survivors have rendered in that city, now and in the future, for 4,400 caps. They then appear on your map, you can switch them on and off with the ATLAS switch for that city, and opening those addresses afterwards costs nothing. They are not counted in your % explored.</p>
+  </div></details>
+
+  <h2>WHAT THINGS COST IN CAPS</h2>
+  <details open><summary>The price list.</summary><div>
+    <p>One credit is 100 bottle caps.</p>
+    <table>
+      <tr><th>What</th><th>Cost</th></tr>
+      <tr><td>Picture of an ordinary place</td><td>100 caps</td></tr>
+      <tr><td>Picture of a permanent landmark</td><td>Free</td></tr>
+      <tr><td>Street-level picture of an address, including your own home</td><td>400 caps (300 come back if only the aftermath can be made)</td></tr>
+      <tr><td>Project: Atlas for one city</td><td>4,400 caps</td></tr>
+      <tr><td>FAST TRAVEL, search, AUTO-DISCOVER, every fight, replaying and re-viewing pictures, the gallery</td><td>Free</td></tr>
+      <tr><td>Rooms, furniture, guns, stim paks, Legendary Time, vacation vaults</td><td>Loot, not caps</td></tr>
+      <tr><td>A piece of loot you are short of, for any of those</td><td>400 caps a piece</td></tr>
+      <tr><td>Changing your vault number, your address or your callsign</td><td>Free</td></tr>
+    </table>
+    <p>Earning caps: <b>100 caps</b> for each level (200 at most in 24 hours), <b>400 caps</b> for clearing a whole city (once per city) and <b>500 caps</b> as the welcome gift. Buying caps is explained below.</p>
   </div></details>
 
   <h2>BOTTLE CAPS AND PURCHASES</h2>
   <details><summary>What are bottle caps?</summary><div>
-    <p>Caps are the wasteland's money. You spend them on snapshots. Your balance is shown in the Data tab, and next to the price when you unlock something.</p>
-  </div></details>
-  <details><summary>How do I earn caps?</summary><div>
-    <p>Reach new levels (100 caps each) and clear cities (400 caps each). The first sign-in from the app also gives 500 caps. Caps you earn this way are free.</p>
+    <p>Caps are the wasteland's money. You spend them on pictures and on Project: Atlas (see the price list above). Your balance is shown on the INVENTORY tab, and next to the price when you unlock something.</p>
   </div></details>
   <details><summary>How do I buy caps?</summary><div>
-    <p>When you are short on the unlock button, a window offers three packs: 400 caps for $0.99, 1,800 caps for $3.99 and 4,400 caps for $9.99. In the iPhone and iPad app, purchases are in-app purchases charged to your Apple ID. On the website, you pay by card, Apple Pay or Google Pay through our payment provider.</p>
+    <p>When you are short on an unlock button, a window offers three packs: 400 caps for $0.99, 1,800 caps for $3.99 and 4,400 caps for $9.99. In the iPhone and iPad app, purchases are in-app purchases charged to your Apple ID. On the website, you pay by card, Apple Pay or Google Pay through our payment provider.</p>
   </div></details>
   <details><summary>My purchase did not show up.</summary><div>
-    <p>It can take up to a minute. Close and reopen the app or reload the page and check the Data tab. If your caps still have not arrived, write to us with the email you signed in with and the receipt.</p>
-  </div></details>
-
-  <h2>REFUNDS</h2>
-  <details><summary>I was charged caps and did not get a snapshot.</summary><div>
-    <p>If a snapshot cannot be made, your caps are returned automatically. If you were charged and nothing was returned, write to us and we will put them back.</p>
-  </div></details>
-  <details><summary>How do I get a refund for a purchase?</summary><div>
-    <p><b>Bought in the iPhone or iPad app:</b> Apple handles the payment, so refunds go through Apple. Go to reportaproblem.apple.com, sign in with your Apple ID, find the purchase and choose Request a refund. Apple decides.</p>
-    <p><b>Bought on the website:</b> write to us at <a href="mailto:support@wastelandmaps.com">support@wastelandmaps.com</a> with the email you signed in with. Caps from a recent purchase that you have not spent can normally be refunded. Caps you have already spent on a snapshot cannot.</p>
+    <p>It can take up to a minute. Close and reopen the app or reload the page and check the INVENTORY tab. If your caps still have not arrived, write to us with the email you signed in with and the receipt.</p>
   </div></details>
   <details><summary>Do my caps expire?</summary><div>
     <p>No. Your caps stay on your account until you spend them.</p>
   </div></details>
 
+  <h2>REFUNDS</h2>
+  <details><summary>I was charged caps and did not get a picture.</summary><div>
+    <p>If a picture cannot be made, your caps are returned automatically. If you were charged and nothing was returned, write to us and we will put them back.</p>
+  </div></details>
+  <details><summary>How do I get a refund for a purchase?</summary><div>
+    <p><b>Bought in the iPhone or iPad app:</b> Apple handles the payment, so refunds go through Apple. Go to reportaproblem.apple.com, sign in with your Apple ID, find the purchase and choose Request a refund. Apple decides.</p>
+    <p><b>Bought on the website:</b> write to us at <a href="mailto:support@wastelandmaps.com">support@wastelandmaps.com</a> with the email you signed in with. Caps from a recent purchase that you have not spent can normally be refunded. Caps you have already spent cannot.</p>
+  </div></details>
+
   <h2>YOUR ACCOUNT</h2>
   <details><summary>How do I delete my account?</summary><div>
-    <p>Open the Data tab, scroll to the bottom and choose Delete my account, then confirm. This permanently removes your account, caps, loot, guns, home and your own places. It cannot be undone.</p>
+    <p>On the INVENTORY tab, scroll to the bottom and choose Delete my account. We email you a link; opening that link confirms the deletion (this keeps anyone else from deleting your account). It permanently removes your account, caps, loot, guns, home, vaults and your own places, and it cannot be undone.</p>
   </div></details>
   <details><summary>Where is the rate-this-app popup from?</summary><div>
     <p>In the iPhone and Android apps, after a few minutes of use you are asked once whether you are enjoying WastelandMaps, and then again about once a week until you tap a star. Tapping a star opens the store's own review page. NOT NOW closes it until next week. It never appears on the website or while you are navigating.</p>
