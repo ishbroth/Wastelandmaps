@@ -99,7 +99,7 @@ export const RELOAD_SECONDS = RELOAD_STEPS * AVERAGE_STEP_SECONDS;
 const SNIPER_ONLY_STEPS = 2;
 export function reachStep(w: Weapon): number {
   if (w.id === 'm79' || w.id === 'missile' || w.id === 'fatman') return 0;
-  if (w.id.startsWith('m82') || w.id === 'model70' || w.id === 'rem700' || w.id === 'svd') return 0; // the sniper rifles
+  if (w.id.startsWith('m82') || w.id === 'model70' || w.id === 'rem700' || w.id === 'laserrifle') return 0; // the sniper rifles
   if (w.id === 'aa12' || w.id === 'flamethrower') return SNIPER_ONLY_STEPS + 1;
   return SNIPER_ONLY_STEPS; // pistols, dual pistols, the other automatics, the Gatling Laser
 }
@@ -147,7 +147,7 @@ export interface Enemy {
 }
 
 export interface Effect {
-  kind: 'explosion' | 'spark' | 'flame' | 'muzzle' | 'nuke' | 'laser';
+  kind: 'explosion' | 'spark' | 'flame' | 'muzzle' | 'nuke' | 'laser' | 'plasma' | 'rifle';
   u: number;
   v: number;
   /** Radius in the picture's widths (explosions, flames). */
@@ -681,11 +681,12 @@ export class Game {
       if (first === 'R') this.recoilR = 1; else this.recoilL = 1;
       this.effects.push({ kind: 'muzzle', u: first === 'R' ? 0.66 : 0.34, v: 1.02, size: 0.03, t: 0, life: 0.07 });
       this.startHand = second;
-      this.delayed.push({ t: 0.09, run: () => {
+      this.delayed.push({ t: 0.24, run: () => {
         if (this.outcome !== 'fighting') return;
         if (second === 'R') this.recoilR = 1; else this.recoilL = 1;
         this.effects.push({ kind: 'muzzle', u: second === 'R' ? 0.66 : 0.34, v: 1.02, size: 0.03, t: 0, life: 0.07 });
         this.bullet(w, u, v, aspect, ratio, 1);
+        this.shake = Math.max(this.shake, 0.35);
         this.dualShot++;
       } });
       this.dualShot++;
@@ -709,6 +710,7 @@ export class Game {
       return u >= l - pad && u <= r + pad && v >= t - pad && v <= b + pad;
     };
     const near = reachStep(w);
+    if (w.energy) this.effects.push({ kind: w.energy === 'plasma' ? 'plasma' : 'rifle', u, v, size: w.energy === 'plasma' ? 0.03 : 0.012, t: 0, life: w.energy === 'plasma' ? 0.28 : 0.2 });
     const hit = this.alive.filter((e) => e.step >= near).filter(inBox).sort((a, b) => b.v - a.v);
     if (hit.length === 0) {
       this.effects.push({ kind: 'spark', u, v, size: 0.012, t: 0, life: 0.2 });

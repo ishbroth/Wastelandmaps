@@ -41,8 +41,8 @@ interface Hud {
 
 /** How far each gun's picture leans to the left of straight up (degrees): they were drawn held across the body, and are turned back toward the screen. */
 const GUN_LEAN: Record<string, number> = {
-  sw29: 44, m1911: 15, deagle: 45, sw500: 38, uzi: 50, mp5: 33, ak47: -12, m249: 28, aa12: 52,
-  model70: 50, rem700: 35, svd: 38, m82: 60, m82x: 60, flamethrower: 20, m79: 30, gatlaser: 30, missile: 8, fatman: 25,
+  sw29: 44, pipepistol: 40, m1911: 15, deagle: 45, plasma: 30, sw500: 38, uzi: 50, piperifle: 30, mp5: 33, ak47: -12, m249: 28, aa12: 52,
+  model70: 50, rem700: 35, svd: 38, laserrifle: 38, m82: 60, m82x: 60, flamethrower: 20, m79: 30, gatlaser: 30, missile: 8, fatman: 25,
 };
 
 /** Placeholder colors for an enemy whose art is missing. */
@@ -283,8 +283,8 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
       const w = (pointer.current.y - v.y) / v.h;
       const weapon = g.weapon;
       if (g.fire(u, w, picture.naturalWidth / picture.naturalHeight, ratioOf)) {
-        if (weapon?.dual) window.setTimeout(() => playSound('pistol', sound), 90);
-        if (weapon) playSound(weapon.shotgun ? 'shotgun' : weapon.beam ? 'automatic' : weapon.splash && !weapon.auto ? 'explosive' : weapon.auto && weapon.splash ? 'flame' : (g.selected as 'pistol' | 'automatic' | 'sniper'), sound);
+        if (weapon?.dual) window.setTimeout(() => playSound('pistolBig', sound), 240);   // (pow ... POW)
+        if (weapon) playSound(weapon.energy === 'plasma' ? 'plasma' : weapon.energy === 'laser' ? 'laser' : weapon.shotgun ? 'shotgun' : weapon.beam ? 'automatic' : weapon.splash && !weapon.auto ? 'explosive' : weapon.auto && weapon.splash ? 'flame' : (g.selected as 'pistol' | 'automatic' | 'sniper'), sound);
         if (weapon) buzz(weapon.beam ? 'automatic' : weapon.splash && !weapon.auto ? 'explosive' : weapon.auto && weapon.splash ? 'flame' : (g.selected as 'pistol' | 'automatic' | 'sniper'));
       }
     };
@@ -422,6 +422,28 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
           const bl = ctx.createRadialGradient(fxx, fxy, 0, fxx, fxy, Math.max(8, fx.size * vw * 0.9));
           bl.addColorStop(0, 'rgba(255,255,255,0.95)'); bl.addColorStop(0.35, 'rgba(255,90,60,0.6)'); bl.addColorStop(1, 'rgba(255,20,10,0)');
           ctx.fillStyle = bl; ctx.beginPath(); ctx.arc(fxx, fxy, Math.max(8, fx.size * vw * 0.9), 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        } else if (fx.kind === 'plasma') {
+          // a bolt of green plasma: a glowing streak from the muzzle to where it struck, and a green splash there
+          const mx = vx + vw * 0.5, my = vy + vh * 1.0;
+          ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = Math.max(0, 1 - p);
+          ctx.strokeStyle = 'rgba(40,255,110,0.5)'; ctx.lineWidth = Math.max(6, vw * 0.02); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(fxx, fxy); ctx.stroke();
+          ctx.strokeStyle = 'rgba(200,255,220,0.95)'; ctx.lineWidth = Math.max(2, vw * 0.006); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(fxx, fxy); ctx.stroke();
+          const rr = Math.max(10, vw * 0.045 * (0.5 + p));
+          const bl = ctx.createRadialGradient(fxx, fxy, 0, fxx, fxy, rr);
+          bl.addColorStop(0, 'rgba(230,255,235,0.95)'); bl.addColorStop(0.4, 'rgba(60,255,120,0.6)'); bl.addColorStop(1, 'rgba(20,200,80,0)');
+          ctx.fillStyle = bl; ctx.beginPath(); ctx.arc(fxx, fxy, rr, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        } else if (fx.kind === 'rifle') {
+          // the laser sniper rifle: one thin, hard red beam from the muzzle to the mark, with a small hot point where it lands
+          const mx = vx + vw * 0.5, my = vy + vh * 1.0;
+          ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = Math.max(0, 1 - p * p);
+          ctx.strokeStyle = 'rgba(255,30,30,0.45)'; ctx.lineWidth = Math.max(3, vw * 0.009); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(fxx, fxy); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,225,215,1)'; ctx.lineWidth = Math.max(1, vw * 0.0026); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(fxx, fxy); ctx.stroke();
+          const rr = Math.max(6, vw * 0.02);
+          const bl = ctx.createRadialGradient(fxx, fxy, 0, fxx, fxy, rr);
+          bl.addColorStop(0, 'rgba(255,255,255,0.95)'); bl.addColorStop(0.4, 'rgba(255,70,50,0.55)'); bl.addColorStop(1, 'rgba(255,20,10,0)');
+          ctx.fillStyle = bl; ctx.beginPath(); ctx.arc(fxx, fxy, rr, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         } else if (fx.kind === 'flame') {
           for (let i = 0; i < 5; i++) {

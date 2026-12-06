@@ -64,7 +64,7 @@ function shotgun(c: AudioContext) {
   window.setTimeout(() => { burst(c, 0.38, 0.95, 2800, 0.08); burst(c, 0.12, 0.6, 7000, 0.3); }, 150);
 }
 
-export type SoundKind = 'shotgun' | 'pistol' | 'automatic' | 'sniper' | 'explosive' | 'flame' | 'boom' | 'hurt' | 'kill' | 'empty' | 'reloadOut' | 'reloadIn';
+export type SoundKind = 'shotgun' | 'pistol' | 'pistolBig' | 'plasma' | 'laser' | 'automatic' | 'sniper' | 'explosive' | 'flame' | 'boom' | 'hurt' | 'kill' | 'empty' | 'reloadOut' | 'reloadIn';
 
 export function playSound(kind: SoundKind, on: boolean) {
   if (!on) return;
@@ -73,6 +73,9 @@ export function playSound(kind: SoundKind, on: boolean) {
   switch (kind) {
     case 'shotgun': return shotgun(c);
     case 'pistol': return burst(c, 0.16, 0.5, 5200, 0.2);
+    case 'pistolBig': return burst(c, 0.3, 0.85, 3400, 0.12);
+    case 'plasma': return burst(c, 0.24, 0.55, 2400, 0.04);
+    case 'laser': return burst(c, 0.34, 0.6, 9000, 0.02);
     case 'automatic': return burst(c, 0.09, 0.4, 6500, 0.3);
     case 'sniper': return burst(c, 0.45, 0.7, 3600, 0.08);
     case 'explosive': return burst(c, 0.5, 0.6, 1800, 0.15);

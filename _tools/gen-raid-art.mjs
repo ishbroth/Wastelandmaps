@@ -55,6 +55,10 @@ const GUNS = {
   m79: GUN('an M79 grenade launcher with a short wooden stock and a fat single barrel'),
   missile: GUN('an M72 LAW rocket launcher, a long olive-drab tube held on the shoulder'),
   gatlaser: GUN('a Fallout Gatling Laser: a heavy rotary energy weapon with six glowing red lenses on a rotating barrel cluster, a big battery pack and chunky metal housing'),
+  pipepistol: GUN('a Fallout pipe revolver: a crude home-made six-shot revolver built from a rusty pipe barrel, a bolted-on cylinder made from scrap, duct-taped wooden grip and exposed hammer, scratched, scrappy and handmade'),
+  piperifle: GUN('a Fallout automatic pipe rifle: a crude home-made rifle built from a long rusty pipe barrel on a rough wooden stock with scrap-metal receiver, a pipe-and-sheet-metal magazine, wire and duct tape, scratched and scrappy, handmade'),
+  plasma: GUN('a Fallout plasma pistol: a chunky retro-futuristic pre-war energy pistol with a pale grey and rust casing, a glowing green plasma coil visible along the top and a green glowing emitter tip, a fat battery grip'),
+  laserrifle: GUN('a Fallout laser sniper rifle: a long sleek pre-war energy rifle with a scope, a red glowing focusing lens at the front of a long emitter barrel, a skeletal stock, pale grey metal with scuffs and rust, a red glowing power cell'),
   fatman: GUN('a Fallout Fat Man mini-nuke launcher, a bulky catapult-like launcher loaded with a small nuclear warhead'),
 };
 
