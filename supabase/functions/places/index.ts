@@ -4,15 +4,24 @@
 // POST { action: 'suggest', input, token? }  ->  { suggestions: [{ id, text, main, secondary, types }] }
 // POST { action: 'details', id }             ->  { id, name, address, lat, lng, types }
 // Needs the secret GOOGLE_PLACES_KEY (the maps key). Deploy: supabase functions deploy places
-import { corsHeaders, reply } from '../_shared/common.ts';
+import { corsHeaders, reply, serviceClient } from '../_shared/common.ts';
 
 const SITE = 'https://wastelandmaps.com/';
 const KEY = Deno.env.get('GOOGLE_PLACES_KEY') ?? '';
+/** Lookups a day: one caller, and everybody. */
+const PER_CALLER_DAY = 800, ALL_DAY = 30000;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });
   if (req.method !== 'POST') return reply(req, { error: 'POST only' }, 405);
   if (!KEY) return reply(req, { error: 'not_set_up' }, 503);
+  // a daily cap: each caller (by address) a few hundred lookups, and everybody together a few thousand; beyond that the app asks Google's own library as before
+  {
+    const who = (req.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim().slice(0, 64) || 'unknown';
+    const db = serviceClient();
+    const [mine, all] = await Promise.all([db.rpc('places_hit', { p_who: 'ip:' + who }), db.rpc('places_hit', { p_who: 'all' })]);
+    if (Number(mine.data ?? 0) > PER_CALLER_DAY || Number(all.data ?? 0) > ALL_DAY) return reply(req, { error: 'cap' }, 429);
+  }
   const b = (await req.json().catch(() => ({}))) as { action?: string; input?: unknown; token?: unknown; id?: unknown };
   if (b.action === 'suggest') {
     const input = typeof b.input === 'string' ? b.input.trim().slice(0, 120) : '';
