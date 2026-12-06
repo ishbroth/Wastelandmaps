@@ -1141,7 +1141,7 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [!!nav]);
   // the voice: the first instruction of a route, every new turn, and the turn again when it is close
-  const spoken = useRef<{ route: unknown; step: number; near: boolean; rerouting: boolean } | null>(null);
+  const spoken = useRef<{ route: unknown; step: number; near: boolean; far: boolean; rerouting: boolean } | null>(null);
   const arriving = useRef(false);
   const arrivingHold = useRef(false);
   useEffect(() => {
@@ -1157,22 +1157,24 @@ export default function App() {
     const next = nav.route.steps[nav.step + 1]?.text ?? 'Continue to your destination';
     const plain = spokenInstruction(next);
     const lower = plain.charAt(0).toLowerCase() + plain.slice(1);
+    // (joining a route says only where it goes: the turns are announced as they come, once ahead and once close, never as a running count down)
     if (!said || said.route !== nav.route) {
-      speak(`${said ? (nav.walking ? 'Walking directions.' : 'Route updated.') : `Navigation online. Destination: ${nav.spot.name}.`} ${nav.toTurn !== null ? `In ${spokenDistance(nav.toTurn, nav.walking)}, ` : ''}${lower}.`);
-      spoken.current = { route: nav.route, step: nav.step, near: false, rerouting: false };
+      speak(`${said ? (nav.walking ? 'Walking directions.' : 'Route updated.') : `Navigation online. Destination: ${nav.spot.name}.`}`);
+      spoken.current = { route: nav.route, step: nav.step, near: false, far: false, rerouting: false };
       return;
     }
     // the last step's words ('destination on the left') are not said as it begins and no 'now' is said for it: 'ahead' is said as the end nears and 'arrived' only on arriving
     const endNext = /destination|^arrive|you have arrived/i.test(next);
-    if (said.step !== nav.step) {
-      if (endNext) { spoken.current = { ...said, step: nav.step, near: true }; return; }
-      speak(`${nav.toTurn !== null && nav.toTurn > (nav.walking ? 50 : 120) ? `In ${spokenDistance(nav.toTurn, nav.walking)}, ` : ''}${lower}.`);
-      spoken.current = { ...said, step: nav.step, near: false };
-      return;
-    }
-    if (!endNext && !said.near && nav.toTurn !== null && nav.toTurn < (nav.walking ? 16 : 38)) {
-      speak(`${plain}. Now.`);
-      spoken.current = { ...said, near: true };
+    if (said.step !== nav.step) { spoken.current = { ...said, step: nav.step, near: endNext, far: endNext }; return; }
+    if (endNext || nav.toTurn === null) return;
+    const big = !nav.walking && /exit|ramp|merge|highway|freeway|interstate|I-d|US-d|SR-d|turnpike/i.test(next);
+    const nearAt = nav.walking ? 25 : big ? 150 : 46;   // about 150 feet for a turn, half a mile ahead for a highway exit
+    if (!said.near && nav.toTurn <= nearAt) {
+      speak(`In ${nearAt <= 50 ? (nav.walking ? 'a few steps' : '150 feet') : 'five hundred feet'}, ${lower}.`);
+      spoken.current = { ...said, near: true, far: true };
+    } else if (big && !said.far && nav.toTurn <= 805 && nav.toTurn > nearAt + 80) {
+      speak(`In half a mile, ${lower}.`);
+      spoken.current = { ...said, far: true };
     }
   }, [nav]);
   const skipHome = useCallback(async () => {

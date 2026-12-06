@@ -1752,3 +1752,7 @@ html[data-look='pipboy'] .rm-vh-mix.can { color: #7dffb0; }
 .rm-quick.rm-quick-in { flex-wrap: nowrap; }
 .rm-quick.rm-quick-in .rm-track { flex: 1 1 auto; text-align: center; padding: 4px 10px; }
 .rm-quick.rm-quick-in .rm-icon-toggle { width: 46px; height: 28px; flex: 0 0 auto; }
+
+/* navigating: the turn bubble sits right at the top of the map (the screen already clears the notch), and its small print is bright green, not dim */
+.rm-app.rm-navigating .rm-nav { top: 4px; }
+.rm-nav-text i, .rm-nav-foot small, .rm-nav-bottom small { color: var(--ink); }

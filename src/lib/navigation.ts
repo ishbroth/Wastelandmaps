@@ -176,8 +176,9 @@ export function progressAlong(route: NavRoute, pos: LatLng): Progress {
 export function snapToRoute(route: NavRoute, pos: LatLng, within = 28): { point: LatLng; off: number } | null {
   const ky = 110_540, kx = 111_320 * Math.cos((pos.lat * Math.PI) / 180);
   let best: { point: LatLng; d: number } | null = null;
-  for (const st of route.steps) {
-    const pts = st.path.length > 0 ? st.path : [st.start, st.end];
+  // the whole drawn route when there is one (every curve of it), else the steps' own paths
+  const lines: LatLng[][] = route.path.length > 1 ? [route.path] : route.steps.map((st) => (st.path.length > 0 ? st.path : [st.start, st.end]));
+  for (const pts of lines) {
     for (let j = 0; j + 1 < pts.length; j++) {
       const ax = (pts[j].lng - pos.lng) * kx, ay = (pts[j].lat - pos.lat) * ky, bx = (pts[j + 1].lng - pos.lng) * kx, by = (pts[j + 1].lat - pos.lat) * ky;
       const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
