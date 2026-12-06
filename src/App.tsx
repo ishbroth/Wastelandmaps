@@ -1359,7 +1359,7 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [message, nav, restLine]);
   const endNavigation = useCallback(() => {
-    if (navRef.current) { speak('Navigation terminated.'); buzz('hurt'); } // the voice and a heavy-then-lighter thump together
+    if (navRef.current) { arriving.current = true; window.setTimeout(() => { arriving.current = false; }, 3500); speak('Navigation terminated.'); buzz('hurt'); }   // (the words are not cut off by the navigation closing) // the voice and a heavy-then-lighter thump together
     setNav(null);
     navRef.current = null;
   }, []);
@@ -1468,8 +1468,7 @@ export default function App() {
         navRef.current = null;
         const place = locationsRef.current.find((l) => l.id === spot.id);
         if (place) markFound([place], here);
-        setSceneStart('scene');
-        setSceneId(spot.id);
+        setSelectedId(spot.id);   // (back on the map with the place's own small card open: not into its scene)
       }, 4500);
       return;
     }

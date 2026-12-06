@@ -55,7 +55,7 @@ export default function NavBanner({ destination, instruction, toTurn, remaining,
               <path d="M12.6 8.6 11 14.2M12.6 9.6 9.2 12.4M12.8 9.6l3.6 2.4M11 14.2l-3 7M11 14.2l3.4 3.2.8 4" />
             </svg>
           </button>
-          <button type="button" className="rm-btn rm-nav-end" onClick={onEnd}>END</button>
+          <button type="button" className={'rm-btn rm-nav-end' + (remaining === 0 && toTurn === 0 ? ' rm-nav-arrived' : '')} onClick={onEnd}>{remaining === 0 && toTurn === 0 ? 'ARRIVED' : 'END'}</button>
         </span>
       </div>
     </>

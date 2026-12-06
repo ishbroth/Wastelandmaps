@@ -1756,3 +1756,6 @@ html[data-look='pipboy'] .rm-vh-mix.can { color: #7dffb0; }
 /* navigating: the turn bubble sits right at the top of the map (the screen already clears the notch), and its small print is bright green, not dim */
 .rm-app.rm-navigating .rm-nav { top: 4px; }
 .rm-nav-text i, .rm-nav-foot small, .rm-nav-bottom small { color: var(--ink); }
+
+/* arrived: the END button becomes a big ARRIVED one for the few seconds before the road closes */
+.rm-nav-bottom .rm-btn.rm-nav-arrived { font-size: 32px; padding: 12px 34px; }
