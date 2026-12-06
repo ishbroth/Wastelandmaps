@@ -138,7 +138,7 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
     <div className="rm-search">
       {formEl(input, false)}
       {!phone && !off && listsEl}
-      <div className="rm-quick">
+      <div className={`rm-quick${onSignIn ? '' : ' rm-quick-in'}`}>
         <button type="button" className={`rm-track${tracking ? ' on' : ''}`} aria-pressed={tracking} onClick={onToggleTracking} title="Discover places automatically when you are near them">
           {tracking ? '◉ AUTO-DISCOVER ON' : '○ AUTO-DISCOVER OFF'}
         </button>

@@ -255,7 +255,6 @@ export function AccountPanel({ account, metroRows, onChangeHome, onAccount }: {
         <div className="rm-level-bar" role="progressbar" aria-valuemin={0} aria-valuemax={level.needed} aria-valuenow={level.into} aria-label={`Progress to level ${level.level + 1}`}>
           <div style={{ width: `${Math.min(100, Math.round((level.into / level.needed) * 100))}%` }} />
         </div>
-        <p className="rm-fine">{level.toGo} XP to level {level.level + 1}</p>
       </div>
       <div className="rm-acct-who">
         <span>{account.email}{callsign && <small className="rm-acct-callsign">{callsign}</small>}</span>
