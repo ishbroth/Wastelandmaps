@@ -1724,3 +1724,17 @@ html[data-look='pipboy'] .rm-vh-mix.can { color: #7dffb0; }
 .rm-takeover-layer .rm-clear { width: 30px; height: 36px; padding: 0; border: none; border-radius: 0; background: none; font-size: 30px; color: var(--ink-dim); }
 .rm-takeover-layer .rm-search-row .rm-btn { flex: none; margin-right: 0; padding: 8px 10px; font-size: 16px; letter-spacing: 1px; }
 .rm-search .rm-clear { width: 26px; border: none; border-radius: 0; background: none; font-size: 26px; }
+
+/* the profile: the text a bit larger, the vault number on its own line above the address (bright like the callsign), and the caps centred under it */
+.rm-acct-who { font-size: 16px; }
+.rm-acct-who .rm-acct-callsign { font-size: 17px; }
+.rm-acct-homebox { display: flex; flex-direction: column; gap: 2px; }
+.rm-acct-home .rm-acct-homebox span { font-size: 14px; letter-spacing: 0.5px; }
+.rm-acct-vaultno { color: var(--ink); text-shadow: 0 0 6px var(--glow); font-family: inherit; font-weight: 700; font-size: 16px; letter-spacing: 1.5px; }
+.rm-acct-capsrow { justify-content: center; }
+@media (max-width: 960px) {
+  .rm-acct-who { font-size: 14px; }
+  .rm-acct-who .rm-acct-callsign { font-size: 15px; }
+  .rm-acct-home .rm-acct-homebox span { font-size: 13px; }
+  .rm-acct-vaultno { font-size: 14px; }
+}

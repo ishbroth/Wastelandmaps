@@ -75,3 +75,9 @@ export function onFaceIdOffer(callback: (offer: { email: string; password: strin
   window.addEventListener(OFFER, handler);
   return () => window.removeEventListener(OFFER, handler);
 }
+
+// Signing out on purpose: the sign-in with Face ID must not open by itself and sign straight back in; it waits for the button.
+const OUT = 'wastelandmaps:signed-out';
+export const markSignedOut = (): void => { try { localStorage.setItem(OUT, '1'); } catch { /* fine */ } };
+export const clearSignedOut = (): void => { try { localStorage.removeItem(OUT); } catch { /* fine */ } };
+export const signedOutByChoice = (): boolean => { try { return localStorage.getItem(OUT) === '1'; } catch { return false; } };

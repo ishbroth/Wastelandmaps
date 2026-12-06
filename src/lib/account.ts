@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { STARTING_ARSENAL, type Arsenal, type WeaponClass } from './raid/weapons';
 import type { LootBag, LootId } from './raid/loot';
 import type { VaultHome } from './vaultHome';
-import { forgetFaceId, offerFaceId, readFaceId } from './faceid';
+import { forgetFaceId, offerFaceId, readFaceId, clearSignedOut, markSignedOut } from './faceid';
 import { fetchSite } from './siteData';
 
 const URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? 'https://tdwikatzogfwfssyzmlw.supabase.co';
@@ -225,6 +225,7 @@ export function useAccount(): Account {
     });
     const arrivedByLink = /access_token=|[?&]code=/.test(window.location.href);
     const { data } = db().auth.onAuthStateChange((event, next) => {
+      if (event === 'SIGNED_IN') clearSignedOut();
       if (event === 'SIGNED_IN' && arrivedByLink && next) void claimSession();
       setSession(next);
       void load(next);
@@ -387,7 +388,7 @@ export async function recoverSession(): Promise<void> {
   if (error || !data.session) await db().auth.signOut();
 }
 
-export const signOut = () => db().auth.signOut();
+export const signOut = () => { markSignedOut(); return db().auth.signOut(); };
 
 /** Starts the Stripe checkout for a pack and sends the browser there. */
 export async function buyPack(pack: string = 'caps400'): Promise<string | null> {

@@ -266,11 +266,11 @@ export function AccountPanel({ account, metroRows, onChangeHome, onAccount }: {
       </div>
       {editing && <AccountEdit account={account} callsign={callsign} onChangeHome={onChangeHome} onDone={(changed) => { setEditing(false); if (changed) { void myCallsign().then(setCallsign); void account.refresh(); } }} />}
       <div className="rm-acct-credits rm-acct-home">
-        <div><span>{account.home?.address ? `${account.home.vaultNumber !== undefined ? `VAULT ${String(account.home.vaultNumber).padStart(4, '0')} · ` : ''}${account.home.address}` : 'Home not set'}</span></div>
+        <div className="rm-acct-homebox">{account.home?.address ? <>{account.home.vaultNumber !== undefined && <b className="rm-acct-vaultno">VAULT {String(account.home.vaultNumber).padStart(4, '0')}</b>}<span>{account.home.address}</span></> : <span>Home not set</span>}</div>
         {!account.home?.address && <button type="button" className="rm-btn rm-btn-ghost" onClick={onChangeHome}>SET HOME</button>}
       </div>
-      <div className="rm-acct-credits">
-        <div><b className="rm-caps-big"><CapIcon />{account.credits === null ? '…' : (caps(account.credits) + account.loose).toLocaleString('en-US')}</b> <span>CAPS</span></div>
+      <div className="rm-acct-credits rm-acct-capsrow">
+        <div><b className="rm-caps-big"><CapIcon />{account.credits === null ? '…' : (caps(account.credits) + account.loose).toLocaleString('en-US')}</b></div>
       </div>
       <Packs onBought={() => void account.refresh()} />
 

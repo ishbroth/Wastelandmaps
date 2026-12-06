@@ -12,11 +12,12 @@ const chrome = spawn(CH, ['--headless=new', '--use-gl=angle', '--use-angle=swift
 let tabs; for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 400)); try { tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if (tabs.some((t) => t.type === 'page')) break; } catch { /* */ } }
 const ws = new WebSocket(tabs.find((t) => t.type === 'page').webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
 let id = 0; const pending = new Map();
-ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.method === 'Runtime.exceptionThrown') console.log('EXC', (d.params.exceptionDetails.exception?.description || '').slice(0, 200)); if (d.id && pending.has(d.id)) { pending.get(d.id)(d.result ?? d.error); pending.delete(d.id); } };
+const netIds = new Map();
+ws.onmessage = (m) => { const d = JSON.parse(m.data); if (process.env.NET && d.method === 'Network.responseReceived' && d.params.response.url.includes('/functions/v1/')) { netIds.set(d.params.requestId, d.params.response.url.split('/').pop() + ' ' + d.params.response.status); } if (process.env.NET && d.method === 'Network.loadingFinished' && netIds.has(d.params.requestId)) { const tag = netIds.get(d.params.requestId); send('Network.getResponseBody', { requestId: d.params.requestId }).then((b) => console.log('NET', tag, String(b?.body).slice(0, 140))); } if (d.method === 'Runtime.exceptionThrown') console.log('EXC', (d.params.exceptionDetails.exception?.description || '').slice(0, 200)); if (d.id && pending.has(d.id)) { pending.get(d.id)(d.result ?? d.error); pending.delete(d.id); } };
 const send = (method, params = {}) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params })); });
 const ev = async (e) => (await send('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }))?.result?.value;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-await send('Page.enable'); await send('Runtime.enable');
+await send('Page.enable'); if (process.env.NET) await send('Network.enable'); await send('Runtime.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: process.env.DESKTOP ? 1 : 3, mobile: !process.env.DESKTOP });
 await send('Emulation.setTouchEmulationEnabled', { enabled: !process.env.DESKTOP });
 const [lat, lng] = geo.split(',').map(Number);

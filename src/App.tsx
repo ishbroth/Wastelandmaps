@@ -6,7 +6,7 @@ import AccountModal from './components/AccountModal';
 import ResetVaultNumber from './components/ResetVaultNumber';
 import FaceIdOffer from './components/FaceIdOffer';
 import { loadNavHistory, pushNavHistory } from './lib/navHistory';
-import { savedFaceIds } from './lib/faceid';
+import { signedOutByChoice, savedFaceIds } from './lib/faceid';
 import SceneModal from './components/SceneModal';
 import StreetWalk from './components/StreetWalk';
 import BinocButton from './components/BinocButton';
@@ -366,7 +366,7 @@ export default function App() {
   useEffect(() => {
     if (autoFaceTried.current || !isNative() || !accountsEnabled || !account.loaded || account.session) return;
     autoFaceTried.current = true;
-    if (savedFaceIds().length > 0) { setAccountAuto(true); setAccountOpen(true); }
+    if (savedFaceIds().length > 0 && !signedOutByChoice()) { setAccountAuto(true); setAccountOpen(true); }   // (not after signing out on purpose: then the check waits for the button)
   }, [account.loaded, account.session]);
   /** Anything about the account: signed out, the sign-in; signed in, the Data tab (credits, packs, home, sign out and delete are all there). */
   const openAccount = useCallback(() => {
@@ -549,13 +549,15 @@ export default function App() {
   /** Marks places as discovered (filled in on the map) and remembers them in this browser, per city. */
   /** The addresses of their own being discovered right now (so one visit is not counted twice while the answer is on its way). */
   const discovering = useRef(new Set<string>());
+  /** The account's found places have been read (until then an address of theirs already found must not be announced as new). */
+  const foundLoaded = useRef(false);
   const markFound = useCallback((all: Location[], onFoot?: LatLng) => {
     // an address they travelled to goes on their own map (when signed in) and nowhere else
     for (const mine of all.filter((p) => p.personal)) {
       const who = accountRef.current?.session;
       const kept = accountRef.current?.personal.some((q) => personalId(q.placeId) === mine.id);
       // the home too has to be reached once (unless they were standing there when they chose it); a saved place whose snapshot was unlocked is the same
-      if ((kept && foundRef.current.some((f) => f.id === mine.id)) || discovering.current.has(mine.id)) continue;
+      if ((kept && (!foundLoaded.current || foundRef.current.some((f) => f.id === mine.id))) || discovering.current.has(mine.id)) continue;
       if (!who) {
         setToast('SIGN IN TO KEEP THIS PLACE ON YOUR PERSONAL MAP');
       } else {
@@ -889,6 +891,7 @@ export default function App() {
       const local = foundRef.current.filter((f) => !have.has(f.id));
       if (local.length > 0) void saveFoundPlaces(userId, local); // found before signing in
       foundRef.current = [...local, ...list];
+      foundLoaded.current = true;
       setFound(foundRef.current);
       const next = new Set(visitedRef.current);
       list.forEach((f) => next.add(f.id));
@@ -932,7 +935,7 @@ export default function App() {
     return () => { window.removeEventListener('online', send); off?.(); };
   }, [userId]);
   useEffect(() => {
-    if (!userId) { foundRef.current = []; setFound([]); }
+    if (!userId) { foundRef.current = []; foundLoaded.current = false; setFound([]); }
   }, [userId]);
 
   // opening the page: the country this device is in (North America if unknown), or, signed in, exactly where the map was left
