@@ -35,6 +35,7 @@ await sleep(+wait);
 const shot = async (file) => { const s = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(file, Buffer.from(s.data, 'base64')); console.log('saved', file); };
 for (const st of steps) {
   if (st.startsWith('shot:')) { await shot(st.slice(5)); continue; }
+  if (st.startsWith('tap:')) { const rc = await ev(`(()=>{const e=[...document.querySelectorAll('button')].find(b=>new RegExp(${JSON.stringify(st.slice(4))}).test(b.textContent.trim())); if(!e) return null; const r=e.getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]})()`); if (rc) { for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: rc[0], y: rc[1], button: 'left', clickCount: 1 }); console.log('tapped', st.slice(4)); } else console.log('no such button', st.slice(4)); await sleep(1500); continue; }
   if (st.startsWith('wait:')) { await sleep(+st.slice(5)); continue; }
   const r = await ev(st); if (r !== undefined) console.log(String(r).slice(0, 200)); await sleep(1500);
 }
