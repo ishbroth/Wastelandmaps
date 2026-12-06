@@ -132,6 +132,10 @@ export default function App() {
   const [nav, setNav] = useState<{ spot: Spot; route: NavRoute | null; step: number; toTurn: number | null; remaining: number | null; busy: string; /** Walking directions (the person tapped the walking man); driving ones otherwise. */ walking?: boolean } | null>(null);
   const navRef = useRef(nav);
   const offStreak = useRef(0);
+  const nearStreak = useRef(0);
+  /** The speed from the last two readings (metres a second). */
+  const fixSpeed = useRef(0);
+  const lastRaw = useRef<{ p: LatLng; t: number } | null>(null);
   const shownFix = useRef<LatLng | null>(null);
   // when the YOU marker has been taken away (a new scan with no position, say), the next reading puts it back, however near it is to where it last was
   const playerNow = useRef<LatLng | null>(null);
@@ -1435,10 +1439,12 @@ export default function App() {
   }, [tracking, say, sound, openFlights, openFerries]);
 
   /** Every new position while navigating: the next turn, the distance left, rerouting if you left the road, and arriving. */
-  const onNavFix = useCallback(async (here: LatLng) => {
+  /** `here` is where the mark is drawn (on the road, when driving); `raw` is what the phone said, and `acc` how sure it was (metres): the road left behind or a road beside it is told from the raw reading. */
+  const onNavFix = useCallback(async (here: LatLng, raw: LatLng = here, acc = 15) => {
     const n = navRef.current;
     if (!n?.route) return;
     const p = progressAlong(n.route, here);
+    const rawOff = progressAlong(n.route, raw).off;
     const toDestination = distanceMeters(here, n.spot.position);
     const foot = !!n.walking;
     if (toDestination < (foot ? 20 : 45) && p.remaining < (foot ? 16 : 28)) {
@@ -1480,9 +1486,13 @@ export default function App() {
       return;
     }
     // off the road for three position readings in a row (a single stray reading is not a wrong turn), and not more than once every 25 seconds
-    offStreak.current = p.off > (foot ? 30 : 90) ? offStreak.current + 1 : 0;
-    if (offStreak.current >= 3 && Date.now() - lastReroute.current > 25_000) {
-      offStreak.current = 0;
+    // driving: a clear miss (two readings), or a road running beside the plotted one (a service road next to a highway, the next street over, an exit that has been taken: a few lanes off) told by staying that far
+    // off for several readings; a loose reading (a block or worse) says little either way. Walking: held to a tight line, since a walker's path is exact.
+    const poor = acc > 120, speed = Math.max(0, fixSpeed.current);
+    const far = foot ? Math.max(12, Math.min(30, acc * 1.2)) : Math.max(30, Math.min(75, acc * 1.8)), near = foot ? 0 : Math.max(12, Math.min(26, acc));
+    if (!poor) { offStreak.current = rawOff > far ? offStreak.current + 1 : 0; nearStreak.current = !foot && rawOff > near && rawOff <= far && speed > 3 ? nearStreak.current + 1 : 0; }
+    if (((offStreak.current >= (foot ? 3 : 2)) || nearStreak.current >= 5) && Date.now() - lastReroute.current > (foot ? 12_000 : 10_000)) {
+      offStreak.current = 0; nearStreak.current = 0;
       lastReroute.current = Date.now();
       setNav((cur) => (cur ? { ...cur, busy: 'REROUTING' } : cur));
       const answer = await requestRoute(here, n.spot.position, foot);
@@ -1578,6 +1588,9 @@ export default function App() {
         // the person's mark on the map moves when they have moved from where it was last drawn (a few metres while navigating, so walking is followed step by step; not from the last reading,
         // which is only a step away, so a slow walk would never add up to the distance)
         // on a journey the mark sits ON the road: a reading a few metres to one side is drawn on the road itself
+        const raw = { lat: here.lat, lng: here.lng };
+        { const nowT = Date.now(), lr = lastRaw.current; if (lr && nowT - lr.t > 300) { const v = distanceMeters(lr.p, raw) / ((nowT - lr.t) / 1000); fixSpeed.current = fixSpeed.current ? fixSpeed.current * 0.6 + v * 0.4 : v; lastRaw.current = { p: raw, t: nowT }; } else if (!lr) lastRaw.current = { p: raw, t: nowT }; }
+        // (driving, the mark is put on the road within what the reading's accuracy allows; walking, never: it stays exactly where the phone says)
         const snapped = navRef.current?.route && !navRef.current.walking ? snapToRoute(navRef.current.route, here, Math.max(22, Math.min(45, pos.accuracy * 1.5))) : null;
         if (snapped) { here.lat = snapped.point.lat; here.lng = snapped.point.lng; }
         const shown = shownFix.current;
@@ -1589,7 +1602,7 @@ export default function App() {
           setPlayer(here);
           setHereId(null);
         }
-        void onNavFixRef.current(here);
+        void onNavFixRef.current(here, raw, pos.accuracy);
         const reach = Math.max(245, Math.min(pos.accuracy, 400)); // about 800 ft, or the phone's own accuracy when that is worse
         const near = locationsRef.current.filter((l) => (l.personal ? !foundRef.current.some((f) => f.id === l.id) : !visitedRef.current.has(l.id)) && distanceMeters(here, l.position) <= (/airport|airfield|aerodrome/i.test(l.oldName || l.name) ? Math.max(reach, 900) : reach));
         // Vault Tech Headquarters is found by being anywhere in Antarctica (the server checks the position the same way)
