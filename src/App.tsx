@@ -51,7 +51,7 @@ import { beep, type BeepKind } from './lib/sound';
 import { buzz } from './lib/haptics';
 import { START_MINUTES, type TravelRun } from './lib/travel';
 import NavBanner from './components/NavBanner';
-import { setVoiceEnabled, speak, spokenDistance, stopSpeaking, voiceEnabled } from './lib/voice';
+import { setVoiceEnabled, speak, stopSpeaking, voiceEnabled } from './lib/voice';
 import type { VacationChoice, VacationOffer } from './components/VaultHome';
 import VacationAsk from './components/VacationAsk';
 import CogSpinner from './components/CogSpinner';
