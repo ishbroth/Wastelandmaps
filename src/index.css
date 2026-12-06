@@ -1738,3 +1738,9 @@ html[data-look='pipboy'] .rm-vh-mix.can { color: #7dffb0; }
   .rm-acct-home .rm-acct-homebox span { font-size: 13px; }
   .rm-acct-vaultno { font-size: 14px; }
 }
+
+/* the "download the app" gift on the sign-in: a small boxed popup that flashes over the first paragraph (it takes no room of its own: the sign-in is the same size from the start) and goes away by itself */
+.rm-account .rm-account-body { position: relative; }
+.rm-account .rm-account-body > .rm-gift { position: absolute; left: 0; right: 0; top: 0; z-index: 5; margin: 0; padding: 10px 12px; width: auto; box-sizing: border-box; border: 2px solid var(--ink); background: var(--panel, #02140a); font-family: var(--font-display); font-size: 14px; line-height: 1.3; letter-spacing: 1.5px; text-align: center; animation: rm-gift-pop 6s ease forwards; box-shadow: 0 0 14px var(--glow); }
+@keyframes rm-gift-pop { 0% { opacity: 0; visibility: visible; } 8% { opacity: 1; } 22% { opacity: 0.25; } 36% { opacity: 1; } 50% { opacity: 0.25; } 64% { opacity: 1; } 86% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .rm-account .rm-account-body > .rm-gift { animation: none; } }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { linksLeft, sendSignInLink, signInWithFaceId, signInWithVault } from '../lib/account';
 import { faceIdName, forgetFaceId, savedFaceIds } from '../lib/faceid';
-import { storeUrl } from '../lib/native';
+import { isNative, storeUrl } from '../lib/native';
 
 /** Signing in: email and vault number (the simple password set when the home was chosen), or, in the
  *  app, Face ID (or Touch ID) for an account that was signed in here before and saved. `auto` starts the Face ID check as soon as it opens (the app does this
@@ -85,7 +85,7 @@ export default function AccountModal({ onClose, auto = false }: { onClose: () =>
           <form onSubmit={register} className="rm-account-body">
             {sentTo ? (
               <>
-                <p className="rm-gift">DOWNLOAD THE APP AND GET <a href={storeUrl()} target="_blank" rel="noreferrer">500 FREE CAPS</a></p>
+                {!isNative() && <div className="rm-gift" role="status">DOWNLOAD THE APP AND GET <a href={storeUrl()} target="_blank" rel="noreferrer">500 FREE CAPS</a></div>}
                 <p>A link is on its way to <b>{sentTo}</b>. Open it on this device to create your vault. You will then choose your four-digit vault number, the one you sign in with from then on, and your home address.</p>
                 <p className="rm-fine">Nothing in the inbox? Look in the spam folder, or send it again.</p>
                 {note && <p className="rm-account-note" role="alert">{note}</p>}
@@ -97,7 +97,7 @@ export default function AccountModal({ onClose, auto = false }: { onClose: () =>
               </>
             ) : (
               <>
-                <p className="rm-gift">DOWNLOAD THE APP AND GET <a href={storeUrl()} target="_blank" rel="noreferrer">500 FREE CAPS</a></p>
+                {!isNative() && <div className="rm-gift" role="status">DOWNLOAD THE APP AND GET <a href={storeUrl()} target="_blank" rel="noreferrer">500 FREE CAPS</a></div>}
                 <p>Register your vault, or get back into one: give your email and we send you a link. New here? Opening it creates your vault, and then you choose your four-digit vault number and your home. Forgot your vault number? Opening it lets you choose a new one.</p>
                 <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
                 <button type="submit" className="rm-btn" disabled={busy || !email.trim()}>{busy ? 'SENDING…' : 'EMAIL ME THE LINK'}</button>

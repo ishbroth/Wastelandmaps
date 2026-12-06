@@ -469,7 +469,7 @@ export default function App() {
     giftAsked.current = id;
     void welcomeBonus().then(async (r) => {
       if (r.granted) { await account.refresh(); setToast(`WELCOME, SURVIVOR: +${r.caps ?? 500} CAPS`); window.clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(''), 4200); sound('discover'); }
-      else if (r.waiting) { setToast(GIFT_TOAST); window.clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(''), 6000); }
+      else if (r.waiting && !isNative()) { setToast(GIFT_TOAST); window.clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(''), 6000); }
     });
   }, [account.session]); // eslint-disable-line react-hooks/exhaustive-deps
   // the emailed link opened for an account that already has a vault number: that is the way back in for someone who forgot it
