@@ -98,7 +98,7 @@ export function LocationsPanel({ found, metro, zoom, account, region, locations:
     const available: typeof rows = [], completed: typeof rows = [];
     const active: { r: (typeof rows)[number]; g: number }[] = [];
     for (const r of rows) {
-      const id = r.l.id, disc = visited.has(id), purged = cleared.has(id), glim = snapshotUnlocked(account, id, true);
+      const id = r.l.id, disc = !!account.session && visited.has(id), purged = !!account.session && cleared.has(id), glim = !!account.session && snapshotUnlocked(account, id, true);   // (signed out, nothing is found, cleared or unlocked: the list is the places alone)
       // active: purged but not discovered (the loot is held), then discovered and glimpsed, then discovered only, then glimpsed only
       if (purged && !disc) active.push({ r, g: 1 });
       else if (purged) completed.push(r);
@@ -110,7 +110,7 @@ export function LocationsPanel({ found, metro, zoom, account, region, locations:
     active.sort((x, y) => x.g - y.g || x.r.d - y.r.d);
     if (sort === 'time') completed.sort((x, y) => ((foundAt.get(x.l.id) ?? '') < (foundAt.get(y.l.id) ?? '') ? 1 : -1));
     return { available, active: active.map((a) => a.r), completed };
-  }, [rows, visited, cleared, account.unlocked, account.cleared, sort, foundAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rows, visited, cleared, account.unlocked, account.cleared, account.session, sort, foundAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const availWin = useFiveWindow(sections.available.length, sections.available);
   const activeWin = useFiveWindow(sections.active.length, sections.active);
   const doneWin = useFiveWindow(sections.completed.length, sections.completed);
@@ -397,7 +397,9 @@ export function SharePanel({ query, look, account, mapPoster, atlasFocus, onOpen
       <p className="rm-fine">
         Map imagery belongs to Google and is for your own use; WastelandMaps is an unofficial fan project and is not affiliated with any game publisher or developer.
       </p>
-      <AtlasProgress focus={atlasFocus ?? null} between={<Leaderboard account={account} />} />
+      {account.session
+        ? <AtlasProgress focus={atlasFocus ?? null} between={<Leaderboard account={account} />} />
+        : <><h3>PROGRESS: ATLAS</h3><p className="rm-empty">Sign in to see your progress.</p><Leaderboard account={account} /></>}
     </div>
   );
 }

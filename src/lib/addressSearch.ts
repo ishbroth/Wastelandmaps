@@ -3,6 +3,8 @@
 import { kindFromTypes, type PersonalKind } from './personal';
 import type { LatLng } from './wasteland';
 import { loadGoogle } from './google';
+import { db } from './account';
+import { isNative } from './native';
 
 export interface Suggestion {
   id: string;
@@ -12,7 +14,8 @@ export interface Suggestion {
   /** A city, state or country rather than an address or a place: these open that area's map like a normal search. */
   area: boolean;
   types: string[];
-  prediction: google.maps.places.PlacePrediction;
+  /** Google's own prediction (null when the suggestion came from the server: see the phone's way below). */
+  prediction: google.maps.places.PlacePrediction | null;
 }
 
 const AREA_TYPES = ['locality', 'administrative_area_level_1', 'administrative_area_level_2', 'administrative_area_level_3', 'country', 'postal_code', 'sublocality', 'colloquial_area', 'continent'];
@@ -20,12 +23,20 @@ const PLACE_TYPES = ['street_address', 'premise', 'establishment', 'point_of_int
 
 // The same way ElderMaps asks: one session token kept for the whole typing, one request, and an empty list if it fails.
 let token: google.maps.places.AutocompleteSessionToken | null = null;
+let serverToken: string | null = null;
 
 /** Why the last request for suggestions failed (empty when it did not). */
 export let suggestProblem = '';
 /** Suggestions for what has been typed so far (a few, best first). Empty if Google cannot be asked. */
 export async function suggest(input: string): Promise<Suggestion[]> {
   suggestProblem = '';
+  // in the phone app Google's own library cannot be used for this (the phone's networking sends its requests with no website, and Google refuses them): the server asks for us
+  if (isNative()) {
+    const { data, error } = await db().functions.invoke('places', { body: { action: 'suggest', input, token: (serverToken ??= Math.random().toString(36).slice(2) + Date.now().toString(36)) } });
+    const d = data as { suggestions?: { id: string; text: string; main: string; secondary: string; types: string[] }[]; message?: string } | null;
+    if (!error && d?.suggestions) return d.suggestions.map((p) => ({ id: p.id, text: p.text, main: p.main, secondary: p.secondary, area: p.types.some((t) => AREA_TYPES.includes(t)) && !p.types.some((t) => PLACE_TYPES.includes(t)), types: p.types, prediction: null }));
+    // (the server could not answer: Google's own library is tried as before)
+  }
   let suggestions: google.maps.places.AutocompleteSuggestion[] | null = null;
   try {
     await loadGoogle();
@@ -58,6 +69,14 @@ export interface PickedPlace {
 
 /** Where a suggestion is, what it is called and what kind of place it is. Ends the typing session (Google counts one lookup for the whole of it). */
 export async function resolveSuggestion(s: Suggestion): Promise<PickedPlace> {
+  if (!s.prediction) {
+    const { data, error } = await db().functions.invoke('places', { body: { action: 'details', id: s.id } });
+    serverToken = null;
+    const d = data as { id: string; name: string; address: string; lat: number; lng: number; types: string[] } | null;
+    if (error || !d) throw new Error('NO SUCH PLACE ON ANY MAP');
+    const addr = d.address || s.text, line = addr.split(',')[0], nm = d.name && d.name !== line ? d.name : line;
+    return { placeId: d.id, name: nm || s.main, address: addr, position: { lat: d.lat, lng: d.lng }, kind: kindFromTypes(d.types.length ? d.types : s.types, nm || s.main) };
+  }
   const place = s.prediction.toPlace();
   await place.fetchFields({ fields: ['id', 'displayName', 'formattedAddress', 'location', 'types'] });
   token = null;
