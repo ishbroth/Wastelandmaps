@@ -51,7 +51,7 @@ import { beep, type BeepKind } from './lib/sound';
 import { buzz } from './lib/haptics';
 import { START_MINUTES, type TravelRun } from './lib/travel';
 import NavBanner from './components/NavBanner';
-import { setVoiceEnabled, speak, stopSpeaking, voiceEnabled } from './lib/voice';
+import { setVoiceEnabled, speak, spokenDistance, stopSpeaking, voiceEnabled } from './lib/voice';
 import type { VacationChoice, VacationOffer } from './components/VaultHome';
 import VacationAsk from './components/VacationAsk';
 import CogSpinner from './components/CogSpinner';
@@ -1157,16 +1157,17 @@ export default function App() {
     const next = nav.route.steps[nav.step + 1]?.text ?? 'Continue to your destination';
     const plain = spokenInstruction(next);
     const lower = plain.charAt(0).toLowerCase() + plain.slice(1);
-    // (joining a route says only where it goes: the turns are announced as they come, once ahead and once close, never as a running count down)
+    // a 'continue on the highway' is never worth saying (there is no other way to go), on joining a road or at any change of step
+    const trivial = /^(continue( straight| on| onto)?|keep (straight|going)|head (out|straight))/i.test(plain);
     if (!said || said.route !== nav.route) {
-      speak(`${said ? (nav.walking ? 'Walking directions.' : 'Route updated.') : `Navigation online. Destination: ${nav.spot.name}.`}`);
+      speak(`${said ? (nav.walking ? 'Walking directions.' : 'Route updated.') : `Navigation online. Destination: ${nav.spot.name}.`} ${nav.toTurn !== null && !trivial ? `In ${spokenDistance(nav.toTurn, nav.walking)}, ` : ''}${lower}.`);
       spoken.current = { route: nav.route, step: nav.step, near: false, far: false, rerouting: false };
       return;
     }
     // the last step's words ('destination on the left') are not said as it begins and no 'now' is said for it: 'ahead' is said as the end nears and 'arrived' only on arriving
     const endNext = /destination|^arrive|you have arrived/i.test(next);
     if (said.step !== nav.step) { spoken.current = { ...said, step: nav.step, near: endNext, far: endNext }; return; }
-    if (endNext || nav.toTurn === null) return;
+    if (endNext || trivial || nav.toTurn === null) return;
     const big = !nav.walking && /exit|ramp|merge|highway|freeway|interstate|I-d|US-d|SR-d|turnpike/i.test(next);
     const nearAt = nav.walking ? 25 : big ? 150 : 46;   // about 150 feet for a turn, half a mile ahead for a highway exit
     if (!said.near && nav.toTurn <= nearAt) {
