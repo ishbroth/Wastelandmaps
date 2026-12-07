@@ -1187,9 +1187,11 @@ export default function App() {
     if (said.step !== nav.step) { spoken.current = { ...said, step: nav.step, near: endNext, far: endNext }; return; }
     if (endNext || trivial || nav.toTurn === null) return;
     const big = !nav.walking && /exit|ramp|merge|highway|freeway|interstate|I-d|US-d|SR-d|turnpike/i.test(next);
-    const nearAt = nav.walking ? 25 : big ? 150 : 46;   // about 150 feet for a turn, half a mile ahead for a highway exit
+    // the warning is given early enough to be heard and acted on at the speed being driven (the words take two seconds, and a reading comes once a second): about six seconds before the turn, never less than 150 feet, and a highway exit gets more room
+    const v = Math.max(0, fixSpeed.current || 0);
+    const nearAt = nav.walking ? 25 : big ? Math.max(150, Math.min(330, v * 8)) : Math.max(46, Math.min(220, v * 6));
     if (!said.near && nav.toTurn <= nearAt) {
-      speak(`In ${nearAt <= 50 ? (nav.walking ? 'a few steps' : '150 feet') : 'five hundred feet'}, ${lower}.`);
+      speak(`In ${spokenDistance(nav.toTurn, nav.walking)}, ${lower}.`);
       spoken.current = { ...said, near: true, far: true };
     } else if (big && !said.far && nav.toTurn <= 805 && nav.toTurn > nearAt + 80) {
       speak(`In half a mile, ${lower}.`);

@@ -35,7 +35,7 @@ function pickVoice(): SpeechSynthesisVoice | undefined {
 }
 
 export function stopSpeaking(): void {
-  if (isNative()) { void TextToSpeech.stop().catch(() => undefined); return; }
+  if (isNative()) { void TextToSpeech.stop().catch(() => undefined); void navAudio?.halt().catch(() => undefined); return; }
   if (voiceAvailable()) window.speechSynthesis.cancel();
 }
 
@@ -73,7 +73,16 @@ function chooseNativeVoice(): Promise<NativeVoice> {
 }
 
 /** The phone's own help for being heard: the music is turned down under a spoken direction and let back up after it (iPhone app only; nothing anywhere else). */
-const navAudio = isNative() ? registerPlugin<{ duck(o: { on: boolean }): Promise<void> }>('NavAudio') : null;
+const navAudio = isNative() ? registerPlugin<{ duck(o: { on: boolean }): Promise<void>; speak(o: { text: string; lang: string; voice?: number; rate: number; pitch: number; boost: number }): Promise<void>; halt(): Promise<void> }>('NavAudio') : null;
+interface Say { text: string; lang: string; voice?: number; rate: number; pitch: number }
+/** Says it as loud as the phone can: its own speech made into sound and made louder, with the music turned down meanwhile (the ordinary phone voice if that makes no sound). */
+function sayLoud(o: Say): Promise<unknown> {
+  const plain = () => TextToSpeech.speak({ text: o.text, lang: o.lang, ...(o.voice !== undefined ? { voice: o.voice } : {}), rate: o.rate, pitch: o.pitch, volume: 1, category: 'playback', queueStrategy: QueueStrategy.Flush });
+  if (!navAudio) return plain();
+  // (the speech scale of the phone: the plugin's rate scale turned into it; a low pitch sounds muffled, so it is never below 0.95)
+  const rate = o.rate >= 1 ? 0.1 * o.rate + 0.4 : o.rate * 0.5;
+  return navAudio.speak({ text: o.text, lang: o.lang, ...(o.voice !== undefined ? { voice: o.voice } : {}), rate, pitch: Math.max(o.pitch, 0.95), boost: 2.8 }).catch(() => plain());
+}
 let speakSeq = 0;
 const duckFor = (seq: number, p: Promise<unknown>): void => { void p.catch(() => undefined).then(() => { if (seq === speakSeq) void navAudio?.duck({ on: false }).catch(() => undefined); }); };
 
@@ -89,9 +98,9 @@ export function speak(spoken: string): void {
     // a phone in another language hears the direction in that language (the first time a sentence is needed it is translated, which can take a moment; it is kept for everyone after)
     duckFor(seq, translateForVoice(text).catch(() => null).then((tr) => {
       if (seq !== speakSeq) return undefined;
-      if (tr && SPEECH_LANG[tr.lang]) return TextToSpeech.speak({ text: tr.text, lang: SPEECH_LANG[tr.lang], rate: 0.95, pitch: 1, volume: 1, category: 'playback', queueStrategy: QueueStrategy.Flush });
-      return chooseNativeVoice().then((c) => TextToSpeech.speak({ text, lang: c.lang, ...(c.index !== undefined ? { voice: c.index } : {}), rate: c.rate, pitch: c.pitch, volume: 1, category: 'playback', queueStrategy: QueueStrategy.Flush }))
-        .catch(() => TextToSpeech.speak({ text, lang: 'en-US', rate: 0.84, pitch: 0.5, volume: 1, category: 'playback', queueStrategy: QueueStrategy.Flush }));   // (that voice would not speak: any English one will do)
+      if (tr && SPEECH_LANG[tr.lang]) return sayLoud({ text: tr.text, lang: SPEECH_LANG[tr.lang], rate: 0.95, pitch: 1 });
+      return chooseNativeVoice().then((c) => sayLoud({ text, lang: c.lang, ...(c.index !== undefined ? { voice: c.index } : {}), rate: c.rate, pitch: c.pitch }))
+        .catch(() => sayLoud({ text, lang: 'en-US', rate: 0.84, pitch: 1 }));   // (that voice would not speak: any English one will do)
     }));
     return;
   }
