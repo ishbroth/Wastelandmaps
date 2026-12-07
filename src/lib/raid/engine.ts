@@ -732,9 +732,7 @@ export class Game {
     // explosive rounds: where the bullet struck, a very small nuclear blast that hurts what stands in it
     if (w.blast) {
       const radius = w.blast;
-      // (exactly the Ivy Mike's blast, only small: the flash, the mushroom cloud, the ring of dust and the falling debris)
-      this.effects.push({ kind: 'explosion', u, v, size: 0.07, t: 0, life: 0.45 });
-      this.effects.push({ kind: 'nuke', u, v, size: 0.085, t: 0, life: 2.4 });
+      this.effects.push({ kind: 'nuke', u, v, size: radius, t: 0, life: 1.3 });
       this.shake = Math.max(this.shake, 0.5);
       for (const e of this.alive) {
         const [l, t, r, b] = this.box(e, aspect, ratio(e));

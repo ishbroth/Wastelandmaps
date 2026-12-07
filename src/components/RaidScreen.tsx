@@ -434,20 +434,19 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
           ctx.beginPath(); ctx.arc(fxx, fxy, r, 0, Math.PI * 2); ctx.fill();
         } else if (fx.kind === 'nuke') {
           // a small mushroom cloud where it landed (the same cloud as the bomb that blows up a picture, but small and short), a ring of dust on the ground, and pieces thrown up that fall back
-          const ds = Math.min(1, fx.size / 0.338);   // (1 for the Ivy Mike; the explosive rounds' little one is the same blast made smaller)
           const tt = 0.265 + p * (0.76 - 0.265), small = fx.size * vw * 2.0;
           mushroom(ctx, tt, fxx, fxy, small, small, Math.floor(fx.u * 1000));
           const ring = fx.size * vw * (0.4 + 2.2 * Math.min(1, p * 2.2));
           ctx.save(); ctx.globalAlpha = Math.max(0, 0.55 * (1 - p * 1.6)); ctx.strokeStyle = 'rgb(205,170,125)'; ctx.lineWidth = Math.max(2, ring * 0.06);
           ctx.beginPath(); ctx.ellipse(fxx, fxy + ring * 0.05, ring, ring * 0.22, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-          const gr = vw * 0.95 * ds, tm = fx.t;
+          const gr = vw * 0.95, tm = fx.t;
           for (let i = 0; i < 34; i++) {
             const h1 = Math.abs(Math.sin(i * 12.9898 + fx.u * 78.233) * 43758.5453) % 1, h2 = Math.abs(Math.sin(i * 7.13 + fx.v * 33.1) * 24634.6345) % 1, h3 = Math.abs(Math.sin(i * 3.77 + 9.1) * 9123.7) % 1;
-            const ang = -Math.PI * (0.12 + 0.76 * h1), sp = vw * (0.12 + 0.34 * h2) * ds;
+            const ang = -Math.PI * (0.12 + 0.76 * h1), sp = vw * (0.12 + 0.34 * h2);
             const x = fxx + Math.cos(ang) * sp * tm * 1.1, y = fxy + Math.sin(ang) * sp * tm + 0.5 * gr * tm * tm;
-            if (y > fxy + vw * 0.03 * ds) continue; // it lands in the dust
+            if (y > fxy + vw * 0.03) continue; // it lands in the dust
             ctx.fillStyle = h3 < 0.25 ? 'rgba(255,170,70,' + (0.9 * (1 - p)) + ')' : h3 < 0.65 ? 'rgba(70,58,50,' + (0.95 * (1 - p)) + ')' : 'rgba(150,130,115,' + (0.9 * (1 - p)) + ')';
-            const sz = Math.max(1.5, vw * (0.006 + 0.012 * h2) * ds);
+            const sz = Math.max(2, vw * (0.006 + 0.012 * h2));
             ctx.save(); ctx.translate(x, y); ctx.rotate(tm * (2 + h3 * 6) + i); ctx.fillRect(-sz / 2, -sz / 3, sz, sz * 0.66); ctx.restore();
           }
         } else if (fx.kind === 'laser') {
@@ -863,7 +862,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
                 <small>×{times}</small>
               </button>
             </div>
-            {hud.slow > 0 && <div className="rm-raid-slow" aria-live="polite">JET {hud.slow.toFixed(1)}</div>}
+            {hud.slow > 0 && <div className="rm-raid-slow" aria-live="polite">{hud.slow.toFixed(1)}</div>}
           </div>
           {retreatAsk && !downed && (
             <div className="rm-raid-center rm-raid-downed" role="alertdialog" aria-label="Retreat?">

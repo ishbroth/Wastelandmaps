@@ -5,8 +5,9 @@ export const PROMO_KEY = 'wastelandmaps:promo-eldermaps';
 const EM_SITE = 'https://eldermaps.com';
 const EM_APP_STORE = 'https://apps.apple.com/app/id6838120488';
 const EM_PLAY_STORE = 'https://play.google.com/store/apps/details?id=com.eldermaps.app';
-/** Where the picture leads: the website for someone on the website, the store of their phone for someone in the app. */
-const target = (): string => (!isNative() ? EM_SITE : platform() === 'android' ? EM_PLAY_STORE : EM_APP_STORE);
+/** Where the picture leads: for now the website for everyone (the app is not ready yet); the stores' addresses are kept for when it is. */
+const USE_STORES = false;
+const target = (): string => (!USE_STORES || !isNative() ? EM_SITE : platform() === 'android' ? EM_PLAY_STORE : EM_APP_STORE);
 
 /** After the first level: an invitation to the other world, the one of the Gilded Age. */
 export default function CrossPromo({ onClose }: { onClose: () => void }) {
