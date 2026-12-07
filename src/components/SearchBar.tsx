@@ -9,12 +9,14 @@ import { hapticsAvailable, hapticsEnabled, setHaptics } from '../lib/haptics';
  * The second line of a result. For a business or other named place ("Home Depot") it is its street address, then its city and state: the street address is in the bright green
  * and the rest stays subdued, on the same line (wrapping down if it has to). For a plain address the first line is already the street, and this line is all subdued.
  */
-function Secondary({ main, text }: { main: string; text: string }) {
-  if (/^\d/.test(main.trim())) return <i>{text}</i>;
-  const at = text.indexOf(',');
-  const street = at < 0 ? text : text.slice(0, at);
-  if (!/^\d/.test(street.trim())) return <i>{text}</i>;
-  return <i><span className="rm-sg-street">{street}</span>{at < 0 ? '' : text.slice(at)}</i>;
+function Secondary({ main, text, area }: { main: string; text: string; area?: boolean }) {
+  if (area || /^d/.test(main.trim())) return <i>{text}</i>;   // (a city or region, or a plain address whose first line is the street already)
+  const parts = text.split(',');
+  const first = parts[0].trim();
+  // a named place: its street is the first part when the line is a street, then a city, a state and maybe a country ("Mission Blvd, San Diego, CA, USA"), or when it has a number or a street word in it
+  const streetWord = /(st|street|ave|avenue|blvd|boulevard|dr|drive|rd|road|way|ln|lane|ct|court|pl|place|hwy|highway|pkwy|parkway|plaza|square|pier|row|trail|terrace|circle|cir).?/i.test(first);
+  if (parts.length < 3 || !(parts.length >= 4 || /d/.test(first) || streetWord)) return <i>{text}</i>;
+  return <i><span className="rm-sg-street">{parts[0]}</span>{text.slice(parts[0].length)}</i>;
 }
 
 /** Cities with a permanent landmark snapshot, as one-click starting points (a different order each visit, three showing at a time). Typing also suggests real addresses. */
@@ -136,7 +138,7 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
             <li key={s.id} role="option" aria-selected={i === active}>
               <button type="button" className={i === active ? 'on' : ''} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(s)}>
                 <b>{s.main}</b>
-                <Secondary main={s.main} text={s.secondary} />
+                <Secondary main={s.main} text={s.secondary} area={s.area} />
               </button>
             </li>
           ))}
