@@ -45,11 +45,6 @@ const LANDMARKS = [
   ['hillbrow', 'Hillbrow Tower', /hillbrow|telkom|joburg/i],
   ['burj', 'Burj Khalifa', /burj khalifa/i],
   ['petronas', 'Petronas Towers', /petronas/i],
-  ['fbxmuseum', 'University of Alaska Museum of the North', /museum of the north/i],
-  ['fbxcathedral', 'Cathedral of the Sacred Heart Fairbanks', /sacred heart/i],
-  ['fbxpioneer', 'Pioneer Park Fairbanks', /pioneer park/i],
-  ['fbxnenana', 'Nenana sternwheeler Fairbanks', /nenana/i],
-  ['fbxairport', 'Fairbanks International Airport', /fairbanks international/i],
 ];
 
 const EXPECTED = JSON.parse(fs.readFileSync(path.join(ROOT, '_tools', 'landmark-expected.json'), 'utf8'));
