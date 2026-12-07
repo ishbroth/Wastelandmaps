@@ -62,6 +62,42 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
  * The shooting gallery: the destroyed picture blown up to the whole screen, the place's enemies walking out of the ground in waves, a gun at the bottom
  * and a wheel to switch between the four classes of weapon. Winning pays the loot the server decided; dying sends the survivor back to try again.
  */
+/** The Gatling Laser's barrels, turning (drawn over the painted ones, only where the gun's picture is): six rods that go round and round, slowly at first and then a blur at full speed. */
+let barrelAngle = 0, barrelAt = 0;
+const barrelLayer = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+function drawSpinningBarrels(ctx: CanvasRenderingContext2D, img: HTMLImageElement, gw: number, gh: number, spin: number, time: number) {
+  if (!barrelLayer || spin < 0.01) { barrelAt = time; return; }
+  const dt = Math.min(0.1, Math.max(0, time - barrelAt)); barrelAt = time;
+  barrelAngle += dt * (1.5 + 52 * spin * spin);   // (a slow start, then faster and faster)
+  const W0 = img.naturalWidth, H0 = img.naturalHeight;
+  if (barrelLayer.width !== W0 || barrelLayer.height !== H0) { barrelLayer.width = W0; barrelLayer.height = H0; }
+  const c = barrelLayer.getContext('2d'); if (!c) return;
+  c.clearRect(0, 0, W0, H0);
+  c.save(); c.scale(W0 / 640, H0 / 453);
+  // the cluster of barrels runs from the muzzle (upper left) down toward the housing, along a slanted axis
+  c.translate(276, 30); c.rotate(Math.atan2(100, 110));
+  const L = 124, R = 25;
+  const g0 = c.createLinearGradient(0, -38, 0, 38); g0.addColorStop(0, '#1d1d1d'); g0.addColorStop(0.5, '#3a3a3a'); g0.addColorStop(1, '#1d1d1d');
+  c.fillStyle = g0; c.fillRect(0, -38, L, 76);
+  const blur = Math.min(1, Math.max(0, (spin - 0.45) / 0.5));
+  const rods: { y: number; d: number; a: number }[] = [];
+  const ghosts = 1 + Math.round(blur * 4);
+  for (let gi = 0; gi < ghosts; gi++) for (let i = 0; i < 6; i++) { const th = barrelAngle - gi * 0.11 * blur + (i * Math.PI) / 3; rods.push({ y: R * Math.sin(th), d: Math.cos(th), a: (gi === 0 ? 1 : 0.55 / gi) * (1 - 0.45 * blur) }); }
+  rods.sort((p, q) => p.d - q.d);
+  for (const r of rods) {
+    const sh = 95 + 120 * Math.max(0, r.d), wd = 9 + 4 * Math.max(0, r.d);
+    const gr = c.createLinearGradient(0, r.y - wd / 2, 0, r.y + wd / 2); gr.addColorStop(0, 'rgb(' + (sh * 0.7) + ',' + (sh * 0.7) + ',' + (sh * 0.72) + ')'); gr.addColorStop(0.5, 'rgb(' + sh + ',' + sh + ',' + (sh + 6) + ')'); gr.addColorStop(1, 'rgb(' + (sh * 0.55) + ',' + (sh * 0.55) + ',' + (sh * 0.58) + ')');
+    c.globalAlpha = r.a * (r.d > -0.2 ? 1 : 0.7); c.fillStyle = gr; c.fillRect(0, r.y - wd / 2, L, wd);
+    if (r.d > 0.15 && r.a > 0.9) { c.globalAlpha = r.d * (0.5 + 0.5 * Math.sin(barrelAngle * 3)); c.fillStyle = '#ff2b1c'; c.beginPath(); c.arc(34, r.y, 3.2, 0, 7); c.arc(78, r.y, 3.2, 0, 7); c.fill(); }
+  }
+  c.globalAlpha = 1;
+  // the bands that bind the barrels together
+  c.fillStyle = 'rgba(40,40,40,0.9)'; c.fillRect(L * 0.52, -R - 8, 7, 2 * R + 16); c.fillRect(L * 0.04, -R - 8, 6, 2 * R + 16);
+  c.restore();
+  c.globalCompositeOperation = 'destination-in'; c.drawImage(img, 0, 0); c.globalCompositeOperation = 'source-over';
+  ctx.drawImage(barrelLayer, -gw / 2, -gh, gw, gh);
+}
+
 export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, tagged = false, account, sound, onExit, onSignIn, guestPreview = false }: {
   /** A permanent landmark opened by someone not signed in: the gallery loads and wave 1 starts, then a second later they are asked to sign in or register. */
   guestPreview?: boolean;
@@ -398,6 +434,20 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
           ctx.beginPath(); ctx.arc(fxx, fxy, r, 0, Math.PI * 2); ctx.fill();
         } else if (fx.kind === 'nuke') {
           // a small mushroom cloud where it landed (the same cloud as the bomb that blows up a picture, but small and short), a ring of dust on the ground, and pieces thrown up that fall back
+          if (fx.mini) {
+            // the explosive rifle round: a little atom bomb that lingers a couple of seconds, about five times the size of a bullet strike from top to bottom, with a ring pulsing out when it lands
+            const mini = vw * 0.17, fade = 1 - Math.max(0, (p - 0.72) / 0.28), tt2 = 0.265 + Math.min(1, p / 0.7) * (0.55 - 0.265);
+            ctx.save(); ctx.globalAlpha = fade;
+            mushroom(ctx, tt2, fxx, fxy, mini, mini, Math.floor(fx.u * 1000));
+            ctx.restore();
+            for (const [d0, d1] of [[0, 0.3], [0.12, 0.42]] as const) {
+              const q = (p - d0) / (d1 - d0); if (q <= 0 || q >= 1) continue;
+              const rr = mini * (0.25 + 1.1 * q);
+              ctx.save(); ctx.globalAlpha = 0.8 * (1 - q); ctx.strokeStyle = 'rgb(255,215,150)'; ctx.lineWidth = Math.max(1.5, mini * 0.035 * (1 - q * 0.6));
+              ctx.beginPath(); ctx.ellipse(fxx, fxy, rr, rr * 0.3, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+            }
+            continue;
+          }
           const tt = 0.265 + p * (0.76 - 0.265), small = fx.size * vw * 2.0;
           mushroom(ctx, tt, fxx, fxy, small, small, Math.floor(fx.u * 1000));
           const ring = fx.size * vw * (0.4 + 2.2 * Math.min(1, p * 2.2));
@@ -547,6 +597,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
       ctx.rotate(aim - tip * 0.16);
       if (gunArt && !weapon?.dual) {
         ctx.drawImage(gunArt.image, -gw / 2, -gh, gw, gh);
+        if (weapon?.id === 'gatlaser') drawSpinningBarrels(ctx, gunArt.image, gw, gh, g.spin, time);
         if (g.recoil > 0.55) {
           const tx = (gunArt.tipX - 0.5) * gw, ty = -gh + 4;
           const grad = ctx.createRadialGradient(tx, ty, 0, tx, ty, gh * 0.22);

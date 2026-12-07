@@ -154,6 +154,8 @@ export interface Effect {
   size: number;
   t: number;
   life: number;
+  /** A little lingering atom bomb (the explosive rounds): drawn at a size of its own, lasting a couple of seconds. */
+  mini?: boolean;
 }
 
 /** What flashes on the screen when the survivor is struck (positions in the picture's coordinates). */
@@ -233,6 +235,9 @@ export class Game {
   /** Screen shake and recoil. */
   shake = 0;
   recoil = 0;
+  /** The Gatling Laser's barrels: 0 stopped to 1 full speed. They take 1.3 s to spin up while the trigger is held (nothing fires until they are at full speed) and 1.3 s to spin down after it is let go. */
+  spin = 0;
+  private heldT = 0;
   /** The dual pistols: the kick of each hand's gun on its own, and which hand fires first on the next pull. */
   recoilR = 0;
   recoilL = 0;
@@ -431,6 +436,8 @@ export class Game {
   update(dt: number) {
     if (this.outcome !== 'fighting' || this.paused) return;
     this.cooldown = Math.max(0, this.cooldown - dt);
+    this.heldT = Math.max(0, this.heldT - dt);
+    this.spin = this.heldT > 0 && this.weapon?.id === 'gatlaser' ? Math.min(1, this.spin + dt / 1.3) : Math.max(0, this.spin - dt / 1.3);
     // reloads run in the background whichever weapon is in hand, and finish by filling the magazine from what is left
     for (const cls of WEAPON_CLASS_IDS) {
       const left = this.reloadLeft[cls];
@@ -631,7 +638,9 @@ export class Game {
    */
   fire(u: number, v: number, aspect: number, ratio: (e: Enemy) => number): boolean {
     const w = this.weapon;
-    if (!w || this.outcome !== 'fighting' || this.cooldown > 0) return false;
+    if (!w || this.outcome !== 'fighting') return false;
+    if (w.id === 'gatlaser') { this.heldT = 0.12; if (this.spin < 1) return false; }   // (held down: the barrels spin up first, and it fires only at full speed)
+    if (this.cooldown > 0) return false;
     const ammoLeft = this.ammo[this.selected];
     if (w.ammo !== undefined && (ammoLeft ?? 0) <= 0) return false;
     // a weapon with a magazine: nothing happens while it reloads (a held trigger simply carries on firing when it is done), and an empty one reloads
@@ -725,7 +734,7 @@ export class Game {
     // explosive rounds: where the bullet struck, a very small nuclear blast that hurts what stands in it
     if (w.blast) {
       const radius = w.blast;
-      this.effects.push({ kind: 'nuke', u, v, size: radius, t: 0, life: 1.3 });
+      this.effects.push({ kind: 'nuke', u, v, size: radius, t: 0, life: 2.8, mini: true });
       this.shake = Math.max(this.shake, 0.5);
       for (const e of this.alive) {
         const [l, t, r, b] = this.box(e, aspect, ratio(e));
