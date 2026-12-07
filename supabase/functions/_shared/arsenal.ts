@@ -93,7 +93,7 @@ export const WEAPON_CLASSES: Record<WeaponClass, { label: string; /** Where it s
       { id: 'm79', name: 'M79 Grenade Launcher', real: 'M79 "Blooper", 40mm single-shot grenade launcher', tier: 2, damage: 120, rate: 0.7, splash: 0.09, ammo: 20, recipe: { steel: 3, springs: 1, oil: 1, adhesive: 1, screws: 1 } },
       { id: 'gatlaser', name: 'Gatling Laser', real: 'Gatling laser, a rotary energy weapon', tier: 3, damage: 8, rate: 14, auto: true, beam: true, splash: 0.04, ammo: 420, recipe: { circuitry: 3, steel: 2, glass: 1, gears: 2, plastic: 1, oil: 1 } },
       { id: 'missile', name: 'M72 Missile Launcher', real: 'M72 LAW, 66mm shoulder-fired rocket launcher', tier: 4, damage: 260, rate: 0.5, splash: 0.13, ammo: 14, recipe: { steel: 3, circuitry: 2, concrete: 2, oil: 2, gears: 2, adhesive: 1, plastic: 1 } },
-      { id: 'fatman', name: 'Fat Man', real: 'Davy Crockett recoilless launcher firing the Fat Man mini-nuke', tier: 5, damage: 360, rate: 0.25, splash: 0.26, ammo: 6, recipe: { steel: 4, circuitry: 3, concrete: 2, gears: 2, nuclear: 2, plastic: 1, glass: 1 } },
+      { id: 'fatman', name: 'Ivy Mike', real: 'A recoilless launcher firing a mini-nuke', tier: 5, damage: 360, rate: 0.25, splash: 0.26, ammo: 6, recipe: { steel: 4, circuitry: 3, concrete: 2, gears: 2, nuclear: 2, plastic: 1, glass: 1 } },
     ],
   },
 };

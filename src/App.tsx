@@ -869,7 +869,16 @@ export default function App() {
     setMapAt((p) => (p && Math.abs(p.lat - center.lat) < 1e-5 && Math.abs(p.lng - center.lng) < 1e-5 && p.zoom === zoom ? p : { lat: center.lat, lng: center.lng, zoom }));
     // the names follow the map within a moment (the regions are already held); the places of a new metro are brought in a little after
     window.clearTimeout(nameTimer.current);
-    nameTimer.current = window.setTimeout(() => { void loadRegions().then((regions) => { if (regions) { setZoomName(nameForZoom(regions, center, zoom)); setExploreScope(scopeForZoom(regions, center, zoom)); } }); }, 120);
+    nameTimer.current = window.setTimeout(() => {
+      // zoomed in (9 and over) the title belongs to a metro, which is named when the map settles; but over open country with no metro near, it is the country or region (the same name the settled map gives), never nothing: with
+      // no name here the title fell back to the last city that was looked at, and flipped between it and the country as the map was panned
+      void Promise.all([loadRegions(), zoom >= 9 ? loadIndex() : Promise.resolve(null)]).then(([regions, metros]) => {
+        if (!regions) return;
+        const open = zoom >= 9 && !!metros && !metroAt(metros, center, 120);
+        const z = open ? Math.min(zoom, 8.9) : zoom;
+        setZoomName(nameForZoom(regions, center, z)); setExploreScope(scopeForZoom(regions, center, z));
+      });
+    }, 120);
     window.clearTimeout(viewTimer.current);
     viewTimer.current = window.setTimeout(() => {
       if (travelRef.current || busyRef.current) return;

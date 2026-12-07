@@ -154,8 +154,6 @@ export interface Effect {
   size: number;
   t: number;
   life: number;
-  /** A little lingering atom bomb (the explosive rounds): drawn at a size of its own, lasting a couple of seconds. */
-  mini?: boolean;
 }
 
 /** What flashes on the screen when the survivor is struck (positions in the picture's coordinates). */
@@ -734,7 +732,9 @@ export class Game {
     // explosive rounds: where the bullet struck, a very small nuclear blast that hurts what stands in it
     if (w.blast) {
       const radius = w.blast;
-      this.effects.push({ kind: 'nuke', u, v, size: radius, t: 0, life: 2.8, mini: true });
+      // (exactly the Ivy Mike's blast, only small: the flash, the mushroom cloud, the ring of dust and the falling debris)
+      this.effects.push({ kind: 'explosion', u, v, size: 0.07, t: 0, life: 0.45 });
+      this.effects.push({ kind: 'nuke', u, v, size: 0.085, t: 0, life: 2.4 });
       this.shake = Math.max(this.shake, 0.5);
       for (const e of this.alive) {
         const [l, t, r, b] = this.box(e, aspect, ratio(e));
