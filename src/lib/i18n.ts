@@ -109,6 +109,17 @@ async function flush(): Promise<void> {
 
 const schedule = (n: Node): void => { queue.add(n as Text | Element); window.clearTimeout(timer); timer = window.setTimeout(() => void flush(), 180); };
 
+/** A spoken direction in the phone's language, from the same shared store of translations (a text is paid for once, the first time anyone needs it). Waits a couple of seconds at most: after that the English is
+ * said, and the translation, once it arrives, is there for the next time. Null: English (the phone is English, the text is personal, or it could not be had). */
+export async function translateForVoice(text: string): Promise<{ text: string; lang: string } | null> {
+  if (!lang || PERSONAL.test(text)) return null;
+  const l = lang;
+  const { key, nums } = lift(text.trim());
+  if (cache[key] === undefined) await Promise.race([fetchTranslations([key]), new Promise((r) => window.setTimeout(r, 2500))]);
+  const tr = cache[key];
+  return tr ? { text: lower(tr, nums), lang: l } : null;
+}
+
 /** Begins translating the page into the phone's language (does nothing for English). Called once, after the app is drawn. */
 export function startAutoTranslate(): void {
   lang = wantedLanguage();

@@ -8,6 +8,10 @@ import { TextToSpeech, QueueStrategy } from '@capacitor-community/text-to-speech
 import { speakable } from './speakable';
 import { registerPlugin } from '@capacitor/core';
 import { isNative } from './native';
+import { translateForVoice } from './i18n';
+
+/** Speech languages for the languages the app is translated into. */
+const SPEECH_LANG: Record<string, string> = { es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR', de: 'de-DE', ja: 'ja-JP', el: 'el-GR', it: 'it-IT', nl: 'nl-NL', sv: 'sv-SE', no: 'nb-NO', da: 'da-DK', pl: 'pl-PL', ru: 'ru-RU', ar: 'ar-SA' };
 
 const KEY = 'wastelandmaps:voice';
 
@@ -82,11 +86,13 @@ export function speak(spoken: string): void {
     // 'playback' so it is heard with the screen locked, over the car's speakers, with other audio lowered meanwhile
     const seq = ++speakSeq;
     void navAudio?.duck({ on: true }).catch(() => undefined);
-    duckFor(seq, chooseNativeVoice().then((c) => TextToSpeech.speak({ text, lang: c.lang, ...(c.index !== undefined ? { voice: c.index } : {}), rate: c.rate, pitch: c.pitch, volume: 1, category: 'playback', queueStrategy: QueueStrategy.Flush }))
-      .catch(() => {
-        // that voice would not speak: any English one will do
-        return TextToSpeech.speak({ text, lang: 'en-US', rate: 0.84, pitch: 0.5, volume: 1, category: 'playback', queueStrategy: QueueStrategy.Flush });
-      }));
+    // a phone in another language hears the direction in that language (the first time a sentence is needed it is translated, which can take a moment; it is kept for everyone after)
+    duckFor(seq, translateForVoice(text).catch(() => null).then((tr) => {
+      if (seq !== speakSeq) return undefined;
+      if (tr && SPEECH_LANG[tr.lang]) return TextToSpeech.speak({ text: tr.text, lang: SPEECH_LANG[tr.lang], rate: 0.95, pitch: 1, volume: 1, category: 'playback', queueStrategy: QueueStrategy.Flush });
+      return chooseNativeVoice().then((c) => TextToSpeech.speak({ text, lang: c.lang, ...(c.index !== undefined ? { voice: c.index } : {}), rate: c.rate, pitch: c.pitch, volume: 1, category: 'playback', queueStrategy: QueueStrategy.Flush }))
+        .catch(() => TextToSpeech.speak({ text, lang: 'en-US', rate: 0.84, pitch: 0.5, volume: 1, category: 'playback', queueStrategy: QueueStrategy.Flush }));   // (that voice would not speak: any English one will do)
+    }));
     return;
   }
   const synth = window.speechSynthesis;
