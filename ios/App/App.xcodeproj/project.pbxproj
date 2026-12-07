@@ -8,7 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		C0A1B1E101FE0000000000AA /* CarPlayHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B1E001FE0000000000AA /* CarPlayHub.swift */; };
-		C0A1B1E104FE0000000000AA /* NavAudioPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B1E004FE0000000000AA /* NavAudioPlugin.swift */; };
+		C0A1B1E0A1FE0000000000AA /* NavAudioPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B1E0A0FE0000000000AA /* NavAudioPlugin.swift */; };
 		C0A1B1E102FE0000000000AA /* CarPlayPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B1E002FE0000000000AA /* CarPlayPlugin.swift */; };
 		C0A1B1E103FE0000000000AA /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B1E003FE0000000000AA /* CarPlaySceneDelegate.swift */; };
 		C0A1B1E104FE0000000000AA /* CarMapViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B1E004FE0000000000AA /* CarMapViewController.swift */; };
@@ -27,7 +27,7 @@
 
 /* Begin PBXFileReference section */
 		C0A1B1E001FE0000000000AA /* CarPlayHub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayHub.swift; sourceTree = "<group>"; };
-		C0A1B1E004FE0000000000AA /* NavAudioPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavAudioPlugin.swift; sourceTree = "<group>"; };
+		C0A1B1E0A0FE0000000000AA /* NavAudioPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavAudioPlugin.swift; sourceTree = "<group>"; };
 		C0A1B1E002FE0000000000AA /* CarPlayPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayPlugin.swift; sourceTree = "<group>"; };
 		C0A1B1E003FE0000000000AA /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
 		C0A1B1E004FE0000000000AA /* CarMapViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarMapViewController.swift; sourceTree = "<group>"; };
@@ -81,7 +81,7 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				C0A1B1E001FE0000000000AA /* CarPlayHub.swift */,
 				C0A1B1E002FE0000000000AA /* CarPlayPlugin.swift */,
-				C0A1B1E004FE0000000000AA /* NavAudioPlugin.swift */,
+				C0A1B1E0A0FE0000000000AA /* NavAudioPlugin.swift */,
 				C0A1B1E003FE0000000000AA /* CarPlaySceneDelegate.swift */,
 				C0A1B1E004FE0000000000AA /* CarMapViewController.swift */,
 				C0A1B1E005FE0000000000AA /* MainViewController.swift */,
@@ -184,7 +184,7 @@
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				C0A1B1E101FE0000000000AA /* CarPlayHub.swift in Sources */,
 				C0A1B1E102FE0000000000AA /* CarPlayPlugin.swift in Sources */,
-				C0A1B1E104FE0000000000AA /* NavAudioPlugin.swift in Sources */,
+				C0A1B1E0A1FE0000000000AA /* NavAudioPlugin.swift in Sources */,
 				C0A1B1E103FE0000000000AA /* CarPlaySceneDelegate.swift in Sources */,
 				C0A1B1E104FE0000000000AA /* CarMapViewController.swift in Sources */,
 				C0A1B1E105FE0000000000AA /* MainViewController.swift in Sources */,
