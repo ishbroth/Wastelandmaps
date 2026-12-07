@@ -12,7 +12,7 @@ import Leaderboard from './Leaderboard';
 import AtlasProgress, { type AtlasFocus } from './AtlasProgress';
 import AccountEdit from './AccountEdit';
 import Caps, { CapIcon } from './Caps';
-import { StimpakIcon, StopwatchIcon } from './ItemIcons';
+import { InhalerIcon, StimpakIcon } from './ItemIcons';
 import { STIMPAK_TRADES, TIME_TRADES, offersFor, tradeWindow } from '../../supabase/functions/_shared/stimpak';
 import ConfirmSpend from './ConfirmSpend';
 import BuyCaps from './BuyCaps';
@@ -46,12 +46,14 @@ function snapshotUnlocked(account: Account, id: string, own = false): boolean {
 
 const miles = (m: number) => (m < 160 ? `${Math.round(m * 3.281)} ft` : `${(m / 1609.34).toFixed(1)} mi`);
 
-export function LocationsPanel({ found, metro, zoom, account, region, locations: everywhere, hidden, onToggleCategory, atlasOn, onToggleAtlas, atlasCount, selectedId, visited, cleared, onSelect, vacation, onVacation }: {
+export function LocationsPanel({ found, metro, atlasMetro, zoom, account, region, locations: everywhere, hidden, onToggleCategory, atlasOn, onToggleAtlas, atlasCount, selectedId, visited, cleared, onSelect, vacation, onVacation }: {
   /** The places discovered in person (for the order of the completed list by time). */
   found: FoundPlace[];
   /** Vacation vaults: a cog beside [CLEARED] on a cleared place outside the home metro. */
   vacation?: VacationOffer;
   onVacation?: (choice: VacationChoice) => void;
+  /** The metro the map is over right now at city level (null zoomed out or over open country): Project: Atlas names it, and is switched off without one. */
+  atlasMetro?: { id: string; name: string } | null;
   /** The metro under the map: the list is its places only, and changes as the map moves to another metro (its Project: Atlas sits above the list). */
   metro?: { id?: string; name?: string; lat?: number; lng?: number; radiusKm?: number } | null;
   /** How far in the map is: the lists follow it, like the markers do (zoomed far out, only the biggest landmarks are listed; coming in, more of the places come into the lists). */
@@ -158,7 +160,7 @@ export function LocationsPanel({ found, metro, zoom, account, region, locations:
     <div>
       <p className="rm-foundline"><span>LANDMARKS</span> <b>{locations.length}</b></p>
       <CategoryChips counts={counts} hidden={hidden} onToggle={onToggleCategory} />
-      {account.session && metro?.id && <AtlasBox account={account} metro={{ id: metro.id, name: metro.name ?? metro.id }} on={atlasOn} onToggle={onToggleAtlas} placed={atlasCount} />}
+      {account.session && <AtlasBox account={account} metro={atlasMetro ?? null} on={atlasOn} onToggle={onToggleAtlas} placed={atlasCount} />}
       <h3 className="rm-mission-head">AVAILABLE ({sections.available.length})</h3>
       <ul className="rm-list rm-mission-list" ref={availWin.ref} style={availWin.style}>
         {renderRows(sections.available)}
@@ -309,17 +311,19 @@ export function AccountPanel({ account, metroRows, onChangeHome, onAccount }: {
           </li>
         ))}
       </ul>
-      <h3>LEGENDARY TIME: {account.legendaryTime}</h3>
+      {offersFor('stimpak', board).every((t) => bought.has(`stimpak:${t.id}`)) && <p className="rm-trade-out">Trader is all out. Wander back in a few hours.</p>}
+      <h3>JET: {account.legendaryTime}</h3>
       <ul className="rm-arsenal">
         {offersFor('time', board).filter((t) => !bought.has(`time:${t.id}`)).map((t) => (
           <li key={t.id} className="rm-trade-row">
-            <span className="rm-trade-icon"><StopwatchIcon /></span>
+            <span className="rm-trade-icon"><InhalerIcon /></span>
             <button type="button" className={`rm-btn rm-btn-ghost rm-arsenal-buy${bought.has(`time:${t.id}`) ? ' spent' : ''}`} disabled={bought.has(`time:${t.id}`)} onClick={() => setAsk({ kind: 'time', id: t.id })}>
               {describeBag(t.cost as LootBag).toUpperCase()}
             </button>
           </li>
         ))}
       </ul>
+      {offersFor('time', board).every((t) => bought.has(`time:${t.id}`)) && <p className="rm-trade-out">Trader is all out. Wander back in a few hours.</p>}
       <h3>GUNS</h3>
       <ul className="rm-arsenal">
         {WEAPON_CLASS_IDS.map((cls) => (
@@ -348,7 +352,7 @@ export function AccountPanel({ account, metroRows, onChangeHome, onAccount }: {
         const owned = ask.kind === 'time' ? account.legendaryTime : account.stimpaks;
         return (
           <ConfirmSpend
-            title={ask.kind === 'time' ? 'BUY LEGENDARY TIME' : 'BUY A STIM PAK'} what={ask.kind === 'time' ? 'LEGENDARY TIME' : 'STIM PAK'} cost={trade.cost as LootBag} have={account.loot}
+            title={ask.kind === 'time' ? 'BUY JET' : 'BUY A STIM PAK'} what={ask.kind === 'time' ? 'JET' : 'STIM PAK'} cost={trade.cost as LootBag} have={account.loot}
             max={1} owned={owned} verb="BUY" caps={caps(account.credits ?? 0) + account.loose}
             onClose={() => setAsk(null)}
             onConfirm={async (qty, pay) => { const r = await (ask.kind === 'time' ? tradeTime : tradeStimpak)(trade.id, qty, pay); await account.refresh(); refreshBought(); return r.ok ? null : failed(r.reason); }}
@@ -405,15 +409,16 @@ export function SharePanel({ query, look, account, mapPoster, atlasFocus, onOpen
 }
 
 /** Project: Atlas of the metro on the map: how many addresses other survivors have rendered here, and the one-time unlock of all of them. */
-function AtlasBox({ account, metro, on, onToggle, placed }: { account: Account; metro: { id: string; name: string }; on: boolean; onToggle: () => void; placed: number }) {
+function AtlasBox({ account, metro, on, onToggle, placed }: { account: Account; metro: { id: string; name: string } | null; on: boolean; onToggle: () => void; placed: number }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
-  const unlocked = account.metros.has(metro.id);
+  const unlocked = !!metro && account.metros.has(metro.id);
   const [asking, setAsking] = useState(false);
   const enough = (account.credits ?? 0) >= METRO_COST;
   const confirmUnlock = async () => {
     setBusy(true);
     setNote('');
+    if (!metro) return;
     const result = await atlasUnlock(metro.id);
     setNote(result === 'no_credits' ? `You need ${caps(METRO_COST)} caps.` : result === 'error' ? 'That did not go through. Nothing was charged.' : '');
     setBusy(false);
@@ -423,13 +428,13 @@ function AtlasBox({ account, metro, on, onToggle, placed }: { account: Account; 
   };
   return (
     <div className="rm-atlas">
-      <h3>PROJECT: ATLAS · {metro.name.toUpperCase()}</h3>
-      {!unlocked && <p className="rm-fine">Reveals all locations that any wandering traveler of this city's wastes has discovered.</p>}
+      <h3>PROJECT: ATLAS{metro ? ` · ${metro.name.toUpperCase()}` : ''}</h3>
+      {!unlocked && metro && <p className="rm-fine">Reveals all locations that any wandering traveler of this city's wastes has discovered.</p>}
       <div className="rm-atlas-row">
-        <button type="button" role="switch" aria-checked={unlocked && on} aria-label="Project: Atlas" className={`rm-switch${unlocked && on ? ' on' : ''}`} disabled={busy} onClick={() => (unlocked ? onToggle() : setAsking(true))}><span className="rm-switch-knob" /></button>
-        {!unlocked && <span className="rm-atlas-price"><Caps n={caps(METRO_COST)} /></span>}
+        <button type="button" role="switch" aria-checked={unlocked && on} aria-label="Project: Atlas" className={`rm-switch${unlocked && on ? ' on' : ''}${metro ? '' : ' dim'}`} disabled={busy || !metro} onClick={() => (unlocked ? onToggle() : setAsking(true))}><span className="rm-switch-knob" /></button>
+        {!unlocked && metro && <span className="rm-atlas-price"><Caps n={caps(METRO_COST)} /></span>}
       </div>
-      {asking && !unlocked && (
+      {asking && !unlocked && metro && (
         <div className="rm-atlas-ask" role="alertdialog" aria-label="Unlock Project: Atlas">
           <p>Spend <b><Caps n={caps(METRO_COST)} /></b> caps to unlock Project: Atlas for {metro.name}?{enough ? '' : <> You have <Caps n={caps(account.credits ?? 0) + account.loose} />: buy a pack to get more.</>}</p>
           <div className="rm-row-buttons">
@@ -438,7 +443,7 @@ function AtlasBox({ account, metro, on, onToggle, placed }: { account: Account; 
           </div>
         </div>
       )}
-      {unlocked && <p className="rm-fine">{on ? 'Unlocked. Every address mapped by any user in this metro is now on your map and available to view and loot.' : `Now only showing pre-plotted locations in this metro. Turn on to see all user-mapped locations (${placed.toLocaleString('en-US')} place${placed === 1 ? '' : 's'}).`}</p>}
+      {unlocked && metro && <p className="rm-fine">{on ? 'Unlocked. Every address mapped by any user in this metro is now on your map and available to view and loot.' : `Now only showing pre-plotted locations in this metro. Turn on to see all user-mapped locations (${placed.toLocaleString('en-US')} place${placed === 1 ? '' : 's'}).`}</p>}
       {note && <p className="rm-account-note">{note}</p>}
     </div>
   );

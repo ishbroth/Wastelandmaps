@@ -41,6 +41,7 @@ import { loadFlood, type FloodPatch } from './lib/flood';
 import { isIrradiated, loadZones, zoneFromEntry } from './lib/zones';
 import { allLabels, countryBounds, deviceCountry, loadRegions, nameForZoom, NORTH_AMERICA, scopeForZoom, whereIs, type RegionLabel, type RegionsFile } from './lib/regions';
 import { exploredPercent, percentText, type Scope } from './lib/explored';
+import ExploredBubble from './components/ExploredBubble';
 import type { MetroEntry } from './lib/metros';
 import type { AtlasFocus } from './components/AtlasProgress';
 import RatePrompt from './components/RatePrompt';
@@ -864,8 +865,13 @@ export default function App() {
       .map((l) => ({ lat: l.position.lat, lng: l.position.lng, svg: (freeRenderFor(l.id) && landmarkIcon(l.id.slice(3))) || placeIcon(l.icon), found: shownVisited.has(l.id) }));
     return { look: LOOKS[look], lat: v.lat, lng: v.lng, zoom: v.zoom, width: box.width, height: box.height, title: zoomName ?? (liveName || wasteland?.regionName) ?? '', pins };
   };
+  const [panning, setPanning] = useState(false);
+  const panTimer = useRef(0);
   const onViewport = useCallback((center: LatLng, zoom: number) => {
     viewNow.current = { lat: center.lat, lng: center.lng, zoom };
+    setPanning((p) => (p ? p : true));
+    window.clearTimeout(panTimer.current);
+    panTimer.current = window.setTimeout(() => setPanning(false), 650);
     setMapAt((p) => (p && Math.abs(p.lat - center.lat) < 1e-5 && Math.abs(p.lng - center.lng) < 1e-5 && p.zoom === zoom ? p : { lat: center.lat, lng: center.lng, zoom }));
     // the names follow the map within a moment (the regions are already held); the places of a new metro are brought in a little after
     window.clearTimeout(nameTimer.current);
@@ -874,9 +880,12 @@ export default function App() {
       // no name here the title fell back to the last city that was looked at, and flipped between it and the country as the map was panned
       void Promise.all([loadRegions(), zoom >= 9 ? loadIndex() : Promise.resolve(null)]).then(([regions, metros]) => {
         if (!regions) return;
-        const open = zoom >= 9 && !!metros && !metroAt(metros, center, 120);
+        const nearMetro = zoom >= 9 && metros ? metroAt(metros, center, 120) : null;
+        const open = zoom >= 9 && !!metros && !nearMetro;
         const z = open ? Math.min(zoom, 8.9) : zoom;
-        setZoomName(nameForZoom(regions, center, z)); setExploreScope(scopeForZoom(regions, center, z));
+        setZoomName(nameForZoom(regions, center, z));
+        // (zoomed in on a metro the percent explored is the metro's: it was nothing here for a moment, and the bubble went away and came back with every pan)
+        setExploreScope(nearMetro ? { level: 'metro', key: nearMetro.id } : scopeForZoom(regions, center, z));
       });
     }, 120);
     window.clearTimeout(viewTimer.current);
@@ -1738,7 +1747,7 @@ export default function App() {
 
       <main className="rm-device">
         <div className="rm-screen">
-          {(wasteland || zoomName) && <div className="rm-poster-stack"><div className="rm-poster-title" ref={titleRef} key={zoomName ?? (liveName || wasteland?.regionName)}><span aria-hidden="true">{zoomName ?? (liveName || wasteland?.regionName)}{!zoomName && account.session && metroInfo && account.metrosCleared.has(metroInfo.id) && <small className="rm-poster-cleared">[CLEARED]</small>}</span><button type="button" className="rm-poster-share" onClick={() => void shareMap()} aria-label="Share this view of the map" title="Share this view of the map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg></button></div>{exploredText && !nav && <div className="rm-poster-explored">{exploredText}</div>}</div>}
+          {(wasteland || zoomName) && <div className="rm-poster-stack"><div className="rm-poster-title" ref={titleRef} key={zoomName ?? (liveName || wasteland?.regionName)}><span aria-hidden="true">{zoomName ?? (liveName || wasteland?.regionName)}{!zoomName && account.session && metroInfo && account.metrosCleared.has(metroInfo.id) && <small className="rm-poster-cleared">[CLEARED]</small>}</span><button type="button" className="rm-poster-share" onClick={() => void shareMap()} aria-label="Share this view of the map" title="Share this view of the map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg></button></div>{!nav && !!account.session && <ExploredBubble text={exploredText} spinning={panning} />}</div>}
           {status === 'ready' ? (
             <MapView
               onLocate={locateMe} locateDisabled={status !== 'ready' || !!travel}
@@ -1862,6 +1871,7 @@ export default function App() {
                 found={found}
                 vacation={vacationOffer} onVacation={setVacationAsk}
                 metro={metroInfo} zoom={mapAt?.zoom} account={account}
+                atlasMetro={metroInfo && atlasFocus?.metroId === metroInfo.id && (mapAt?.zoom ?? 0) >= 9 ? { id: metroInfo.id, name: metroInfo.name } : null}
                 region={region} locations={[...locations, ...personalLocs.filter((p) => !p.personal?.home)]} hidden={hidden} onToggleCategory={toggleCategory} atlasOn={atlasOn} atlasCount={atlas.length} onToggleAtlas={() => { if (!metroInfo) return; sound('tick'); setAtlasOnIn((prev) => { const n = new Set(prev); if (n.has(metroInfo.id)) n.delete(metroInfo.id); else n.add(metroInfo.id); try { localStorage.setItem('wastelandmaps:atlason', JSON.stringify([...n])); } catch { /* storage unavailable */ } return n; }); }} selectedId={selectedId} visited={shownVisited} cleared={account.cleared}
                 onSelect={(id) => { if (navRef.current) return; setSceneId(null); setSelectedId(id); sound('select'); showMapNow(); }}
               />

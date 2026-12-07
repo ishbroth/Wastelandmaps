@@ -115,7 +115,7 @@ html[data-look='parchment'] .rm-crt {
 
 .rm-poster-title {
   position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 8; pointer-events: none; box-sizing: border-box; width: max-content; max-width: calc(100% - 20px); overflow: hidden;
-  font-family: var(--font-display); font-size: 34px; letter-spacing: 3px; text-transform: uppercase; white-space: nowrap;
+  font-family: var(--font-display); font-size: 22px; line-height: 1.2; letter-spacing: 3px; text-transform: uppercase; white-space: nowrap;
   color: var(--ink); text-shadow: 0 0 10px var(--glow), 0 0 2px #000; padding: 2px 14px;
   background: color-mix(in srgb, var(--panel) 70%, transparent); border: 1px solid var(--line);
 }
@@ -234,7 +234,7 @@ html[data-look='parchment'] .rm-foot { color: #b99e62; }
   .rm-screen { height: 62vh; min-height: 420px; }
   .rm-panel { max-height: none; }
   .rm-title h1 { font-size: 42px; }
-  .rm-poster-title { font-size: 24px; }
+  .rm-poster-title { font-size: 20px; }
 }
 
 /* ---- printing a poster: just the title and the map ---- */
@@ -1759,3 +1759,9 @@ html[data-look='pipboy'] .rm-vh-mix.can { color: #7dffb0; }
 
 /* arrived: the END button becomes a big ARRIVED one for the few seconds before the road closes */
 .rm-nav-bottom .rm-btn.rm-nav-arrived { font-size: 32px; padding: 12px 34px; }
+
+/* the trader has nothing left for sale in a section */
+.rm-trade-out { margin: 2px 0 10px; color: var(--ink-dim); font-size: 15px; letter-spacing: 0.5px; }
+
+/* Project: Atlas with no city under the map: the switch is subdued */
+.rm-switch.dim { opacity: 0.35; cursor: default; }

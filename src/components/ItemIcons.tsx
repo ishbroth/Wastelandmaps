@@ -1,4 +1,4 @@
-// Small drawn icons for the things loot buys: a stimpak (a Fallout-style hypodermic syringe, its barrel full) and a stopwatch (Legendary Time).
+// Small drawn icons for the things loot buys: a stimpak (a Fallout-style hypodermic syringe, its barrel full) and a Jet inhaler.
 // They take the colour of the text round them.
 
 export function StimpakIcon({ size = 22 }: { size?: number }) {
@@ -18,10 +18,16 @@ export function StimpakIcon({ size = 22 }: { size?: number }) {
   );
 }
 
-export function StopwatchIcon({ size = 22 }: { size?: number }) {
+/** A Jet inhaler (the Fallout one: a canister with a button on top, standing in an L-shaped body with the mouthpiece pointing out to the side), drawn like the stimpak. */
+export function InhalerIcon({ size = 22 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="rm-item-icon">
-      <circle cx="12" cy="13.5" r="7.5" /><path d="M12 9.5v4l2.6 1.6M9.5 3h5M12 3v3M18.6 6.4l1.4-1.4" />
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="rm-item-icon">
+      <path d="M9.6 4.6V3h3.8v1.6" strokeWidth="1.5" />
+      <rect x="8" y="4.6" width="7" height="9.4" rx="1.2" />
+      <rect x="9.3" y="6.3" width="4.4" height="5.2" fill="currentColor" fillOpacity="0.6" stroke="none" />
+      <path d="M8 14h8.4a1.8 1.8 0 0 1 1.8 1.8v1.6a1.8 1.8 0 0 1-1.8 1.8H9.2A2.6 2.6 0 0 1 6.6 16.6V14.2" />
+      <path d="M18.2 16.6h3" strokeWidth="1.4" />
+      <path d="M21.6 14.4l.9-.9M21.8 18.8l.9.9" strokeWidth="1.1" />
     </svg>
   );
 }

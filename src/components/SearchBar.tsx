@@ -98,7 +98,7 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
         aria-autocomplete="list"
         disabled={off}
       />
-      {(value || open) && !off && <button type="button" className="rm-clear" aria-label={value ? 'Clear' : 'Close'} title={value ? 'Clear' : 'Close'} onMouseDown={(e) => e.preventDefault()} onClick={() => { if (!value) { close(); ref.current?.blur(); return; } close(); setValue(''); setOpen(true); (ov ? overlayInput : input).current?.focus(); }}>×</button>}
+      {(value || open) && !off && <button type="button" className="rm-clear" aria-label={value ? 'Clear' : 'Close'} title={value ? 'Clear' : 'Close'} onMouseDown={(e) => e.preventDefault()} onClick={() => { if (!value) { close(); ref.current?.blur(); return; } close(); setValue(''); if (ov || !phone) { setOpen(true); (ov ? overlayInput : input).current?.focus(); } else ref.current?.blur(); }}>×</button>}   {/* (on a phone, clearing the text on the page leaves the bar where it is: it goes up to the top only when the line, or the address in it, is tapped) */}
       <button type="submit" className="rm-btn" disabled={off || !value.trim()}>{busy ? 'SCANNING…' : 'SCAN'}</button>
     </form>
   );

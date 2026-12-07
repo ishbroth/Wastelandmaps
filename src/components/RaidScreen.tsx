@@ -8,7 +8,7 @@ import { playSound } from '../lib/raid/audio';
 import { artOf } from '../lib/raid/weapons';
 import { blastFiles, enemyFiles, hasVoice, nextBlast, playBlast, playEnemy, preloadSfx } from '../lib/sfx';
 import { mushroom } from './BlowApart';
-import { StimpakIcon } from './ItemIcons';
+import { InhalerIcon, StimpakIcon } from './ItemIcons';
 import { buzz } from '../lib/haptics';
 import { Game, SLOW_SECONDS, scaledTotal, type Enemy, type Spawns } from '../lib/raid/engine';
 import { LOOT_CAP, describeBag, lootName, type LootBag, type LootId } from '../lib/raid/loot';
@@ -857,15 +857,13 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
               <button type="button" className="rm-btn rm-raid-btn rm-raid-heal" onClick={() => void heal()} disabled={wheelOpen || downed || healing || stims <= 0 || hud.hp >= 0.999} title="Take back all your health"><StimpakIcon size={22} /><small>×{stims}</small></button>
               <button
                 type="button" className={`rm-btn rm-raid-btn rm-raid-time${hud.slow > 0 ? ' running' : ''}`} onClick={() => void slowTime()}
-                disabled={wheelOpen || downed || timing || hud.slow > 0 || times <= 0} title="Legendary Time: slow the enemies for four seconds" aria-label={`Legendary Time, ${times} left`}
+                disabled={wheelOpen || downed || timing || hud.slow > 0 || times <= 0} title="Jet: slow the enemies for four seconds" aria-label={`Jet, ${times} left`}
               >
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="13.5" r="7.5" /><path d="M12 9.5v4l2.6 1.6M9.5 3h5M12 3v3M18.6 6.4l1.4-1.4" />
-                </svg>
+                <InhalerIcon size={22} />
                 <small>×{times}</small>
               </button>
             </div>
-            {hud.slow > 0 && <div className="rm-raid-slow" aria-live="polite">LEGENDARY TIME {hud.slow.toFixed(1)}</div>}
+            {hud.slow > 0 && <div className="rm-raid-slow" aria-live="polite">JET {hud.slow.toFixed(1)}</div>}
           </div>
           {retreatAsk && !downed && (
             <div className="rm-raid-center rm-raid-downed" role="alertdialog" aria-label="Retreat?">
