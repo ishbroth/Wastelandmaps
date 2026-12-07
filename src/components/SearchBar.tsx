@@ -5,6 +5,18 @@ import { shuffledShowcase } from '../lib/showcase';
 import { suggest, suggestProblem, type Suggestion } from '../lib/addressSearch';
 import { hapticsAvailable, hapticsEnabled, setHaptics } from '../lib/haptics';
 
+/**
+ * The second line of a result. For a business or other named place ("Home Depot") it is its street address, then its city and state: the street address is in the bright green
+ * and the rest stays subdued, on the same line (wrapping down if it has to). For a plain address the first line is already the street, and this line is all subdued.
+ */
+function Secondary({ main, text }: { main: string; text: string }) {
+  if (/^\d/.test(main.trim())) return <i>{text}</i>;
+  const at = text.indexOf(',');
+  const street = at < 0 ? text : text.slice(0, at);
+  if (!/^\d/.test(street.trim())) return <i>{text}</i>;
+  return <i><span className="rm-sg-street">{street}</span>{at < 0 ? '' : text.slice(at)}</i>;
+}
+
 /** Cities with a permanent landmark snapshot, as one-click starting points (a different order each visit, three showing at a time). Typing also suggests real addresses. */
 export default function SearchBar({ busy, disabled, initial, onSearch, onPick, recents, onPickRecent, onSignIn, tracking, onToggleTracking, soundOn, onToggleSound }: {
   busy: boolean; disabled: boolean; initial: string; onSearch: (q: string) => void; onPick: (s: Suggestion) => void; /** Signed in: the home vault first, then addresses navigated to before, shown when the field is first tapped. */ recents?: { id: string; main: string; secondary: string; home?: boolean; /** The picture of the place as it is on the map (the vault cog with its house). */ icon?: string }[]; onPickRecent?: (id: string) => void; /** Present while signed out: the SIGN IN button beside AUTO-DISCOVER. */ onSignIn?: () => void; tracking: boolean; onToggleTracking: () => void; /** Sound effects are on, and the switch for them (a small speaker beside AUTO-DISCOVER). */ soundOn: boolean; onToggleSound: () => void;
@@ -111,7 +123,7 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
               <button type="button" className={r.home ? 'home' : ''} onMouseDown={(e) => e.preventDefault()} onClick={() => { close(); onPickRecent?.(r.id); }}>
                 {r.icon ? <span className="rm-recent-ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: r.icon }} /> : null}
                 <span className="rm-recent-text"><b>{r.icon ? '' : r.home ? '⌂ ' : ''}{r.main}</b>
-                <i>{r.secondary}</i></span>
+                <Secondary main={r.main} text={r.secondary} /></span>
               </button>
             </li>
           ))}
@@ -124,7 +136,7 @@ export default function SearchBar({ busy, disabled, initial, onSearch, onPick, r
             <li key={s.id} role="option" aria-selected={i === active}>
               <button type="button" className={i === active ? 'on' : ''} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(s)}>
                 <b>{s.main}</b>
-                <i>{s.secondary}</i>
+                <Secondary main={s.main} text={s.secondary} />
               </button>
             </li>
           ))}

@@ -1768,3 +1768,6 @@ html[data-look='pipboy'] .rm-vh-mix.can { color: #7dffb0; }
 
 /* the road name and the labels in the navigation bubble are the same bright green as the arrival, miles and minutes */
 .rm-nav-text span, .rm-nav-stats small, .rm-nav-stats b { color: var(--ink); }
+
+/* a named place in the results: its street address is bright, its city and state subdued */
+.rm-suggest button i .rm-sg-street, .rm-recents button i .rm-sg-street { color: var(--ink); }
