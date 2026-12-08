@@ -797,6 +797,7 @@ export default function MapView({ onLongPress, onLocate, locateDisabled, look, r
     const settle = first ? window.setTimeout(() => {
       holder.current?.classList.remove('rm-nav-overview');
       overviewUntil.current = 0;
+      headingNow.current?.(true);   // (turned to the way ahead with the close-up, not a few turns later)
       const here = playerRef.current;
       if (!here) return;
       map.panTo(here);
@@ -921,9 +922,12 @@ export default function MapView({ onLongPress, onLocate, locateDisabled, look, r
       userZoomed.current = false;
     };
   }, [navigatingNow]);
+  /** Turns the map to the way ahead now (see the effect below): `snap` goes the whole way at once, as when the overview of the route ends, instead of swinging a part of the way with each position. */
+  const headingNow = useRef<((snap: boolean) => void) | null>(null);
   useEffect(() => {
     const host = holder.current;
     if (!host || !nav || !player) return;
+    const apply = (snap: boolean) => {
     if (Date.now() < overviewUntil.current) return; // the overview of the whole route is north up
     // the way ahead: toward the first point of the route that is a little way off (a few turns of the road are ignored, so the map does not shake)
     // (only points still AHEAD of you count: the steps' lines begin behind you, so the nearest point of the route is found first and the way ahead is measured from there)
@@ -956,9 +960,12 @@ export default function MapView({ onLongPress, onLocate, locateDisabled, look, r
     // the shortest way round from where the map is turned to now, and a gentle approach so it swings rather than jumps
     let delta = ((bearing - (heading.current % 360)) % 360 + 540) % 360 - 180;
     if (Math.abs(delta) < 1.5) delta = 0;
-    heading.current += delta * 0.6;
+    heading.current += snap ? delta : delta * 0.6;
     host.style.setProperty('--nav-rot', `${(-heading.current).toFixed(1)}deg`);
     host.style.setProperty('--nav-unrot', `${heading.current.toFixed(1)}deg`);
+    };
+    headingNow.current = apply;
+    apply(false);
   }, [nav?.step, nav?.steps, player]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

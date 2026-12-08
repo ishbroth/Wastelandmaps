@@ -1771,3 +1771,6 @@ html[data-look='pipboy'] .rm-vh-mix.can { color: #7dffb0; }
 
 /* a named place in the results: its street address is bright, its city and state subdued */
 .rm-suggest button i .rm-sg-street, .rm-recents button i .rm-sg-street { color: var(--ink); }
+
+/* while the map turns to the way ahead, the icons and the arrow turn back at the same pace, so they stay upright (they used to jump while the map was still turning) */
+.rm-map.rm-nav-rot .rm-pin-icon, .rm-map.rm-nav-rot .rm-player { transition: rotate 0.7s linear; }
