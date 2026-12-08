@@ -16,7 +16,6 @@ export interface LoreSite {
 }
 export interface LoreTown { town: string; anchor: { lat: number; lng: number }; sites: LoreSite[] }
 
-const s = (slug: string, name: string, icon: IconId, dx: number, dy: number, text: string, on = false): LoreSite => ({ slug, name, icon, dx, dy, text, ...(on ? { on } : {}) });
 
 /** A site that stands on a real place picked for it (the offsets do not matter). */
 const real = (slug: string, name: string, icon: IconId, text: string, qid: string, was: string, lat: number, lng: number): LoreSite => ({ slug, name, icon, dx: 0, dy: 0, text, real: { qid, name: was, lat, lng } });
