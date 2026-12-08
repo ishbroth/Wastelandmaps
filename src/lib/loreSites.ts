@@ -50,14 +50,7 @@ export const LORE_TOWNS: LoreTown[] = [
     sites: [
       real('rd-ascortis', "Ascorti's Ace and City Hall", 'capitol', "Mayor Ascorti's casino and city hall in one.", 'Q133539612', 'Old City Hall Building', 40.58622, -122.39133),
       real('rd-malamute', 'Malamute Saloon', 'smallbuilding', 'A downtown bar offering drinks, beds and other vices.', 'Q120755237', 'Hotel Redding', 40.58155, -122.38997),
-      s('rd-sheriff', "Sheriff's Department", 'shield', 120, 110, 'Sheriff Marion keeps order and the town jail.'),
-      s('rd-doc-johnson', "Painless Doc Johnson's", 'hospital', -90, -120, "Doc Johnson's clinic."),
       real('rd-kokoweef', 'Kokoweef Mine', 'arch', 'Marge LeBarge\'s gold mine. She wants Redding to join the NCR.', 'Q6072749', 'Iron Mountain Mine', 40.6722, -122.528),
-      s('rd-morningstar', 'Morningstar Mine', 'arch', -760, 480, "Dan McGrew's gold mine. He prefers an alliance with New Reno."),
-      s('rd-last-gasp', 'Last Gasp Saloon', 'smallbuilding', 640, 400, "The mining camp's drinking hole."),
-      s('rd-molerat-mambo', 'Molerat Mambo', 'stadium', 760, 450, 'A mole rat fighting pit in the mining camp, where locals bet.'),
-      s('rd-tunnels', 'Redding Tunnels', 'subway', 40, 220, 'Rat- and Wanamingo-infested tunnels linking the mines and the downtown buildings.'),
-      s('rd-wanamingo-mine', 'Great Wanamingo Mine', 'arch', -300, 900, 'Shut down by a Wanamingo infestation. The Morton gang hides here.'),
     ],
   },
   {
@@ -85,7 +78,6 @@ export const LORE_TOWNS: LoreTown[] = [
       real('hub-hospital', 'Children of the Cathedral Hospital', 'hospital', 'Cheap medical care, run by the Children of the Cathedral.', 'Q4796185', 'Arrowhead Regional Medical Center', 34.0739, -117.351),
       real('hub-heights', 'The Heights', 'house', "The upper-class district, where Daren Hightower's mansion stands behind mercenary guards.", 'Q140640718', 'Rockledge', 33.95894, -117.37298),
       real('hub-irwins-farm', "Irwin's Farm", 'tree', 'A small farm beside the Hub, overrun by raiders.', 'Q5020316', 'California Citrus State Historic Park', 33.89722, -117.42167),
-      s('hub-deathclaw-lair', "Death Claw's Lair", 'arch', 900, -480, 'A cave near the Hub where a death claw waits.'),
     ],
   },
   {
@@ -119,7 +111,6 @@ export const LORE_TOWNS: LoreTown[] = [
       real('nr-drunk-cupid', 'Drunk Cupid Chapel', 'church', "Father Tully's chapel, and Father Tully likes a drink.", 'Q4897845', 'Bethel AME Church', 39.52611, -119.82028),
       real('nr-station', 'New Reno Railway Station', 'subway', 'A station north of the Wright Estate, with a still beneath it.', 'Q7313369', 'Reno station', 39.5287, -119.8116),
       real('nr-stables', 'The Stables', 'smallbuilding', 'Where the boy genius Myron developed Jet.', 'Q14705103', 'Frey Ranch', 39.4872, -119.808),
-      s('nr-golgotha', 'Golgotha', 'cross', -1400, 1100, 'The graveyard where the families send troublemakers.'),
       real('nr-chop-shop', 'Chop Shop', 'smallbuilding', "T-Ray's garage, stripping wrecks for fuel cells and batteries.", 'Q5558180', 'National Automobile Museum', 39.52571, -119.80858),
     ],
   },
@@ -133,7 +124,6 @@ export const LORE_TOWNS: LoreTown[] = [
       real('kl-vics', "Vic's", 'house', 'Home of the trader Vic, who owes Metzger.', 'Q15221088', 'Fred Goeller House', 42.2175, -121.79),
       real('kl-dunton', 'Dunton House', 'house', 'Home of the Dunton family, local merchants.', 'Q6302542', 'Judge Henry L. Benson House', 42.22361, -121.78528),
       real('kl-buckner', 'Buckner House', 'house', 'Home of the Buckner family.', 'Q16895899', 'Nils Ahlstrom House', 42.115, -122.422),
-      s('kl-bathhouse', 'Klamath Bathhouse', 'smallbuilding', 200, 120, 'A bathing house, with an attendant.'),
       real('kl-rat-caves', 'Rat Caves', 'arch', 'Caves under town with mole rats and a rat god.', 'Q69623908', 'Skull Cave', 41.73139, -121.51066),
       real('kl-toxic-caves', 'Toxic Caves', 'arch', 'A radioactive cave north of town, full of geckos.', 'Q124613125', 'Merrill Cave', 41.72872, -121.5489),
       real('kl-canyon', 'Klamath Canyon', 'monument', 'Where an Enclave Vertibird crashed. A broken Mister Handy there is mistaken for a spirit.', 'Q5031298', "Canby's Cross", 41.8188, -121.544),
