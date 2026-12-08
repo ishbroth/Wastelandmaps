@@ -53,9 +53,14 @@ function whoosh(c: AudioContext) {
   src.start();
 }
 
-/** The combat shotgun: the boom of the shell, at once (it used to be led in by two small clicks, which came out as a plink before every shot). */
+/** The combat shotgun: a deep, heavy boom at once (no clicks before it): a sharp crack on top, a thick body of low noise, and a low thump that falls from about 120 Hz to 35 Hz underneath. */
 function shotgun(c: AudioContext) {
-  burst(c, 0.38, 0.95, 2800, 0.08); burst(c, 0.12, 0.6, 7000, 0.3);
+  burst(c, 0.1, 0.55, 8000, 0.3);          // the crack
+  burst(c, 0.62, 1.0, 1500, 0.07);         // the body, lower and longer
+  const o = c.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(120, c.currentTime); o.frequency.exponentialRampToValueAtTime(35, c.currentTime + 0.3);
+  const g = c.createGain(); g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(1.0, c.currentTime + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.42);
+  o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 0.45);
 }
 
 export type SoundKind = 'shotgun' | 'pistol' | 'pistolBig' | 'plasma' | 'laser' | 'automatic' | 'sniper' | 'explosive' | 'flame' | 'boom' | 'hurt' | 'kill' | 'empty' | 'reloadOut' | 'reloadIn';
