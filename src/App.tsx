@@ -759,8 +759,12 @@ export default function App() {
       if (home) void loadFlood().then((all) => setFlood(all[home.id] ?? []));
       const found = home ? await loadMetro(home) : [];
       setLocations(found);
-      setMessage(found.length > 0
-        ? `${w.regionName.toUpperCase()}: ${found.length} LOCATIONS MARKED. PICK ONE TO FAST TRAVEL`
+      // (the person's own places here count too: an address they have rendered, their home, a vacation vault)
+      const reach = home ? home.radiusKm * 1000 + 3000 : 15_000;
+      const mine = (accountRef.current?.personal ?? []).filter((q) => distanceMeters(r.center, { lat: q.lat, lng: q.lng }) < reach).length + (accountRef.current?.vacations ?? []).filter((v) => distanceMeters(r.center, { lat: v.lat, lng: v.lng }) < reach && !(accountRef.current?.personal ?? []).some((q) => q.placeId === v.placeId)).length;
+      const markedHere = found.length + mine;
+      setMessage(markedHere > 0
+        ? `${w.regionName.toUpperCase()}: ${markedHere} LOCATIONS MARKED. PICK ONE TO FAST TRAVEL`
         : `${w.regionName.toUpperCase()}: NO SURVIVORS ON RECORD HERE. TRY A BIGGER CITY NEARBY`);
     } catch (e) {
       setMessage(`ERROR: ${e instanceof Error ? e.message : 'SCAN FAILED'}`);
@@ -1370,11 +1374,14 @@ export default function App() {
   // the line under the map: what an action says (NAVIGATING TO..., ARRIVED AT..., an error) goes back to the normal line once it is over
   // the name is the one on the title above the map (it follows the map at once), and the count is of the locations in view (it follows the map and its zoom, like the count in ElderMaps)
   const inView = useMemo(() => {
-    if (!mapAt) return locations.length;
+    // (allLocations is the metro's places, the person's own addresses and home, and the atlas places when that is on; a vacation vault may not be among them)
+    const have = new Set(allLocations.map((l) => l.id));
+    const counted = [...allLocations.map((l) => l.position), ...account.vacations.filter((v) => !have.has(v.placeId)).map((v) => ({ lat: v.lat, lng: v.lng }))];
+    if (!mapAt) return counted.length;
     const lngPerPx = 360 / (256 * 2 ** mapAt.zoom), latPerPx = lngPerPx * Math.cos((mapAt.lat * Math.PI) / 180);
     const dLng = 210 * lngPerPx, dLat = 300 * latPerPx;
-    return locations.filter((l) => Math.abs(l.position.lat - mapAt.lat) <= dLat && Math.abs(l.position.lng - mapAt.lng) <= dLng).length;
-  }, [mapAt, locations]);
+    return counted.filter((q) => Math.abs(q.lat - mapAt.lat) <= dLat && Math.abs(q.lng - mapAt.lng) <= dLng).length;
+  }, [mapAt, allLocations, account.vacations]);
   const restLine = useMemo(() => {
     if (!wasteland) return 'AWAITING COORDINATES';
     const name = (zoomName ?? (liveName || wasteland.regionName)).toUpperCase();
