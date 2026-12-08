@@ -187,6 +187,23 @@ export const LORE_VAULTS: LoreVault[] = [
     ],
   },
   {
+    number: 15, metro: 'us-nv-las-vegas', game: 'Fallout', lat: 35.80, lng: -115.37, approximate: true,
+    lore: 'Out in the desert southwest of the city. The people who left it did not stay together, and some of them became raiders.',
+    story: [
+      'Vault 15 held its residents for years, until the door failed and the vault stood open to the desert.',
+      'Some of the residents went looking for a better place to live; others stayed together outside, and the group that left turned to raiding.',
+      'The vault itself is empty now, picked over by everyone who came after.',
+    ],
+  },
+  {
+    number: 24, metro: 'us-nv-las-vegas', game: 'Fallout', lat: 36.05, lng: -114.90, approximate: true,
+    lore: 'East of the city, out toward the lake. Its door is shut and its records are thin, and few come back to say what is inside.',
+    story: [
+      'Vault 24 keeps to itself: the records of what went on inside are thin, and the door has stayed shut.',
+      'Travelers on the east road say it is quiet, and that it is better to leave it that way.',
+    ],
+  },
+  {
     number: 22, metro: 'us-nv-las-vegas', game: 'Fallout: New Vegas', lat: 36.19, lng: -115.47, approximate: true,
     lore: 'West of Las Vegas, east of Jacobstown. A garden vault where a fungus escaped and turned the residents into spore carriers.',
     story: [

@@ -28,6 +28,9 @@ export const vaultCount = (country: string, population: number): number => {
   return Math.min(MAX_VAULTS, Math.max(1, Math.floor(n)));
 };
 
+/** Vault numbers the person has asked for in a metro: the first vaults chosen there get these, in this order. */
+const FORCED_NUMBERS: Record<string, number[]> = { 'us-ca-los-angeles': [4, 12, 13, 31, 32, 33] };
+
 interface Metro { id: string; lat: number; lng: number; radiusKm: number; pop: number; country: string }
 
 const LORE_NUMBERS = new Set([...LORE_VAULTS.map((v) => v.number), ...RESERVED_VAULT_NUMBERS]);
@@ -37,7 +40,10 @@ export function assignVaults(metro: Metro, places: Location[]): Location[] {
   const out = places.map((p) => ({ ...p }));
   const taken = new Set<number>();
   const rand = seeded(hashString(`vaults:${metro.id}`));
+  const forced = [...(FORCED_NUMBERS[metro.id] ?? [])];
   const toNumber = () => {
+    const f = forced.shift();
+    if (f !== undefined) { taken.add(f); return f; }
     for (let tries = 0; tries < 500; tries++) {
       const n = 1 + Math.floor(rand() * 998);
       if (!taken.has(n) && !LORE_NUMBERS.has(n)) { taken.add(n); return n; }
