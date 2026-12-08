@@ -60,7 +60,7 @@ import { carEnd, carUpdate, onCarEndRequested, type CarPayload } from './lib/car
 import { waitingLine } from './lib/waitingLoot';
 import { ROOMS_FOR_VACATION } from './lib/vaultHome';
 import { ferryUrl, isFerryByName, loadFerryIds, ROAD_STOPS_SHORT_M } from './lib/ferry';
-import { currentFix, flightsUrl, isOverseas, progressAlong, requestRoute, setUnits, snapToRoute, spokenInstruction, unitsForCountry, type NavRoute } from './lib/navigation';
+import { bearingBetween, routeBearingAt, currentFix, flightsUrl, isOverseas, progressAlong, requestRoute, setUnits, snapToRoute, spokenInstruction, unitsForCountry, type NavRoute } from './lib/navigation';
 import {
   VAULT_ID, distanceMeters, generateWasteland, locationFromData, spotFromLocation, vaultSpot,
   type CategoryId, type LatLng, type Location, type Spot, type Wasteland,
@@ -133,6 +133,9 @@ export default function App() {
   const [nav, setNav] = useState<{ spot: Spot; route: NavRoute | null; step: number; toTurn: number | null; remaining: number | null; busy: string; /** Walking directions (the person tapped the walking man); driving ones otherwise. */ walking?: boolean } | null>(null);
   const navRef = useRef(nav);
   const offStreak = useRef(0);
+  /** Readings in a row that have gone against the way the route runs (a U-turn, the wrong way), and the last reading that was far enough on to tell the way from. */
+  const wrongStreak = useRef(0);
+  const wayFrom = useRef<LatLng | null>(null);
   const rerouteFrom = useRef<LatLng | null>(null);
   const nearStreak = useRef(0);
   /** The speed from the last two readings (metres a second). */
@@ -1160,39 +1163,42 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [!!nav]);
   // the voice: the first instruction of a route, every new turn, and the turn again when it is close
-  const spoken = useRef<{ route: unknown; step: number; near: boolean; far: boolean; rerouting: boolean } | null>(null);
+  const spoken = useRef<{ route: unknown; step: number; near: boolean; far: boolean; walking: boolean } | null>(null);
   const arriving = useRef(false);
   const arrivingHold = useRef(false);
   useEffect(() => {
     // (arriving ends the navigation too: the arrival announcement is let finish, not cut off by this)
     if (!nav) { spoken.current = null; if (!arriving.current) stopSpeaking(); return; }
     const said = spoken.current;
-    if (nav.busy === 'REROUTING') {
-      if (!said?.rerouting) speak('Recalculating route.');
-      if (said) said.rerouting = true;
-      return;
-    }
     if (!nav.route || nav.busy) return;
     const next = nav.route.steps[nav.step + 1]?.text ?? 'Continue to your destination';
     const plain = spokenInstruction(next);
     const lower = plain.charAt(0).toLowerCase() + plain.slice(1);
     // a 'continue on the highway' is never worth saying (there is no other way to go), on joining a road or at any change of step
-    const trivial = /^(continue( straight| on| onto)?|keep (straight|going)|head (out|straight))/i.test(plain);
-    if (!said || said.route !== nav.route) {
-      speak(`${said ? (nav.walking ? 'Walking directions.' : 'Route updated.') : `Navigation online. Destination: ${nav.spot.name}.`} ${nav.toTurn !== null && !trivial ? `In ${spokenDistance(nav.toTurn, nav.walking)}, ` : ''}${lower}.`);
-      spoken.current = { route: nav.route, step: nav.step, near: false, far: false, rerouting: false };
+    const trivial = /^(continue( straight| on| onto)?|keep (straight|going)|head (out|straight)|stay (on|left|right))\b|\bstay on\b/i.test(plain);
+    if (!said) {
+      speak(`Navigation online. Destination: ${nav.spot.name}. ${nav.toTurn !== null && !trivial && nav.toTurn >= (nav.walking ? 35 : 100) ? `In ${spokenDistance(nav.toTurn, nav.walking)}, ` : ''}${nav.toTurn !== null && !trivial && nav.toTurn < (nav.walking ? 35 : 100) ? plain : lower}.`);
+      spoken.current = { route: nav.route, step: nav.step, near: false, far: false, walking: !!nav.walking };
+      return;
+    }
+    if (said.route !== nav.route) {
+      // a route worked out again on the way (off the road, a missed turn) is not announced: the screen shows it, and the real warnings come as the turns do. Walking turned on or off is said.
+      if (said.walking !== !!nav.walking) speak(nav.walking ? 'Walking directions.' : 'Driving directions.');
+      spoken.current = { route: nav.route, step: nav.step, near: false, far: false, walking: !!nav.walking };
       return;
     }
     // the last step's words ('destination on the left') are not said as it begins and no 'now' is said for it: 'ahead' is said as the end nears and 'arrived' only on arriving
     const endNext = /destination|^arrive|you have arrived/i.test(next);
     if (said.step !== nav.step) { spoken.current = { ...said, step: nav.step, near: endNext, far: endNext }; return; }
     if (endNext || trivial || nav.toTurn === null) return;
-    const big = !nav.walking && /exit|ramp|merge|highway|freeway|interstate|I-d|US-d|SR-d|turnpike/i.test(next);
+    const big = !nav.walking && /exit|ramp|merge|highway|freeway|interstate|\bI-\d|\bUS-\d|\bSR-\d|turnpike/i.test(next);
     // the warning is given early enough to be heard and acted on at the speed being driven (the words take two seconds, and a reading comes once a second): about six seconds before the turn, never less than 150 feet, and a highway exit gets more room
     const v = Math.max(0, fixSpeed.current || 0);
     const nearAt = nav.walking ? 25 : big ? Math.max(150, Math.min(330, v * 8)) : Math.max(46, Math.min(220, v * 6));
     if (!said.near && nav.toTurn <= nearAt) {
-      speak(`In ${spokenDistance(nav.toTurn, nav.walking)}, ${lower}.`);
+      // the distance is what will be left when the words are done (they take about two and a half seconds, in which the car has gone on); when that is under about 300 feet, only the instruction is said, and it is finished as you come to the turn
+      const left = Math.max(0, nav.toTurn - v * 2.5);
+      speak(left >= (nav.walking ? 35 : 100) ? `In ${spokenDistance(left, nav.walking)}, ${lower}.` : `${plain}.`);
       spoken.current = { ...said, near: true, far: true };
     } else if (big && !said.far && nav.toTurn <= 805 && nav.toTurn > nearAt + 80) {
       speak(`In half a mile, ${lower}.`);
@@ -1517,13 +1523,26 @@ export default function App() {
     const far = foot ? Math.max(40, Math.min(80, acc * 2)) : Math.max(30, Math.min(75, acc * 1.8)), near = foot ? 0 : Math.max(12, Math.min(26, acc));
     if (!poor) { offStreak.current = rawOff > far ? offStreak.current + 1 : 0; nearStreak.current = !foot && rawOff > near && rawOff <= far && speed > 3 ? nearStreak.current + 1 : 0; }
     const moved = foot ? (rerouteFrom.current ? distanceMeters(rerouteFrom.current, here) > 25 : true) : true;
-    if (((offStreak.current >= (foot ? 4 : 2)) || nearStreak.current >= 5) && moved && Date.now() - lastReroute.current > (foot ? 25_000 : 10_000)) {
+    // driving: going against the way the route runs (a U-turn, the wrong way down the road) for three readings in a row, each far enough on to tell
+    if (!foot) {
+      const prev = wayFrom.current;
+      if (!prev) wayFrom.current = here;
+      else if (distanceMeters(prev, here) >= 8) {
+        const rb = routeBearingAt(n.route, here);
+        const diff = rb === null ? 0 : Math.abs(((bearingBetween(prev, here) - rb + 540) % 360) - 180);
+        wrongStreak.current = diff > 125 ? wrongStreak.current + 1 : 0;
+        wayFrom.current = here;
+      }
+    }
+    const clearMiss = offStreak.current >= (foot ? 4 : 2), nearMiss = nearStreak.current >= 8, wayBack = !foot && wrongStreak.current >= 3;
+    const since = Date.now() - lastReroute.current;
+    if ((clearMiss || nearMiss || wayBack) && moved && since > (foot ? 25_000 : wayBack ? 6_000 : clearMiss ? 10_000 : 25_000)) {
       rerouteFrom.current = here;
-      offStreak.current = 0; nearStreak.current = 0;
+      offStreak.current = 0; nearStreak.current = 0; wrongStreak.current = 0; wayFrom.current = null;
       lastReroute.current = Date.now();
-      setNav((cur) => (cur ? { ...cur, busy: 'REROUTING' } : cur));
+      // (nothing is said, and the bubble stays as it is: the new route simply takes the place of the old when it comes)
       const answer = await requestRoute(here, n.spot.position, foot);
-      setNav((cur) => (cur && answer.kind === 'route' ? { ...cur, route: answer.route, step: 0, toTurn: answer.route.steps[0]?.meters ?? null, remaining: answer.route.meters, busy: '' } : cur ? { ...cur, busy: '' } : cur));
+      setNav((cur) => (cur && answer.kind === 'route' ? { ...cur, route: answer.route, step: 0, toTurn: answer.route.steps[0]?.meters ?? null, remaining: answer.route.meters, busy: '' } : cur));
     }
   }, [markFound, say]);
   const onNavFixRef = useRef(onNavFix);

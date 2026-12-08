@@ -924,9 +924,23 @@ export default function MapView({ onLongPress, onLocate, locateDisabled, look, r
   }, [navigatingNow]);
   /** Turns the map to the way ahead now (see the effect below): `snap` goes the whole way at once, as when the overview of the route ends, instead of swinging a part of the way with each position. */
   const headingNow = useRef<((snap: boolean) => void) | null>(null);
+  /** The way the trip has actually been going (from the last two positions that were far enough apart), to point the map by when that is against the route ahead. */
+  const moveHeading = useRef<{ deg: number; at: number } | null>(null);
+  const lastTrack = useRef<LatLng | null>(null);
   useEffect(() => {
     const host = holder.current;
     if (!host || !nav || !player) return;
+    {
+      const prev = lastTrack.current;
+      if (!prev) lastTrack.current = player;
+      else if (distanceMeters(prev, player) >= 8) {
+        const rr = Math.PI / 180;
+        const yy = Math.sin((player.lng - prev.lng) * rr) * Math.cos(player.lat * rr);
+        const xx = Math.cos(prev.lat * rr) * Math.sin(player.lat * rr) - Math.sin(prev.lat * rr) * Math.cos(player.lat * rr) * Math.cos((player.lng - prev.lng) * rr);
+        moveHeading.current = { deg: (Math.atan2(yy, xx) / rr + 360) % 360, at: Date.now() };
+        lastTrack.current = player;
+      }
+    }
     const apply = (snap: boolean) => {
     if (Date.now() < overviewUntil.current) return; // the overview of the whole route is north up
     // the way ahead: toward the first point of the route that is a little way off (a few turns of the road are ignored, so the map does not shake)
@@ -956,7 +970,12 @@ export default function MapView({ onLongPress, onLocate, locateDisabled, look, r
     const r = Math.PI / 180;
     const y = Math.sin((target.lng - player.lng) * r) * Math.cos(target.lat * r);
     const x = Math.cos(player.lat * r) * Math.sin(target.lat * r) - Math.sin(player.lat * r) * Math.cos(target.lat * r) * Math.cos((target.lng - player.lng) * r);
-    const bearing = (Math.atan2(y, x) / r + 360) % 360;
+    let bearing = (Math.atan2(y, x) / r + 360) % 360;
+    // going the other way from the route ahead (a wrong turn, a U-turn): the map is pointed the way the trip is going, until a new route is worked out and the way ahead is the way again
+    {
+      const mv = moveHeading.current;
+      if (mv && Date.now() - mv.at < 6000 && Math.abs(((mv.deg - bearing + 540) % 360) - 180) > 100) bearing = mv.deg;
+    }
     // the shortest way round from where the map is turned to now, and a gentle approach so it swings rather than jumps
     let delta = ((bearing - (heading.current % 360)) % 360 + 540) % 360 - 180;
     if (Math.abs(delta) < 1.5) delta = 0;

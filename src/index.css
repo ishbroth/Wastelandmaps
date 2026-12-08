@@ -1774,3 +1774,6 @@ html[data-look='pipboy'] .rm-vh-mix.can { color: #7dffb0; }
 
 /* while the map turns to the way ahead, the icons and the arrow turn back at the same pace, so they stay upright (they used to jump while the map was still turning) */
 .rm-map.rm-nav-rot .rm-pin-icon, .rm-map.rm-nav-rot .rm-player { transition: rotate 0.7s linear; }
+
+/* the SCAN button is always the bright green (also while the line is empty and it cannot be pressed yet), unfilled */
+.rm-search-row .rm-btn[type='submit'], .rm-search-row .rm-btn[type='submit']:disabled { color: var(--ink); border-color: var(--ink); opacity: 1; background: transparent; }
