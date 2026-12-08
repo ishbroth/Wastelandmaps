@@ -62,6 +62,9 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
  * The shooting gallery: the destroyed picture blown up to the whole screen, the place's enemies walking out of the ground in waves, a gun at the bottom
  * and a wheel to switch between the four classes of weapon. Winning pays the loot the server decided; dying sends the survivor back to try again.
  */
+/** Where the end of the barrel is in each beam gun's picture (as shares of its width and height): the laser traces start there. */
+const BEAM_TIP: Record<string, [number, number]> = { gatlaser: [0.43, 0.04], plasma: [0.765, 0.485], laserrifle: [0.148, 0.165] };
+
 /** The Gatling Laser's barrels, turning (drawn over the painted ones, only where the gun's picture is): six rods that go round and round, slowly at first and then a blur at full speed. */
 let barrelAngle = 0, barrelAt = 0;
 const barrelLayer = typeof document !== 'undefined' ? document.createElement('canvas') : null;
@@ -420,6 +423,23 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
         }
       }
 
+      // where the gun's barrel ends on the screen (a beam leaves from there, whatever the picture and the screen are like: the picture may stop well above the bottom of the phone, and the gun is drawn at the bottom of the screen)
+      let muzzleX = vx + vw * 0.5, muzzleY = vy + vh;
+      {
+        const w0 = g.weapon, ga = w0 ? assets.current.guns[artOf(w0)] : undefined, tipAt = w0 ? BEAM_TIP[artOf(w0)] : undefined;
+        if (w0 && ga && tipAt) {
+          const gh0 = Math.min(cssH * (cssW > cssH ? 0.42 : 0.34), 330), gw0 = gh0 * (ga.image.naturalWidth / ga.image.naturalHeight);
+          const px0 = cssW / 2, py0 = cssH + gh0 * 0.64;
+          const across0 = Math.max(-1, Math.min(1, (pointer.current.x - cssW / 2) / (cssW / 2)));
+          const lean0 = ((GUN_LEAN[artOf(w0)] ?? 30) * Math.PI) / 180;
+          const rl = g.reloadProgress, tip0 = rl === null ? 0 : Math.sin(Math.min(1, rl) * Math.PI);
+          const a0 = lean0 * 0.92 + across0 * 0.4 - tip0 * 0.16;
+          const ox = px0 - (py0 - cssH) * Math.sin(a0), oy = py0 + g.recoil * 22 - tip0 * gh0 * 0.1;
+          const lx = (tipAt[0] - 0.5) * gw0, ly = -gh0 + tipAt[1] * gh0;
+          muzzleX = ox + lx * Math.cos(a0) - ly * Math.sin(a0);
+          muzzleY = oy + lx * Math.sin(a0) + ly * Math.cos(a0);
+        }
+      }
       // blasts, flames and sparks
       for (const fx of g.effects) {
         const p = fx.t / fx.life;
@@ -451,7 +471,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
           }
         } else if (fx.kind === 'laser') {
           // the gatling laser: a hot red-white beam from the muzzle to where it struck, with a bright bloom at the end
-          const mx = vx + vw * 0.5, my = vy + vh * 1.0;
+          const mx = muzzleX, my = muzzleY;
           ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = Math.max(0, 1 - p);
           ctx.strokeStyle = 'rgba(255,40,30,0.55)'; ctx.lineWidth = Math.max(3, vw * 0.012); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(fxx, fxy); ctx.stroke();
           ctx.strokeStyle = 'rgba(255,235,220,0.95)'; ctx.lineWidth = Math.max(1.4, vw * 0.0042); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(fxx, fxy); ctx.stroke();
@@ -461,7 +481,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
           ctx.restore();
         } else if (fx.kind === 'plasma') {
           // a bolt of green plasma: a glowing streak from the muzzle to where it struck, and a green splash there
-          const mx = vx + vw * 0.5, my = vy + vh * 1.0;
+          const mx = muzzleX, my = muzzleY;
           ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = Math.max(0, 1 - p);
           ctx.strokeStyle = 'rgba(40,255,110,0.5)'; ctx.lineWidth = Math.max(6, vw * 0.02); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(fxx, fxy); ctx.stroke();
           ctx.strokeStyle = 'rgba(200,255,220,0.95)'; ctx.lineWidth = Math.max(2, vw * 0.006); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(fxx, fxy); ctx.stroke();
@@ -472,7 +492,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
           ctx.restore();
         } else if (fx.kind === 'rifle') {
           // the laser sniper rifle: one thin, hard red beam from the muzzle to the mark, with a small hot point where it lands
-          const mx = vx + vw * 0.5, my = vy + vh * 1.0;
+          const mx = muzzleX, my = muzzleY;
           ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = Math.max(0, 1 - p * p);
           ctx.strokeStyle = 'rgba(255,30,30,0.45)'; ctx.lineWidth = Math.max(3, vw * 0.009); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(fxx, fxy); ctx.stroke();
           ctx.strokeStyle = 'rgba(255,225,215,1)'; ctx.lineWidth = Math.max(1, vw * 0.0026); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(fxx, fxy); ctx.stroke();
