@@ -757,9 +757,14 @@ export default function MapView({ onLongPress, onLocate, locateDisabled, look, r
   const autoZoomAt = useRef(0);
   const playerRef = useRef(player);
   useEffect(() => { playerRef.current = player; }, [player]);
+  /** The whole route is shown once, as the navigation starts: a route worked out again on the way (off the road, or walking turned on) is drawn without zooming out and back. */
+  const overviewShown = useRef(false);
+  useEffect(() => { if (!nav) overviewShown.current = false; }, [!!nav]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !nav || nav.path.length < 2) return;
+    const first = !overviewShown.current;
+    overviewShown.current = true;
     // the route is drawn brighter than the map's own ink while navigating, and its pulse only ever goes between bright and brighter
     const routeColor = look.id === 'pipboy' ? '#b8ffd6' : look.ink;
     const halo = new google.maps.Polyline({ map, path: nav.path, strokeColor: '#000000', strokeOpacity: 0.3, strokeWeight: 8, zIndex: 20 });
@@ -777,8 +782,7 @@ export default function MapView({ onLongPress, onLocate, locateDisabled, look, r
     nav.path.forEach((p) => box.extend(p));
     // the whole route is shown first, north up and not shifted (the close-up that follows turns and shifts the map layer, which is bigger than the screen): the padding leaves out the part
     // of the layer that is off the screen, so the route is all on the screen, with room at the top for the turn banner and at the bottom for the bar
-    holder.current?.classList.add('rm-nav-overview');
-    overviewUntil.current = Date.now() + OVERVIEW_MS;
+    if (first) { holder.current?.classList.add('rm-nav-overview'); overviewUntil.current = Date.now() + OVERVIEW_MS; }
     const fitAll = () => {
       const host = holder.current, screenBox = host?.parentElement;
       if (!host || !screenBox) return;
@@ -787,17 +791,17 @@ export default function MapView({ onLongPress, onLocate, locateDisabled, look, r
       const w = screenBox.clientWidth, h = screenBox.clientHeight, dx = Math.max(0, (host.clientWidth - w) / 2), dy = Math.max(0, (host.clientHeight - h) / 2);
       map.fitBounds(box, { top: dy + 150, bottom: dy + 190, left: dx + 56, right: dx + 56 });
     };
-    fitAll();
-    const refit = window.setTimeout(fitAll, 220);
-    userZoomed.current = false;
-    const settle = window.setTimeout(() => {
+    if (first) fitAll();
+    const refit = first ? window.setTimeout(fitAll, 220) : 0;
+    if (first) userZoomed.current = false;
+    const settle = first ? window.setTimeout(() => {
       holder.current?.classList.remove('rm-nav-overview');
       overviewUntil.current = 0;
       const here = playerRef.current;
       if (!here) return;
       map.panTo(here);
       if (!userZoomed.current) { autoZoomAt.current = Date.now(); map.setZoom(17); }
-    }, OVERVIEW_MS);
+    }, OVERVIEW_MS) : 0;
     // the pulse and the running chevrons
     let raf = 0;
     const started = performance.now();

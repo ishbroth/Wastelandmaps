@@ -133,6 +133,7 @@ export default function App() {
   const [nav, setNav] = useState<{ spot: Spot; route: NavRoute | null; step: number; toTurn: number | null; remaining: number | null; busy: string; /** Walking directions (the person tapped the walking man); driving ones otherwise. */ walking?: boolean } | null>(null);
   const navRef = useRef(nav);
   const offStreak = useRef(0);
+  const rerouteFrom = useRef<LatLng | null>(null);
   const nearStreak = useRef(0);
   /** The speed from the last two readings (metres a second). */
   const fixSpeed = useRef(0);
@@ -1452,6 +1453,7 @@ export default function App() {
       return;
     }
     lastReroute.current = Date.now();
+    rerouteFrom.current = fixRef.current;   // (walking: a new route is only asked for after moving well away from here)
     const first = answer.route.steps[0];
     setNav({ spot, route: answer.route, step: 0, toTurn: first?.meters ?? null, remaining: answer.route.meters, busy: '' });
     setMessage(`NAVIGATING TO ${spot.name.toUpperCase()}`);
@@ -1511,9 +1513,12 @@ export default function App() {
     // driving: a clear miss (two readings), or a road running beside the plotted one (a service road next to a highway, the next street over, an exit that has been taken: a few lanes off) told by staying that far
     // off for several readings; a loose reading (a block or worse) says little either way. Walking: held to a tight line, since a walker's path is exact.
     const poor = acc > 120, speed = Math.max(0, fixSpeed.current);
-    const far = foot ? Math.max(12, Math.min(30, acc * 1.2)) : Math.max(30, Math.min(75, acc * 1.8)), near = foot ? 0 : Math.max(12, Math.min(26, acc));
+    // walking: the route is the sidewalk, which a reading easily sits ten or twenty metres off, and a person standing still is not leaving it: only a real departure (well off, over several readings, and having moved) works the route out again
+    const far = foot ? Math.max(40, Math.min(80, acc * 2)) : Math.max(30, Math.min(75, acc * 1.8)), near = foot ? 0 : Math.max(12, Math.min(26, acc));
     if (!poor) { offStreak.current = rawOff > far ? offStreak.current + 1 : 0; nearStreak.current = !foot && rawOff > near && rawOff <= far && speed > 3 ? nearStreak.current + 1 : 0; }
-    if (((offStreak.current >= (foot ? 3 : 2)) || nearStreak.current >= 5) && Date.now() - lastReroute.current > (foot ? 12_000 : 10_000)) {
+    const moved = foot ? (rerouteFrom.current ? distanceMeters(rerouteFrom.current, here) > 25 : true) : true;
+    if (((offStreak.current >= (foot ? 4 : 2)) || nearStreak.current >= 5) && moved && Date.now() - lastReroute.current > (foot ? 25_000 : 10_000)) {
+      rerouteFrom.current = here;
       offStreak.current = 0; nearStreak.current = 0;
       lastReroute.current = Date.now();
       setNav((cur) => (cur ? { ...cur, busy: 'REROUTING' } : cur));
