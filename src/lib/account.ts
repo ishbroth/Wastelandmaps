@@ -8,7 +8,7 @@ import { createClient, type Session, type SupabaseClient } from '@supabase/supab
 import { useEffect, useState } from 'react';
 import { STARTING_ARSENAL, type Arsenal, type WeaponClass } from './raid/weapons';
 import type { LootBag, LootId } from './raid/loot';
-import type { VaultHome } from './vaultHome';
+import { newVault, roomDef, type VaultHome } from './vaultHome';
 import { forgetFaceId, offerFaceId, readFaceId, clearSignedOut, markSignedOut } from './faceid';
 import { fetchSite } from './siteData';
 
@@ -776,6 +776,13 @@ export type VaultAnswer = { ok: true; vault: VaultHome; version: number; /** Loo
 export const spendFlags = { payShort: false };
 
 export async function vaultCall(body: ({ action: 'visit' } | { action: 'build'; type: string; level: number; col: number; row: number; dir?: 'up' | 'down'; shape?: 'straight' | 'u' } | { action: 'furnish'; room: number; item: string; at?: { u: number; v: number; swap?: boolean } } | { action: 'place'; room: number; item: string; at: { u: number; v: number; swap?: boolean } } | { action: 'settler'; kind: string; name?: string } | { action: 'rename'; id: number; name: string } | { action: 'demolish'; room: number } | { action: 'instrument'; room: number; choice: string }) & { vault?: string }): Promise<VaultAnswer> {
+  // (development only, for the promo video: ?vaulttest shows a furnished sample vault without asking the server, so nothing is built or spent on any account)
+  if (import.meta.env.DEV && typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('vaulttest')) {
+    const now = Date.now(), v = newVault(now, 7), put = (type: Parameters<typeof roomDef>[0], col: number, row: number) => v.rooms.push({ type, level: 0, col, row, furniture: roomDef(type).furniture.map((f) => f.id) } as never);
+    put('hallway', 6, 5); put('hallway', 7, 5); put('living', 8, 5); put('hallway', 5, 4); put('bedroom', 5, 2); put('hallway', 6, 6); put('kitchen', 6, 7);
+    v.settlers = [{ id: 1, kind: 'female', name: 'Nora' }, { id: 2, kind: 'male', name: 'Cooper' }, { id: 3, kind: 'dog', name: 'Dogmeat' }]; v.from = 88;
+    return { ok: true, vault: v, version: 1 } as unknown as VaultAnswer;
+  }
   const { data, error } = await db().functions.invoke('vault', { body: spendFlags.payShort ? { ...body, payShort: true } : body });
   if (!error && data && (data as { xp?: number }).xp) showXp((data as { xp?: number }).xp);
   return error || !data ? { ok: false, reason: 'server' } : (data as VaultAnswer);

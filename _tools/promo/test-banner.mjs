@@ -1,0 +1,10 @@
+import { launch, sleep } from './rig.mjs';
+import { OVERLAY_JS } from './overlay.mjs';
+const r = await launch({ wait: 25000 });
+await r.ev(OVERLAY_JS);
+await r.ev(`window.__banner('Discover the landmarks you knew!', 'Every street, every ruin, marked on your map', 6000, 0.1)`);
+await sleep(700);
+await r.shot(process.env.TEMP + '/promo-banner.png', 'jpeg');
+const n = await r.record(process.env.TEMP + '/promo-rec', 3);
+console.log('frames in 3 s:', n);
+r.close();

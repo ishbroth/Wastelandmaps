@@ -190,7 +190,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
     const g = game.current;
     if (g) { setPhase(won ? 'won' : 'lost'); buzz(won ? 'victory' : 'defeat'); }
     if (run.current) {
-      const result = await finishRaid(run.current, won, g ? { ...g.killedBy } : undefined);
+      const result = run.current === 'promo-dev' ? { won } : await finishRaid(run.current, won, g ? { ...g.killedBy } : undefined);
       if (won) { setPending(result.pending === true); setWaiting(result.waiting ?? {}); setLoot(result.won ? (result.loot ?? {}) : {}); setLost(result.lost ?? {}); setXp(result.xp ?? 0); setFound(result.caps ?? 0); }
       void account.refresh();
     }
@@ -211,7 +211,8 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
       const [picture, art, started] = await Promise.all([
         loadImage(imageUrl),
         loadRaidAssets(ids, ownedGuns),
-        startRaid(placeId, plan.worth, scaledTotal(plan, levelInfo(account.points).level), plan.lootTypes, metroId),
+        // (development only: the promo test place 'promo' runs without the server, so nothing is spent or earned on any account)
+        import.meta.env.DEV && placeId === 'promo' ? Promise.resolve({ runId: 'promo-dev' }) : startRaid(placeId, plan.worth, scaledTotal(plan, levelInfo(account.points).level), plan.lootTypes, metroId),
       ]);
       if (cancelled) return;
       const guestGo = 'error' in started && started.error === 'sign_in' && guestPreview;
@@ -719,7 +720,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
-      if (run.current && !finished.current) void finishRaid(run.current, false);
+      if (run.current && run.current !== 'promo-dev' && !finished.current) void finishRaid(run.current, false);
     };
     // the raid is set up once
     // eslint-disable-next-line react-hooks/exhaustive-deps

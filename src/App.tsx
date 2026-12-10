@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import LocationCard from './components/LocationCard';
 import VaultHome from './components/VaultHome';
+import RaidScreen from './components/RaidScreen';
 import MapView from './components/MapView';
 import AccountModal from './components/AccountModal';
 import ResetVaultNumber from './components/ResetVaultNumber';
@@ -24,7 +25,7 @@ import { personalId, personalLocation, type PersonalPlace } from './lib/personal
 import { enableNotifications, onNoticeTapped, pushNotice } from './lib/notify';
 import { levelInfo, pointsFor } from './lib/points';
 import CrossPromo, { PROMO_KEY } from './components/CrossPromo';
-import { enemiesLine, homePlan, raidFor } from './lib/raid/raid';
+import { enemiesLine, homePlan, raidFor, planFor } from './lib/raid/raid';
 import XpPopups from './components/XpPopups';
 import { freeRenderFor } from './lib/renders';
 import { GLOBAL_LANDMARKS } from './lib/globalLandmarks';
@@ -1819,6 +1820,8 @@ export default function App() {
               </div>
             </div>
           )}
+          {import.meta.env.DEV && new URLSearchParams(window.location.search).has('raidtest') && <RaidScreen metroId={null} plan={planFor('promo-' + (new URLSearchParams(window.location.search).get('raidtest') || 'a'), Number(new URLSearchParams(window.location.search).get('worth') || 6000))} placeId="promo" imageUrl={new URLSearchParams(window.location.search).get('img') || '/renders/Q1052042.png'} spawns={{ horizon: 0.56, points: [], buildingM: 25 }} account={account} sound onExit={() => undefined} onSignIn={() => undefined} />}
+          {import.meta.env.DEV && new URLSearchParams(window.location.search).has('vaulttest') && <VaultHome title="YOUR VAULT" account={account} onExit={() => undefined} />}
           {toast && <div className={`rm-toast${flash ? ' rm-toast-flash' : ''}${toast === GIFT_TOAST ? ' rm-toast-link' : ''}`} role="status">{toast === GIFT_TOAST ? <a href={storeUrl()} target="_blank" rel="noreferrer">{toast}</a> : toast}</div>}
           {flightLink && (
             <div className="rm-flights" role="status">

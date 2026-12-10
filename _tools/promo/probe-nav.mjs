@@ -1,0 +1,17 @@
+import { launch, sleep } from './rig.mjs';
+const hook = "window.__routes = []; window.__urls = []; var _of = window.fetch; window.fetch = async function () { var a = arguments; var u = String((a[0] && a[0].url) || a[0]); window.__urls.push(u.slice(0, 80)); var r = await _of.apply(window, a); try { if (u.indexOf('computeRoutes') >= 0) { var t = await r.clone().text(); window.__routes.push(t); } } catch (e) {} return r; };";
+const r = await launch({ lat: 34.0545, lng: -118.2440, wait: 25000, extraScript: hook });
+await r.ev(`[...document.querySelectorAll('.rm-try-city')].forEach((b) => { if (/^Los Angeles/.test(b.textContent.trim())) b.click(); })`); await sleep(14000); await r.at(34.0545, -118.2440, 6); await sleep(1500);
+const got = await r.netCapture(/route|direction|osrm/i);
+console.log('pins', await r.ev(`document.querySelectorAll('.rm-pin').length`));
+console.log(await r.ev(`(() => { const p = [...document.querySelectorAll('.rm-pin')].find((q) => /Capitol Records/i.test(q.getAttribute('aria-label') || q.textContent)); if (p) { p.click(); return 'clicked ' + p.textContent.slice(0, 30); } return 'none'; })()`));
+await sleep(2000);
+console.log('card', await r.ev(`(document.querySelector('.rm-card')||{}).innerText?.slice(0, 200)`));
+console.log(await r.ev(`(() => { const t = document.querySelector('.rm-track'); if (t && /OFF/.test(t.textContent)) t.click(); return t ? t.textContent : 'no track'; })()`));
+await sleep(800);
+console.log(await r.ev(`(() => { const b = [...document.querySelectorAll('.rm-card .rm-btn')]; const f = b.find((x) => /FAST TRAVEL/.test(x.textContent)); if (f) { f.click(); return 'fast ' + b.map((x) => x.textContent).join('|'); } return 'no fast: ' + b.map((x) => x.textContent).join('|'); })()`));
+await sleep(8000);
+console.log('captured', got.map((g) => g.url.slice(0, 90) + ' ' + g.body.slice(0, 80)));
+console.log('routes', await r.ev('window.__routes.length'), 'urls', await r.ev('JSON.stringify(window.__urls.filter((u) => /route|osrm|directions/i.test(u)))'), 'nav', await r.ev(`!!document.querySelector('.rm-nav')`), 'toast', await r.ev(`document.querySelector('.rm-toast')?.textContent`));
+await r.shot(process.env.TEMP + '/probe-nav.png', 'jpeg');
+r.close();
