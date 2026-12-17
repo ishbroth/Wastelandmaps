@@ -182,8 +182,24 @@ export const hasWayUp = (v: VaultHome, level: number): boolean => level > 0 && h
 /** How many stairwells have been built (not counting the twin each one makes). */
 export const stairwellsBuilt = (v: VaultHome): number => v.rooms.filter((r) => r.type === 'stairs' && !isTwin(r)).length;
 /** Which way a stairwell goes: down if there is a stairwell under it, up if there is one over it (an old one, dug under a room, goes up). */
+/** The other end of this stairwell: each stairwell built takes the twin on the level above it if that is free (else below), working up the column from the ground, so a stack (bottom, top, bottom, top) pairs up the way it was built. */
+const partnerOf = (v: VaultHome, r: VaultRoom): VaultRoom | null => {
+  const column = v.rooms.filter((x) => x.type === 'stairs' && x.col === r.col && x.row === r.row).sort((p, q) => p.level - q.level), taken = new Set<VaultRoom>();
+  for (const b of column) {
+    if (isTwin(b)) continue;
+    const t = column.find((x) => isTwin(x) && x.level === b.level + 1 && !taken.has(x)) ?? column.find((x) => isTwin(x) && x.level === b.level - 1 && !taken.has(x));
+    if (!t) continue;
+    taken.add(t);
+    if (b === r) return t;
+    if (t === r) return b;
+  }
+  return null;
+};
 export const stairDir = (v: VaultHome, r: VaultRoom): StairDir | null => {
   if (r.type !== 'stairs') return null;
+  // (down, a bottom, when its other end is above it; up, a top, when its other end is below: a stairwell built over the top of another does not turn that top into a bottom)
+  const mate = partnerOf(v, r);
+  if (mate) return mate.level > r.level ? 'down' : 'up';
   if (roomAt(v, r.level + 1, r.col, r.row)?.type === 'stairs') return 'down';
   return r.level > 0 && roomAt(v, r.level - 1, r.col, r.row) ? 'up' : null;
 };
