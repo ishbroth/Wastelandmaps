@@ -1472,9 +1472,7 @@ export default function App() {
     setNav({ spot, route: answer.route, step: 0, toTurn: first?.meters ?? null, remaining: answer.route.meters, busy: '' });
     setMessage(`NAVIGATING TO ${spot.name.toUpperCase()}`);
     sound('travel');
-    // an address navigated to goes on the list under the scan field
-    const who = accountRef.current?.session;
-    if (who && spot.personal && !spot.personal.home) setNavHist(pushNavHistory(who.user.id, { placeId: spot.id.slice(3), name: spot.name, address: spot.personal.address, lat: spot.position.lat, lng: spot.position.lng, kind: spot.personal.kind }));
+    // (an address goes on the list under the scan field only when it has been ARRIVED at: see below, where the arrival is announced)
   }, [tracking, say, sound, openFlights, openFerries]);
 
   /** Every new position while navigating: the next turn, the distance left, rerouting if you left the road, and arriving. */
@@ -1493,6 +1491,7 @@ export default function App() {
       const spot = n.spot;
       setNav({ ...n, toTurn: 0, remaining: 0, busy: '' });
       say(`ARRIVED: ${spot.name}`);
+      { const who = accountRef.current?.session; if (who && spot.personal && !spot.personal.home) setNavHist(pushNavHistory(who.user.id, { placeId: spot.id.slice(3), name: spot.name, address: spot.personal.address, lat: spot.position.lat, lng: spot.position.lng, kind: spot.personal.kind })); }
       arriving.current = true;
       window.setTimeout(() => { arriving.current = false; }, 9000);
       speak('Arrived.');

@@ -110,6 +110,8 @@ public class NavAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             engine.connect(player, to: engine.mainMixerNode, format: buffer.format)
             wired = buffer.format
         }
+        // the music is turned down again at the moment the voice starts to sound (starting the audio engine can undo it), so it is never left at full level under the voice
+        if !player.isPlaying { duckOn() }
         if !engine.isRunning { try? engine.start() }
         if !player.isPlaying { player.play() }
         pending += 1

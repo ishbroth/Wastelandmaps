@@ -6,6 +6,8 @@ const MAX = 8;
 
 export function loadNavHistory(userId: string): PersonalPlace[] {
   try {
+    // (once: the list used to keep every address a journey was STARTED to, including ones never reached; it now keeps only arrivals, so the old list is cleared one time)
+    if (!localStorage.getItem(KEY(userId) + ':arrivals')) { localStorage.setItem(KEY(userId) + ':arrivals', '1'); localStorage.removeItem(KEY(userId)); }
     const list = JSON.parse(localStorage.getItem(KEY(userId)) ?? '[]') as PersonalPlace[];
     return Array.isArray(list) ? list.filter((p) => p && typeof p.placeId === 'string' && typeof p.address === 'string' && typeof p.lat === 'number' && typeof p.lng === 'number').slice(0, MAX) : [];
   } catch { return []; }
