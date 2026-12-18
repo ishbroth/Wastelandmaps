@@ -1199,7 +1199,7 @@ export default function App() {
     const big = !nav.walking && /exit|ramp|merge|highway|freeway|interstate|\bI-\d|\bUS-\d|\bSR-\d|turnpike/i.test(next);
     // the warning is given early enough to be heard and acted on at the speed being driven (the words take two seconds, and a reading comes once a second): about six seconds before the turn, never less than 150 feet, and a highway exit gets more room
     const v = Math.max(0, fixSpeed.current || 0);
-    const nearAt = nav.walking ? 25 : big ? Math.max(150, Math.min(330, v * 8)) : Math.max(46, Math.min(220, v * 6));
+    const nearAt = nav.walking ? 25 : (big ? Math.max(150, Math.min(330, v * 8)) : Math.max(46, Math.min(220, v * 6))) + 30.5;   // (driving: spoken 100 feet earlier)
     if (!said.near && nav.toTurn <= nearAt) {
       // the distance is what will be left when the words are done (they take about two and a half seconds, in which the car has gone on); when that is under about 300 feet, only the instruction is said, and it is finished as you come to the turn
       const left = Math.max(0, nav.toTurn - v * 2.5);
