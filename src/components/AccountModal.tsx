@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { linksLeft, sendSignInLink, signInWithFaceId, signInWithVault } from '../lib/account';
 import { faceIdName, forgetFaceId, savedFaceIds } from '../lib/faceid';
 import { isNative, storeUrl } from '../lib/native';
+import { linkWithOtherGame, otherAppInstalled } from '../lib/partnerLink';
 
 /** Signing in: email and vault number (the simple password set when the home was chosen), or, in the
  *  app, Face ID (or Touch ID) for an account that was signed in here before and saved. `auto` starts the Face ID check as soon as it opens (the app does this
@@ -16,6 +17,25 @@ export default function AccountModal({ onClose, auto = false }: { onClose: () =>
   const autoTried = useRef(false);
   /** The registration page: a new survivor gives an email, is sent a link, and on opening it picks the vault number and home (see the home prompt). */
   const [registering, setRegistering] = useState(false);
+  /** The link with ElderMaps: only offered when that app is on this phone. */
+  const [otherHere, setOtherHere] = useState(false);
+  useEffect(() => { void otherAppInstalled().then(setOtherHere); }, []);
+  const [linking, setLinking] = useState(false);
+  const linkOther = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setNote('');
+    const em = email.trim().toLowerCase();
+    const r = await linkWithOtherGame(em, digits);
+    if (!r.ok) { setBusy(false); setNote(r.message); return; }
+    if (r.created) {
+      const problem = await signInWithVault(em, digits);
+      if (problem) { setLinking(false); setNote(problem); } else { onClose(); }
+    } else {
+      setLinking(false); setDigits('');
+      setNote('Linked. You already had a vault here: enter its vault number to go in. What you found in ElderMaps is now marked here.');
+    }
+    setBusy(false);
+  };
   const [sentTo, setSentTo] = useState('');
   const register = async (e: FormEvent) => {
     e.preventDefault();
@@ -81,7 +101,16 @@ export default function AccountModal({ onClose, auto = false }: { onClose: () =>
           </div>
           <button type="button" className="rm-btn rm-btn-ghost" onClick={onClose}>CLOSE</button>
         </div>
-        {registering ? (
+        {linking ? (
+          <form onSubmit={linkOther} className="rm-account-body">
+            <p><b>LINK TO ELDERMAPS</b></p>
+            <p>Give the email and the four-digit serf number of your ElderMaps account. Your vault here is made with the same email and number, and the places you have found in both games are shared from now on. Their experience points are yours here when you first take a snapshot of them and clear them.</p>
+            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
+            <input value={digits} inputMode="numeric" pattern="[0-9]*" maxLength={4} placeholder="ElderMaps serf number (4 digits)" autoComplete="off" onChange={(e) => setDigits(e.target.value.replace(/\D/g, '').slice(0, 4))} aria-label="ElderMaps serf number" />
+            <button type="submit" className="rm-btn" disabled={busy || !email.trim() || digits.length !== 4}>{busy ? 'LINKING…' : 'LINK THE TWO'}</button>
+            <button type="button" className="rm-btn rm-btn-ghost" disabled={busy} onClick={() => { setLinking(false); setNote(''); }}>BACK TO SIGN IN</button>
+          </form>
+        ) : registering ? (
           <form onSubmit={register} className="rm-account-body">
             {sentTo ? (
               <>
@@ -125,6 +154,7 @@ export default function AccountModal({ onClose, auto = false }: { onClose: () =>
           )}
           <button type="submit" className="rm-btn" disabled={busy || !email.trim() || digits.length !== 4}>{busy ? 'WORKING…' : 'SIGN IN'}</button>
           <button type="button" className="rm-btn rm-btn-ghost" disabled={busy} onClick={() => { setRegistering(true); setNote(''); }}>REGISTER YOUR VAULT</button>
+          {otherHere && <button type="button" className="rm-btn rm-btn-ghost" disabled={busy} onClick={() => { setLinking(true); setNote(''); setDigits(''); }}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style={{ verticalAlign: '-3px', marginRight: 6 }} fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2 4 5v6c0 5 3.4 9 8 11 4.6-2 8-6 8-11V5z" /></svg>LINK TO ELDERMAPS</button>}
           <p className="rm-account-small"><a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer">Privacy policy</a></p>
           {face && saved.length > 0 && (
             <p className="rm-account-small rm-faceid-forget">{face === 'FACE ID' ? 'Face ID' : face === 'TOUCH ID' ? 'Touch ID' : 'Biometric'} sign-in is on for this phone. <button type="button" className="rm-link" onClick={() => void forgetFaceId().then(() => setSaved([]))}>Forget it</button></p>

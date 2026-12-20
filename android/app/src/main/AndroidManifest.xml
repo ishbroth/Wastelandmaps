@@ -5,6 +5,11 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- is ElderMaps installed? (the account link offers itself only then) -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="com.eldermaps.app" />
+        </intent>
     </queries>
 
     <application

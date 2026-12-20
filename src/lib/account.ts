@@ -266,6 +266,7 @@ export async function claimSession(): Promise<void> {
 }
 /** Is this device's session still alive on the server? Only a refusal from the server ends it here (no connection is not a sign-out); it says so with an 'rm-session-ended' event. */
 export async function checkSessionAlive(): Promise<void> {
+  void import('./partnerLink').then((m) => m.syncPartner());
   const { data } = await db().auth.getSession();
   if (!data.session) return;
   const { error } = await db().auth.getUser();
