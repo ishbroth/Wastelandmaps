@@ -1,7 +1,7 @@
 // Linking with ElderMaps: the person gives the email and four digits they use THERE; this makes their account HERE with the same email and the same digits (no verification email: the other game already verified the address),
 // links the two, and carries over the places both games know (found and discovered, with no XP until their first clear). See docs/app-link.md.
 //
-// POST { email, digits }  ->  { ok: true, created, imported, welcome } | { error: 'wrong' | 'locked' | 'email_in_use' | 'number_taken' | 'server' }
+// POST { email, digits }  ->  { ok: true, created, imported, welcome } | { error: 'wrong' | 'locked' | 'server' }
 // The app signs in with the same email and digits afterwards (vault-sign-in).
 // Deploy: supabase functions deploy partner-link --no-verify-jwt
 
@@ -30,13 +30,11 @@ Deno.serve(async (req) => {
   const who = await fetch(`${env('PARTNER_URL')}/auth/v1/user`, { headers: { apikey: env('PARTNER_ANON_KEY'), Authorization: `Bearer ${sign.body.access_token}` } }).then((r) => r.json()).catch(() => null) as { id?: string } | null;
   if (!who?.id) return reply(req, { error: 'server' }, 502);
 
-  // 2. the account here: made now, or (if the email already has one here) it must open with these very digits
+  // 2. the account here: made now, or (if the email already has one here, made on its own) linked as it is: the other game has just proved the person owns the email, and the digits are only a personal lock, so they need not match
   const db = serviceClient();
   const { data: uid } = await db.rpc('user_id_by_email', { p_email: email });
   let userId: string, created = false;
   if (typeof uid === 'string') {
-    const ok = await fetch(`${env('SUPABASE_URL')}/functions/v1/vault-sign-in`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: env('SUPABASE_ANON_KEY'), Authorization: `Bearer ${env('SUPABASE_ANON_KEY')}` }, body: JSON.stringify({ email, digits }) }).then((r) => r.ok).catch(() => false);
-    if (!ok) return reply(req, { error: 'email_in_use' }, 409);
     userId = uid;
   } else {
     const made = await db.auth.admin.createUser({ email, email_confirm: true });
@@ -47,9 +45,9 @@ Deno.serve(async (req) => {
       if (upd.error) throw new Error(upd.error.message);
     } catch (e) { console.error('password failed', e instanceof Error ? e.message : e); await db.auth.admin.deleteUser(userId); return reply(req, { error: 'server' }, 500); }
     // the number lives with the home vault: no home chosen yet (the app asks for one later)
-    // (a vault number is unique across the whole game: if someone else here already holds these four digits, nothing is made, and the person is told to pick another number)
+    // (several people may hold the same four digits: only the email is unique)
     const home = await db.from('user_home').upsert({ user_id: userId, vault_number: Number(digits), skipped: true }, { onConflict: 'user_id' });
-    if (home.error) { await db.auth.admin.deleteUser(userId); return reply(req, home.error.code === '23505' ? { error: 'number_taken' } : { error: 'server' }, home.error.code === '23505' ? 409 : 500); }
+    if (home.error) { await db.auth.admin.deleteUser(userId); return reply(req, { error: 'server' }, 500); }
   }
 
   // 3. the link, and the places both games know
