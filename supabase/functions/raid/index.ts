@@ -161,6 +161,8 @@ Deno.serve(async (req) => {
     }
     const { data: paid, error } = await db.rpc('grant_loot', { p_user: user, p_loot: loot });
     if (error) return reply(req, { error: 'server' }, 500);
+    // a place counted as discovered through the linked game carries no discovery XP until its first clear: it is paid now (a failure here never spoils the win)
+    try { await db.rpc('claim_linked_xp', { p_user: user, p_place: place, p_points: Number(run.worth) || 10 }); } catch { /* the loot stands */ }
     // now and then a few caps are found with the loot (a surprise; Vault 0 has its own rules and pays none)
     const found = vault ? 0 : foundCaps(Number(run.worth) || 10);
     if (found > 0) await db.rpc('grant_found_caps', { p_user: user, p_caps: found });

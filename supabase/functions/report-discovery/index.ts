@@ -6,6 +6,7 @@
 
 import { callerId, corsHeaders, reply, serviceClient } from '../_shared/common.ts';
 import { inAntarctica } from '../_shared/antarctica.ts';
+import { callPartner } from '../_shared/partner.ts';
 import { VAULT_ZERO_FOUND_XP, VAULT_ZERO_ID, rollVaultZeroLoot } from '../_shared/vaultZero.ts';
 
 const REACH_METERS = 500;
@@ -105,5 +106,12 @@ Deno.serve(async (req) => {
   // the levels migration has not been run yet: the older two-argument function still counts the place
   if (error) ({ data, error } = await serviceClient().rpc('record_discovery', { p_user: user, p_place: b.placeId }));
   if (error) return reply(req, { error: 'server' }, 500);
+  // a linked account: tell the other game at once (it pulls what it missed); never delays or spoils the answer
+  if ((data as { added?: unknown } | null)?.added !== false) {
+    const db = serviceClient();
+    const tell = (async () => { try { const { data: link } = await db.from('partner_links').select('partner_user_id').eq('user_id', user).maybeSingle(); if (link) await callPartner('partner-notify', { userId: user }); } catch { /* the other game catches up when it opens */ } })();
+    // deno-lint-ignore no-explicit-any
+    const rt = (globalThis as any).EdgeRuntime; if (rt?.waitUntil) rt.waitUntil(tell);
+  }
   return reply(req, data);
 });
