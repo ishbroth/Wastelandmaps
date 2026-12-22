@@ -61,7 +61,7 @@ import { carEnd, carUpdate, onCarEndRequested, type CarPayload } from './lib/car
 import { waitingLine } from './lib/waitingLoot';
 import { ROOMS_FOR_VACATION } from './lib/vaultHome';
 import { ferryUrl, isFerryByName, loadFerryIds, ROAD_STOPS_SHORT_M } from './lib/ferry';
-import { bearingBetween, routeBearingAt, currentFix, flightsUrl, isOverseas, progressAlong, requestRoute, setUnits, snapToRoute, spokenInstruction, unitsForCountry, type NavRoute } from './lib/navigation';
+import { bearingBetween, routeBearingAt, currentFix, flightsUrl, isOverseas, progressAlong, requestRoute, setUnits, snapToRoute, exitShort, spokenInstruction, unitsForCountry, type NavRoute } from './lib/navigation';
 import {
   VAULT_ID, distanceMeters, generateWasteland, locationFromData, spotFromLocation, vaultSpot,
   type CategoryId, type LatLng, type Location, type Spot, type Wasteland,
@@ -1168,7 +1168,7 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [!!nav]);
   // the voice: the first instruction of a route, every new turn, and the turn again when it is close
-  const spoken = useRef<{ route: unknown; step: number; near: boolean; far: boolean; walking: boolean } | null>(null);
+  const spoken = useRef<{ route: unknown; step: number; near: boolean; far: boolean; mid?: boolean; walking: boolean } | null>(null);
   const arriving = useRef(false);
   const arrivingHold = useRef(false);
   useEffect(() => {
@@ -1180,7 +1180,8 @@ export default function App() {
     const plain = spokenInstruction(next);
     const lower = plain.charAt(0).toLowerCase() + plain.slice(1);
     // a 'continue on the highway' is never worth saying (there is no other way to go), on joining a road or at any change of step
-    const trivial = /^(continue( straight| on| onto)?|keep (straight|going)|head (out|straight)|stay (on|left|right))\b|\bstay on\b/i.test(plain);
+    const atFork = /\bfork\b|\b(?:keep|stay|bear)\s+(?:left|right)\b/i.test(plain);   // (a fork, or a ramp that splits in two: which way to keep is exactly what is worth saying)
+    const trivial = !atFork && /^(continue( straight| on| onto)?|keep (straight|going)|head (out|straight)|stay (on|left|right))\b|\bstay on\b/i.test(plain);
     if (!said) {
       speak(`Navigation online. Destination: ${nav.spot.name}. ${nav.toTurn !== null && !trivial && nav.toTurn >= (nav.walking ? 35 : 100) ? `In ${spokenDistance(nav.toTurn, nav.walking)}, ` : ''}${nav.toTurn !== null && !trivial && nav.toTurn < (nav.walking ? 35 : 100) ? plain : lower}.`);
       spoken.current = { route: nav.route, step: nav.step, near: false, far: false, walking: !!nav.walking };
@@ -1194,12 +1195,20 @@ export default function App() {
     }
     // the last step's words ('destination on the left') are not said as it begins and no 'now' is said for it: 'ahead' is said as the end nears and 'arrived' only on arriving
     const endNext = /destination|^arrive|you have arrived/i.test(next);
-    if (said.step !== nav.step) { spoken.current = { ...said, step: nav.step, near: endNext, far: endNext }; return; }
+    if (said.step !== nav.step) { spoken.current = { ...said, step: nav.step, near: endNext, far: endNext, mid: endNext }; return; }
     if (endNext || trivial || nav.toTurn === null) return;
     const big = !nav.walking && /exit|ramp|merge|highway|freeway|interstate|\bI-\d|\bUS-\d|\bSR-\d|turnpike/i.test(next);
     // the warning is given early enough to be heard and acted on at the speed being driven (the words take two seconds, and a reading comes once a second): about six seconds before the turn, never less than 150 feet, and a highway exit gets more room
     const v = Math.max(0, fixSpeed.current || 0);
     const nearAt = nav.walking ? 25 : (big ? Math.max(150, Math.min(330, v * 8)) : Math.max(46, Math.min(220, v * 6))) + 30.5;   // (driving: spoken 100 feet earlier)
+    // a highway exit or ramp (driving): half a mile out, then 1000 feet, then just "Take the exit" as you reach it (not a third "in 500 feet" with the long words)
+    if (!nav.walking && /\b(exit|ramp)\b/i.test(next) && !atFork) {
+      const reach = Math.max(90, Math.min(200, v * 5));
+      if (!said.near && nav.toTurn <= reach) { speak(`${exitShort(plain)}.`); spoken.current = { ...said, near: true, far: true, mid: true }; }
+      else if (!said.mid && nav.toTurn <= 305 && nav.toTurn > reach + 40) { speak(`In 1000 feet, ${lower}.`); spoken.current = { ...said, mid: true, far: true }; }
+      else if (!said.far && nav.toTurn <= 805 && nav.toTurn > 345) { speak(`In half a mile, ${lower}.`); spoken.current = { ...said, far: true }; }
+      return;
+    }
     if (!said.near && nav.toTurn <= nearAt) {
       // the distance is what will be left when the words are done (they take about two and a half seconds, in which the car has gone on); when that is under about 300 feet, only the instruction is said, and it is finished as you come to the turn
       const left = Math.max(0, nav.toTurn - v * 2.5);

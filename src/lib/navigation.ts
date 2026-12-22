@@ -312,10 +312,19 @@ function expandRoadWords(text: string): string {
  * What the voice says for an instruction: the same, but without the road's long name and without the extras. "Turn left onto U.S. 94 Martin Luther King Jr Parkway
  * Southwest toward Downtown" is spoken "Turn left onto U.S. 94". The banner on the screen keeps the whole text.
  */
+/** A ramp or an exit said the short way, for the moment you reach it: "Take the exit on the right", "Take the ramp". */
+export function exitShort(plain: string): string {
+  const m = /\btake the (exit|ramp)(?:\s+on the (left|right))?/i.exec(plain);
+  return m ? `Take the ${m[1].toLowerCase()}${m[2] ? ` on the ${m[2].toLowerCase()}` : ''}` : /\bexit\b/i.test(plain) ? 'Take the exit' : 'Take the ramp';
+}
+
 export function spokenInstruction(text: string): string {
   let t = text.replace(/<[^>]+>/g, ' ').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
   // "toward ...", "Pass by ...", "Continue for 2 miles", "Destination will be ..." keep only what is needed to act
-  t = t.replace(/\s+toward\s+.*$/i, '').replace(/\.\s+(?:Pass by|Continue for|Then).*$/i, '');
+  // (at a fork, or where a ramp splits in two, the sign it names is what tells which way to keep, so a fork keeps its "toward ...")
+  const fork = /\bfork\b|\b(?:keep|stay|bear)\s+(?:left|right)\b/i.test(t);
+  t = t.replace(/\.\s+(?:Pass by|Continue for|Then).*$/i, '');
+  if (fork) t = t.replace(/\s+toward\s+([^,.]{1,60}).*$/i, ' toward $1'); else t = t.replace(/\s+toward\s+.*$/i, '');
   t = t.replace(/\b(onto|on|at|via|to stay on|to merge onto|onto the)\s+([^,]+?)(?=$|,)/i, (_m, word: string, road: string) => `${word} ${shortRoad(road)}`);
   return expandRoadWords(t.replace(/[.,]+$/, '').trim()) || text;
 }
