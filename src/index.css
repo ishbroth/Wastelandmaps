@@ -1800,3 +1800,36 @@ html.rm-shell[data-look='pipboy'] .rm-screen.rm-notched { border-color: transpar
 .rm-levelup b { display: block; font-weight: 400; font-size: clamp(52px, 15vw, 120px); line-height: 1; letter-spacing: 6px; }
 .rm-levelup span { display: block; font-size: clamp(22px, 5.5vw, 36px); letter-spacing: 5px; }
 @keyframes rm-levelup { 0% { opacity: 0; scale: 0.92; } 10% { opacity: 0.92; scale: 1.03; } 24% { opacity: 0.58; scale: 1; } 38% { opacity: 0.92; scale: 1.035; } 52% { opacity: 0.58; scale: 1; } 65% { opacity: 0.88; scale: 1.02; } 100% { opacity: 0; scale: 1.05; } }
+
+/* ---- the casing as it is on the app icon: photographic worn gunmetal (public/shell-metal.webp, _tools/make-shell-metal.mjs), a moulded outer rim, and each screen sunk in a
+   bevelled recess. Only paint and shadow: no size, margin or padding is touched. ---- */
+html.rm-shell[data-look='pipboy'] { --shell: #394138; --shell-metal: url('/shell-metal.webp'); }
+html.rm-shell[data-look='pipboy'], html.rm-shell[data-look='pipboy'] body,
+html.rm-shell[data-look='pipboy'] body::before, html.rm-shell[data-look='pipboy'] body::after,
+html.rm-shell[data-look='pipboy']::before, html.rm-shell[data-look='pipboy']::after {
+  background-color: var(--shell); background-image: var(--shell-metal); background-size: 512px 512px;
+}
+/* the body of the casing: the old wear (dents and old blood) over the metal, lit from the top left as the icon is */
+html.rm-shell[data-look='pipboy'] .rm-app {
+  background-color: var(--shell);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0) 24%, rgba(0, 0, 0, 0) 74%, rgba(0, 0, 0, 0.22)), var(--shell-metal);
+  background-size: 100% 100%, 512px 512px;
+  border-color: #151a14;
+  box-shadow: inset 0 2px 1px rgba(226, 236, 214, 0.34), inset 2px 0 1px rgba(226, 236, 214, 0.18), inset -2px 0 1px rgba(0, 0, 0, 0.55), inset 0 -3px 2px rgba(0, 0, 0, 0.55), inset 0 0 0 4px rgba(0, 0, 0, 0.16), 0 0 26px rgba(0, 0, 0, 0.65);
+}
+html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating { background: none; box-shadow: none; }
+/* each screen in its recess: a dark channel round the green line, then the lit lip of the casing */
+html.rm-shell[data-look='pipboy'] .rm-screen:not(.rm-notched) { box-shadow: 0 0 0 3px #161c15, 0 0 0 4.5px rgba(214, 226, 200, 0.3), inset 0 0 40px rgba(0, 0, 0, 0.6), 0 0 16px 3px var(--glow); }
+html.rm-shell[data-look='pipboy'] .rm-side > :not(.rm-tabs):not(.rm-panel) { box-shadow: 0 0 0 3px #161c15, 0 0 0 4.5px rgba(214, 226, 200, 0.3); }
+html.rm-shell[data-look='pipboy'] .rm-tabs { background-color: var(--panel); background-image: none; box-shadow: 0 0 0 3px #161c15, 0 0 0 4.5px rgba(214, 226, 200, 0.3); }
+html.rm-shell[data-look='pipboy'] .rm-panel { box-shadow: 0 0 0 3px #161c15, 0 0 0 4.5px rgba(214, 226, 200, 0.3); }
+html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating .rm-screen { box-shadow: none; }
+/* the small print is stamped into the metal */
+html.rm-shell[data-look='pipboy'] .rm-foot { color: #b4c2ac; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7); }
+.rm-notch-lip { stroke: rgba(214, 226, 200, 0.3); stroke-width: 9; }
+.rm-notch-channel { stroke: #161c15; stroke-width: 6; }
+/* (the tabs and the panel under them are one screen: the recess goes round the two, not between them) */
+html.rm-shell[data-look='pipboy'] .rm-tabs { clip-path: inset(-6px -6px 0 -6px); }
+html.rm-shell[data-look='pipboy'] .rm-panel { clip-path: inset(0 -6px -6px -6px); }
+/* a little old blood, lifted from the icon, at the foot of the casing beside the small print */
+html.rm-shell[data-look='pipboy'] .rm-app .rm-foot { background-image: url('/shell-blood-a.png'), url('/shell-blood-b.png'); background-repeat: no-repeat; background-position: left 0 bottom 6px, right 0 top 4px; background-size: 30px auto, 26px auto; }

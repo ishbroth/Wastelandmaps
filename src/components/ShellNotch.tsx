@@ -45,6 +45,8 @@ export default function ShellNotch() {
             <mask id="rm-notch-out" maskUnits="userSpaceOnUse" x="-40" y="-40" width={box.w + 80} height={box.h + 80}><rect x="-40" y="-40" width={box.w + 80} height={box.h + 80} fill="#fff" /><path d={outline(box.w, box.h, box.r, 0)} fill="#000" /></mask>
           </defs>
           <g mask="url(#rm-notch-out)"><path className="rm-notch-glow" d={outline(box.w, box.h, box.r, 0)} filter="url(#rm-notch-blur)" /></g>
+          {/* the recess the screen sits in, as round the other screens: the lit lip of the casing, then a dark channel */}
+          <g mask="url(#rm-notch-out)"><path className="rm-notch-lip" d={outline(box.w, box.h, box.r, 0)} /><path className="rm-notch-channel" d={outline(box.w, box.h, box.r, 0)} /></g>
           <path className="rm-notch-line" d={outline(box.w, box.h, box.r, 1.5)} />
         </svg>
       )}
