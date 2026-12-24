@@ -1777,3 +1777,19 @@ html[data-look='pipboy'] .rm-vh-mix.can { color: #7dffb0; }
 
 /* the SCAN button is always the bright green (also while the line is empty and it cannot be pressed yet), unfilled */
 .rm-search-row .rm-btn[type='submit'], .rm-search-row .rm-btn[type='submit']:disabled { color: var(--ink); border-color: var(--ink); opacity: 1; background: transparent; }
+
+/* ---- the angled cut-in under the name: a tab of the casing over the screen's top left corner, with a knurled dial and an amber diode (as on the app icon) ---- */
+.rm-notch { display: none; }
+html.rm-shell[data-look='pipboy'] .rm-head { position: relative; }
+html.rm-shell[data-look='pipboy'] .rm-notch { display: block; position: absolute; top: 100%; left: 0; width: 156px; height: 58px; z-index: 20; pointer-events: none; }
+.rm-notch-plate { position: absolute; inset: 0; background-color: var(--shell); background-image: linear-gradient(to bottom, color-mix(in srgb, var(--glow) 55%, transparent), transparent 16px), linear-gradient(to right, color-mix(in srgb, var(--glow) 55%, transparent), transparent 14px), var(--shell-plastic); background-size: 100% 100%, 100% 100%, 180px 180px, 100% 100%, 100% 100%; clip-path: path('M4 3 H155 L127 31 Q123 34 118 34 H29 Q6 34 6 58 H4 Z'); }
+.rm-notch svg { position: absolute; inset: 0; fill: none; }
+.rm-notch-gasket { stroke: #10140f; stroke-width: 3; }
+.rm-notch-line { stroke: var(--line); stroke-width: 3; filter: drop-shadow(0 0 5px var(--glow)); }
+.rm-notch i { position: absolute; border-radius: 50%; }
+.rm-notch-dial { left: 22px; top: 3px; width: 26px; height: 26px; background: radial-gradient(circle at 38% 32%, rgba(255, 255, 255, 0.5), transparent 40%), radial-gradient(circle, #9aa09b 0 7px, #50554f 7.5px 8.5px, transparent 9px), repeating-conic-gradient(#c3c8c2 0 7deg, #4a4f49 7deg 15deg); box-shadow: 0 0 0 1.5px #14180f, inset 0 0 3px rgba(0, 0, 0, 0.6), 1px 3px 4px rgba(0, 0, 0, 0.65); }
+.rm-notch-dial::after { content: ''; position: absolute; left: 6px; top: 3px; width: 2px; height: 9px; background: #14180f; transform: rotate(-42deg); transform-origin: bottom center; }
+.rm-notch-diode { left: 66px; top: 6px; width: 20px; height: 20px; background: radial-gradient(circle at 38% 32%, #fff6c8 0 8%, #ffc428 28%, #e07a00 62%, #7a3a00 100%); border: 3px solid #6d726b; box-shadow: 0 0 0 1px #14180f, 0 0 9px 2px rgba(255, 168, 30, 0.6), 1px 3px 4px rgba(0, 0, 0, 0.6); box-sizing: border-box; }
+.rm-app.rm-navigating .rm-notch { display: none; }
+/* (on a narrow phone the region name sits below the dial and light) */
+@media (max-width: 700px) { html.rm-shell[data-look='pipboy'] .rm-poster-stack { top: 40px; } }

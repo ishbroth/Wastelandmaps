@@ -1808,6 +1808,12 @@ export default function App() {
             <button key={id} type="button" className={look === id ? 'on' : ''} aria-pressed={look === id} onClick={() => chooseLook(id)}>{LOOKS[id].label}</button>
           ))}
         </div>
+        {/* the Pip-Boy's casing dips down over the screen's corner under the name, to carry a dial and a little diode light (seen only in the shell: see index.css) */}
+        <div className="rm-notch" aria-hidden="true">
+          <span className="rm-notch-plate" />
+          <svg width="156" height="58" viewBox="0 0 156 58"><path className="rm-notch-gasket" d="M150 8 L127 31.5 Q123.5 35 118 35 H29 Q7 35 7 57" /><path className="rm-notch-line" d="M152 4.5 L126 30 Q123 33 118 33 H29 Q5.5 33 5.5 57" /></svg>
+          <i className="rm-notch-dial" /><i className="rm-notch-diode" />
+        </div>
       </header>
 
       <main className="rm-device">
