@@ -127,8 +127,8 @@ export async function startNative(): Promise<void> {
 
 // ---- the store pages of the app ----
 
-/** The App Store page. Put the real link here (https://apps.apple.com/app/id<number>) once the app is published; until then it opens an App Store search for the name. */
-export const APP_STORE_URL = 'https://apps.apple.com/us/iphone/search?term=WastelandMaps';
+/** The App Store page. Live once the app is approved. */
+export const APP_STORE_URL = 'https://apps.apple.com/app/id6831792087';
 /** The Google Play page of the app (its package name). */
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.wasteland.app';
 
