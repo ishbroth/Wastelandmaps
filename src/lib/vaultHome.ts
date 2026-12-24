@@ -530,9 +530,9 @@ export const FACES: { min: number; word: string }[] = [
 export const excessSettlers = (v: VaultHome): number => Math.max(0, v.settlers.length - settlersEarned(v));
 /** With crowded settlers, happiness drops a point this often (instead of one every four hours) and a visit no longer lifts it. */
 export const CROWDED_DECAY_MS = 10 * 60_000;
-/** Crowded settlers leave after happiness has sat at its lowest this long; unhappy settlers with enough rooms steal one piece of loot this often. */
+/** Crowded settlers leave after happiness has sat at its lowest this long; unhappy settlers with enough rooms steal one piece of loot this often (every two days). */
 export const LEAVE_AFTER_MS = 24 * 3_600_000;
-export const THEFT_EVERY_MS = 24 * 3_600_000;
+export const THEFT_EVERY_MS = 48 * 3_600_000;
 /** At most this many pieces are taken in one go, however long the vault was left. */
 export const MAX_THEFTS_AT_ONCE = 5;
 /** The arrow points up for this long after something raised happiness. */
@@ -583,7 +583,7 @@ export function checkIn(v: VaultHome, now: number): VaultHome {
 export interface Neglect { vault: VaultHome; /** Settlers who have left. */ left: Settler[]; /** How many pieces of loot have been taken. */ thefts: number }
 /**
  * What has happened while happiness sat at its lowest. Crowded settlers (more than the rooms give) leave once it has been there a day, the latest to come first, as many as
- * are too many. Settlers who have enough rooms but are miserable stay and take one random piece of loot for every day of it; the server picks the piece.
+ * are too many. Settlers who have enough rooms but are miserable stay and take one random piece of loot for every two days of it; the server picks the piece.
  */
 export function neglectAt(v: VaultHome, now: number): Neglect {
   const none: Neglect = { vault: v, left: [], thefts: 0 };

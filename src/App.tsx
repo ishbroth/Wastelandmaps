@@ -1204,15 +1204,18 @@ export default function App() {
     // a highway exit or ramp (driving): half a mile out, then 1000 feet, then just "Take the exit" as you reach it (not a third "in 500 feet" with the long words)
     if (!nav.walking && /\b(exit|ramp)\b/i.test(next) && !atFork) {
       const reach = Math.max(90, Math.min(200, v * 5));
-      if (!said.near && nav.toTurn <= reach) { speak(`${exitShort(plain)}.`); spoken.current = { ...said, near: true, far: true, mid: true }; }
+      const t2 = nav.route.steps[nav.step + 2], t1 = nav.route.steps[nav.step + 1]; if (!said.near && nav.toTurn <= reach) { speak(`${exitShort(plain)}${t1 && (!t2 || /^(?:your )?destination|^arrive|you have arrived/i.test(t2.text)) && t1.meters < 160 ? `, then in ${spokenDistance(t1.meters, false)} you will reach your destination` : ''}.`); spoken.current = { ...said, near: true, far: true, mid: true }; }
       else if (!said.mid && nav.toTurn <= 305 && nav.toTurn > reach + 40) { speak(`In 1000 feet, ${lower}.`); spoken.current = { ...said, mid: true, far: true }; }
       else if (!said.far && nav.toTurn <= 805 && nav.toTurn > 345) { speak(`In half a mile, ${lower}.`); spoken.current = { ...said, far: true }; }
       return;
     }
+    // the last turn comes just before the end: it is said together with how far the end is
+    const after = nav.route.steps[nav.step + 2], turn = nav.route.steps[nav.step + 1];
+    const tail = turn && (!after || /^(?:your )?destination|^arrive|you have arrived/i.test(after.text)) && turn.meters < 160 ? `, then in ${spokenDistance(turn.meters, nav.walking)} you will reach your destination` : '';
     if (!said.near && nav.toTurn <= nearAt) {
       // the distance is what will be left when the words are done (they take about two and a half seconds, in which the car has gone on); when that is under about 300 feet, only the instruction is said, and it is finished as you come to the turn
       const left = Math.max(0, nav.toTurn - v * 2.5);
-      speak(left >= (nav.walking ? 35 : 100) ? `In ${spokenDistance(left, nav.walking)}, ${lower}.` : `${plain}.`);
+      speak(left >= (nav.walking ? 35 : 100) ? `In ${spokenDistance(left, nav.walking)}, ${lower}${tail}.` : `${plain}${tail}.`);
       spoken.current = { ...said, near: true, far: true };
     } else if (big && !said.far && nav.toTurn <= 805 && nav.toTurn > nearAt + 80) {
       speak(`In half a mile, ${lower}.`);
@@ -1404,6 +1407,9 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [message, nav, restLine]);
   const endNavigation = useCallback(() => {
+    // ended at the door (about 500 feet of road left, or within 250 feet of the place): it still goes on the list of places travelled to
+    { const n = navRef.current, who = accountRef.current?.session, at = fixRef.current, spot = n?.spot;
+      if (who && spot?.personal && !spot.personal.home && ((n?.route && n.remaining !== null && n.remaining < 150) || (!!at && distanceMeters(at, spot.position) < 76))) setNavHist(pushNavHistory(who.user.id, { placeId: spot.id.slice(3), name: spot.name, address: spot.personal.address, lat: spot.position.lat, lng: spot.position.lng, kind: spot.personal.kind })); }
     if (navRef.current) { arriving.current = true; window.setTimeout(() => { arriving.current = false; }, 3500); speak('Navigation terminated.'); buzz('hurt'); }   // (the words are not cut off by the navigation closing) // the voice and a heavy-then-lighter thump together
     setNav(null);
     navRef.current = null;
@@ -1493,7 +1499,9 @@ export default function App() {
     const rawOff = progressAlong(n.route, raw).off;
     const toDestination = distanceMeters(here, n.spot.position);
     const foot = !!n.walking;
-    if (toDestination < (foot ? 20 : 45) && p.remaining < (foot ? 16 : 28)) {
+    // arrived: about 25 feet before the end of the road, or parked and still for a minute and a half within 250 feet of the place
+    if ((toDestination < (foot ? 28 : 53) && p.remaining < (foot ? 24 : 36)) || (parked.current && toDestination < 76)) {
+      parked.current = false;
       // arriving: the road stays open a few seconds (the END button still there) while the voice finishes, then it closes into the place, like Apple Maps; END in the meantime ends it at once
       if (arrivingHold.current) return;
       arrivingHold.current = true;
@@ -1563,6 +1571,21 @@ export default function App() {
   }, [markFound, say]);
   const onNavFixRef = useRef(onNavFix);
   useEffect(() => { onNavFixRef.current = onNavFix; }, [onNavFix]);
+  // parked and still: a phone that has stayed put for a minute and a half within 250 feet of the place has arrived
+  const parked = useRef(false);
+  const onRoad = !!nav;
+  useEffect(() => {
+    parked.current = false;
+    if (!onRoad) return;
+    let anchor: { p: LatLng; t: number } | null = null;
+    const timer = window.setInterval(() => {
+      const at = fixRef.current, n = navRef.current;
+      if (!at || !n?.route) return;
+      if (!anchor || distanceMeters(anchor.p, at) > 25) anchor = { p: at, t: Date.now() };
+      else if (Date.now() - anchor.t > 90_000 && distanceMeters(at, n.spot.position) < 76) { parked.current = true; void onNavFixRef.current(at); }
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [onRoad]);
 
   /** The walking man: on foot instead of in a car (and back). The route is asked for again, the other way of travelling, from where the person is. */
   const toggleWalking = useCallback(async () => {

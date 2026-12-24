@@ -27,7 +27,10 @@ export const FLIGHT_METERS = 4_000_000;
 
 export const isOverseas = (from: LatLng, to: LatLng): boolean => distanceMeters(from, to) > FLIGHT_METERS;
 
-const plain = (html: string): string => html.replace(/<div[^>]*>.*?<\/div>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const bare = (html: string): string => html.replace(/<div[^>]*>.*?<\/div>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+/** "Turn right. Destination will be on the right" is a turn: the words about the destination are taken off it (left on, it was read as the arrival and the turn was never said). */
+const plain = (html: string): string => bare(html)
+    .replace(/(^|[^a-z])(?:your\s+)?destination(?:\s+will\s+be|\s+is)\b[^.\n]*\.?/gi, (m: string, p: string, at: number) => (at === 0 && !p ? m : p));
 
 const toPoint = (p: { lat: number | (() => number); lng: number | (() => number) }): LatLng => ({
   lat: typeof p.lat === 'function' ? p.lat() : p.lat,
