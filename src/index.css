@@ -1794,3 +1794,9 @@ html.rm-shell[data-look='pipboy'] .rm-screen.rm-notched { border-color: transpar
 .rm-app.rm-navigating .rm-notch { display: none; }
 /* (on a narrow phone the region name sits below the dial and light) */
 @media (max-width: 700px) { html.rm-shell[data-look='pipboy'] .rm-poster-stack { top: 40px; } }
+
+/* "LEVEL UP", pulsing in the middle of whatever is on screen, as the green terminal shows it */
+.rm-levelup { position: fixed; left: 50%; top: 45%; z-index: 100000; transform: translate(-50%, -50%); pointer-events: none; text-align: center; white-space: nowrap; padding: 10px 26px 14px; color: #3dff8a; font-family: var(--font-display); text-shadow: 0 0 10px rgba(61, 255, 138, 0.9), 0 0 28px rgba(61, 255, 138, 0.55); background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, 0.35) 2px 3px), rgba(2, 26, 12, 0.55); border: 2px solid rgba(61, 255, 138, 0.7); box-shadow: 0 0 24px rgba(61, 255, 138, 0.35), inset 0 0 30px rgba(61, 255, 138, 0.15); animation: rm-levelup 2s ease-in-out both; }
+.rm-levelup b { display: block; font-weight: 400; font-size: clamp(52px, 15vw, 120px); line-height: 1; letter-spacing: 6px; }
+.rm-levelup span { display: block; font-size: clamp(22px, 5.5vw, 36px); letter-spacing: 5px; }
+@keyframes rm-levelup { 0% { opacity: 0; scale: 0.92; } 10% { opacity: 0.92; scale: 1.03; } 24% { opacity: 0.58; scale: 1; } 38% { opacity: 0.92; scale: 1.035; } 52% { opacity: 0.58; scale: 1; } 65% { opacity: 0.88; scale: 1.02; } 100% { opacity: 0; scale: 1.05; } }

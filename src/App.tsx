@@ -27,6 +27,7 @@ import { levelInfo, pointsFor } from './lib/points';
 import CrossPromo, { PROMO_KEY } from './components/CrossPromo';
 import { enemiesLine, homePlan, raidFor, planFor } from './lib/raid/raid';
 import XpPopups from './components/XpPopups';
+import LevelUp from './components/LevelUp';
 import { freeRenderFor } from './lib/renders';
 import { GLOBAL_LANDMARKS } from './lib/globalLandmarks';
 import { VAULT_ZERO, VAULT_ZERO_ID } from './lib/vaultZero';
@@ -670,8 +671,6 @@ export default function App() {
         }
         if (credits > 0) {
           window.setTimeout(() => {
-            buzz('levelup');
-            if (soundRef.current) beep('levelup');
             setToast(`LEVEL UP${level ? `: LEVEL ${level}` : ''}. ${credits * 100} FREE CAPS EARNED`);
             window.clearTimeout(toastTimer.current);
             toastTimer.current = window.setTimeout(() => setToast(''), 5200);
@@ -1798,6 +1797,7 @@ export default function App() {
   return (
     <div className={`rm-app${nav ? ' rm-navigating' : ''}`}>
       <XpPopups />
+      <LevelUp userId={account.session?.user.id ?? null} level={account.credits !== null ? levelInfo(account.points).level : null} sound={soundOn} />
       <header className="rm-head">
         <div className="rm-title">
           <img className="rm-title-mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" aria-hidden="true" />

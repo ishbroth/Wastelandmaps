@@ -33,6 +33,33 @@ function unlockAudio(): void {
 }
 if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'touchstart', 'keydown']) window.addEventListener(ev, unlockAudio, { once: true, capture: true });
 
+/** A cash register: the clack of the drawer, then two bright bells ringing out. (For a new level.) */
+export function chaChing(): void {
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === 'suspended') void ctx.resume();
+    const c = ctx, t = c.currentTime + 0.02;
+    const clack = (at: number) => {
+      const b = c.createBuffer(1, Math.round(c.sampleRate * 0.05), c.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+      const src = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain();
+      src.buffer = b; hp.type = 'highpass'; hp.frequency.value = 2200; g.gain.value = 0.22;
+      src.connect(hp).connect(g).connect(c.destination); src.start(at);
+    };
+    const bell = (at: number, f: number, len: number) => {
+      for (const [mult, vol] of [[1, 0.09], [2.01, 0.05], [2.76, 0.03], [5.4, 0.012]]) {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.value = f * mult;
+        g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, at + len / Math.sqrt(mult));
+        o.connect(g).connect(c.destination); o.start(at); o.stop(at + len + 0.05);
+      }
+    };
+    clack(t); clack(t + 0.07);
+    bell(t + 0.1, 1319, 0.5);      // cha
+    bell(t + 0.24, 1760, 1.5);     // CHING
+  } catch { /* no audio available */ }
+}
+
 export function beep(kind: BeepKind = 'tick'): void {
   try {
     ctx ??= new AudioContext();
