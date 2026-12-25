@@ -1,6 +1,6 @@
 // The App Store header images (wide banners): a strip of the game's own rendered ruins under a dark green gradient, the cog, the WASTELANDMAPS wordmark (set exactly as the site's header sets it)
 // and the tagline. Made at the two sizes the store asks for (5244 x 2950 and 3840 x 1646) by drawing a web page in headless Chrome.
-//   node _tools/make-app-store-headers.mjs <output folder>
+//   node _tools/make-app-store-headers.mjs <output folder> [tagline]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,13 +8,14 @@ import sharp from 'sharp';
 
 const OUT = process.argv[2];
 if (!OUT) { console.log('usage: node _tools/make-app-store-headers.mjs <output folder>'); process.exit(1); }
+const TAGLINE = process.argv[3] || 'NAVIGATING LIFE IN THE POST-APOCALYPSE';
 fs.mkdirSync(OUT, { recursive: true });
 const ROOT = path.resolve(import.meta.dirname, '..');
 const CH = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const { placeIcon } = await import('../src/lib/placeIcons.ts'); // the map's own icons
 const b64 = (file) => fs.readFileSync(file).toString('base64');
 const TILES = ['Q133274', 'Q12506', 'Q180376', 'Q243', 'Q41225'].map((q) => `data:image/png;base64,${b64(path.join(ROOT, 'public', 'renders', `${q}.png`))}`);
-const COG = `data:image/png;base64,${b64(path.join(ROOT, 'resources', 'icon-badge-nowords.png'))}`; // the icon picture without its lettering (the wordmark is set beside it)
+const COG = `data:image/png;base64,${b64(path.join(ROOT, 'ios', 'App', 'App', 'Assets.xcassets', 'AppIcon.appiconset', 'AppIcon-512@2x.png'))}`; // the icon the app ships with, so the header never shows a stale one
 
 /** The vault door with the question mark, its magenta cut out (and the margin trimmed), as a picture to place in the rubble. */
 const doorKeyed = await (async () => {
@@ -162,7 +163,7 @@ html,body{margin:0;background:#000}
 .vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,0.55) 100%)}
 .frame{position:absolute;inset:calc(var(--u)*3.2);border:calc(var(--u)*0.45) solid rgba(61,255,138,0.75);border-radius:calc(var(--u)*3);box-shadow:0 0 calc(var(--u)*3) rgba(61,255,138,0.45),inset 0 0 calc(var(--u)*3) rgba(61,255,138,0.25)}
 .text{position:absolute;left:calc(var(--u)*9);top:calc(var(--u)*6.5);bottom:calc(var(--u)*23.3);display:flex;flex-direction:column;align-items:flex-start}
-.cog{width:calc(var(--u)*25);height:calc(var(--u)*25);border-radius:calc(var(--u)*5.5);box-shadow:0 0 calc(var(--u)*3.5) rgba(61,255,138,0.65);display:block;margin-bottom:calc(var(--u)*1.6)}
+.cog{width:calc(var(--u)*25);height:calc(var(--u)*25);border-radius:calc(var(--u)*4.5);box-shadow:0 0 calc(var(--u)*3.5) rgba(61,255,138,0.65);display:block;margin-bottom:calc(var(--u)*1.6)}
 h1{margin:0;font-size:calc(var(--u)*${Math.min(25, (0.72 * (W / H) * 100) / 6.1).toFixed(2)});line-height:0.9;letter-spacing:calc(var(--u)*1.2);font-weight:bold;color:var(--ink);text-shadow:0 0 calc(var(--u)*3.2) rgba(61,255,138,0.75);white-space:nowrap}
 h1 span{color:var(--dim)}
 p{margin:auto 0 0;font-size:calc(var(--u)*${Math.min(7.6, (0.8 * (W / H) * 100) / 21.3).toFixed(2)});letter-spacing:calc(var(--u)*0.9);color:#9dffc4;text-shadow:0 0 calc(var(--u)*2) rgba(61,255,138,0.6);white-space:nowrap}
@@ -171,7 +172,7 @@ p{margin:auto 0 0;font-size:calc(var(--u)*${Math.min(7.6, (0.8 * (W / H) * 100) 
 </style><div class="f">
 <div class="tiles">${TILES.map((t, i) => `<div style="left:${i * 15.5}%;background-image:url(${t})"></div>`).join('')}</div>
 <div class="shade"></div><div class="tint"></div>${streetsSvg(W, H)}${(() => { const d = doorAt(W, H); return `<img class="door" src="${doorKeyed}" style="left:${d.x - d.size / 2}px;top:${d.y - d.size / 2}px;width:${d.size}px;transform:rotate(-9deg)">` + `<img class="rubf" src="${RUBBLE_FRONT[0]}" style="left:${d.x - d.size * 0.95}px;top:${d.y + d.size * 0.12}px;width:${d.size * 1.9}px">` + `<img class="rubf" src="${RUBBLE_FRONT[1]}" style="left:${d.x - d.size * 0.15}px;top:${d.y + d.size * 0.02}px;width:${d.size * 0.8}px">`; })()}<div class="scan"></div><div class="vig"></div><div class="frame"></div>
-<div class="text"><img class="cog" src="${COG}"><h1>WASTELAND<span>MAPS</span></h1><p>NAVIGATING LIFE IN THE POST-APOCALYPSE</p><div class="tags"><b>NAVIGATE</b><b>DISCOVER</b><b>LOOT</b><b>SURVIVE</b></div></div>
+<div class="text"><img class="cog" src="${COG}"><h1>WASTELAND<span>MAPS</span></h1><p>${TAGLINE}</p><div class="tags"><b>NAVIGATE</b><b>DISCOVER</b><b>LOOT</b><b>SURVIVE</b></div></div>
 </div>`;
 
 const port = 9600 + Math.floor(Math.random() * 30);
