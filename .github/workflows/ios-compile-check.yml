@@ -33,10 +33,3 @@ jobs:
             -project App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E 'error:|ITMS|fatal' build.log | head -8 | sed 's/^/::error::/'; tail -60 build.log; exit 1; }
-
-      # Xcode Cloud needs the list of package versions kept in the repository; it can only be made on a Mac, so it is shown here (base64) to be copied out
-      - name: Show the package list
-        if: always()
-        run: |
-          F=ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-          [ -f "$F" ] && echo "::notice title=Package.resolved::$(base64 < "$F" | tr -d '\n')" || true
