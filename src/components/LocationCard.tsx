@@ -80,8 +80,8 @@ export default function LocationCard({ waiting, spot, from, here, visited, clear
       <div className="rm-card-actions">
         <button type="button" className="rm-btn" disabled={traveling || here} onClick={onTravel}>{here ? 'YOU ARE HERE' : traveling ? 'NAVIGATING…' : 'FAST TRAVEL'}</button>
         {onEnter && <button type="button" className="rm-btn rm-card-enter" onClick={onEnter}>ENTER</button>}
-        {onClear && <button type="button" className="rm-btn" onClick={onClear}>CLEAR</button>}
         <button type="button" className="rm-btn rm-btn-ghost" onClick={onScene}>VIEW</button>
+        {onClear && <button type="button" className="rm-btn" onClick={onClear}>CLEAR</button>}
       </div>
     </div>
   );

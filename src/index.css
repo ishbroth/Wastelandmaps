@@ -1854,3 +1854,8 @@ html.rm-shell[data-look='pipboy'] .rm-app .rm-foot { background-image: url('/she
 /* turned sideways (and on the desktop): the map and the info screens stand as far apart as the address line and the info screen do, with the casing showing between them */
 @media (orientation: landscape), (min-width: 961px) { html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-device { column-gap: 18px; } }
 @media (max-width: 960px) and (orientation: landscape) and (max-height: 620px) { html.rm-shell[data-look='pipboy'] .rm-app:not(.rm-navigating) .rm-device { column-gap: 22px; } }
+
+/* ---- the cards over the map screen start below the dial and light's cut-in, which would slice their tops off. Parchment wears no cut-in but keeps the same card size.
+   The room is paid for mostly by shorter tab buttons, so the picture keeps its size ---- */
+html.rm-shell .rm-app:not(.rm-navigating) .rm-screen > .rm-modal:not(.rm-modal-anchored) { padding-top: 33px; grid-template-rows: minmax(0, 100%); grid-template-columns: minmax(0, 100%); justify-items: center; }
+html.rm-shell .rm-screen > .rm-modal .rm-modal-tabs button { padding-top: 2px; padding-bottom: 2px; }

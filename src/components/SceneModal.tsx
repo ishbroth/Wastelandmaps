@@ -298,7 +298,7 @@ export default function SceneModal({ vacation, onVacation, zones = [], startOn =
           <p className="rm-modal-credit rm-rubble-note">Sorry, no pre-war footage of this location can be found, only the aftermath.{paidReady.refunded && paid.state.kind === 'ready' && paid.state.fresh ? ` ${paidReady.refunded * 100} caps refunded.` : ''}</p>
         )}
         {tab === 'snapshot' && reveal && personal && !paidReady?.rubble && (
-          <p className="rm-modal-credit">{home ? 'Made from Google Street View imagery. The original is shown straight from Google and is not kept by us; only this render is kept, and only you can open it.' : 'Made from Google Street View imagery. The original is shown straight from Google and is not kept by us. This render is part of the public atlas: everyone who unlocks this address sees the same picture, and it has a page of its own on the site.'}</p>
+          <p className="rm-modal-credit">Made from Google Street View imagery.</p>
         )}
         {tab === 'snapshot' && reveal?.pristine && <p className="rm-modal-credit">Made for WastelandMaps. Nothing has ever touched this door.</p>}
         {tab === 'snapshot' && reveal && !personal && reveal.credit && (
