@@ -1792,7 +1792,7 @@ html.rm-shell[data-look='pipboy'] .rm-screen.rm-notched { border-color: transpar
 /* (the dial and light of the app icon, at a bit over a quarter of its size; centres 34,16 and 72,16) */
 .rm-notch-dial { left: 16px; top: -9px; width: 36px; height: 36px; filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.55)); }
 .rm-notch-diode { left: 60.5px; top: -2.5px; width: 23px; height: 23px; filter: drop-shadow(0 0 6px rgba(255, 168, 30, 0.65)); }
-.rm-app.rm-navigating .rm-notch { display: none; }
+html.rm-shell[data-look='pipboy'] .rm-app.rm-navigating .rm-notch { display: none; } /* (as specific as the rule that shows it, or it would stay up during navigation) */
 /* (on a narrow phone the region name sits below the dial and light) */
 @media (max-width: 700px) { html.rm-shell[data-look='pipboy'] .rm-poster-stack { top: 40px; } }
 
