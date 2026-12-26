@@ -190,7 +190,9 @@ for (const [W, H] of [[5244, 2950], [3840, 1646]]) {
   const tmp = path.join(process.env.TEMP, 'wm-header.html');
   fs.writeFileSync(tmp, page(W, H));
   await send('Page.navigate', { url: 'file:///' + tmp.split(String.fromCharCode(92)).join('/') });
-  await new Promise((r) => setTimeout(r, 2500));
+  // (wait until the page is really there: these are big pages, and measuring too soon found nothing)
+  for (let i = 0; i < 100; i++) { await new Promise((r) => setTimeout(r, 500)); if ((await send('Runtime.evaluate', { expression: "document.readyState === 'complete' && !!document.querySelector('.tags')", returnByValue: true }))?.result?.value) break; }
+  await new Promise((r) => setTimeout(r, 1500));
   await send('Runtime.evaluate', { expression: "document.fonts.load('bold 100px VT323').then(() => document.fonts.ready)", awaitPromise: true });
   await new Promise((r) => setTimeout(r, 500));
   const rectsJson = (await send('Runtime.evaluate', { expression: "JSON.stringify(['.cog', 'h1', '.text p', '.tags'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }))", returnByValue: true })).result.value;
