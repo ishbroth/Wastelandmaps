@@ -1,5 +1,5 @@
 // The App Store header images (wide banners): a strip of the game's own rendered ruins under a dark green gradient, the cog, the WASTELANDMAPS wordmark (set exactly as the site's header sets it)
-// and the tagline. Made at the two sizes the store asks for (5244 x 2950 and 3840 x 1646) by drawing a web page in headless Chrome.
+// and the tagline. Made at the store's sizes (3840 x 1646 header, 3840 x 2560 search results, 5244 x 2950 for both) by drawing a web page in headless Chrome.
 //   node _tools/make-app-store-headers.mjs <output folder> [tagline]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -45,6 +45,9 @@ const latin = css.split('/* ').find((part) => part.startsWith('latin */')) ?? cs
 const fontUrl = /https:[^) ]+woff2/.exec(latin)?.[0];
 if (!fontUrl) throw new Error('no font url');
 const font = Buffer.from(await (await fetch(fontUrl)).arrayBuffer()).toString('base64');
+
+// The store crops the sides (an iPhone shows only about the middle two thirds), so the writing is centred and fitted into the safe area of Apple's templates: [width, centre height] in pixels.
+const SAFE = { '3840x1646': [1646, 823], '3840x2560': [2168, 1280], '5244x2950': [1402, 1141] }; // header, search results, and the one Apple takes for both
 
 /** One header: everything is sized from the height (u = 1% of the height), and the writing stays inside the middle of the picture where the store does not crop it. */
 /** Chicago from higher up (about ten kilometres from top to bottom of the header): Lake Michigan, the river and its branches, the expressways and main roads (OpenStreetMap, saved in
@@ -162,17 +165,18 @@ html,body{margin:0;background:#000}
 .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,0.22) 0,rgba(0,0,0,0.22) calc(var(--u)*0.12),rgba(0,0,0,0) calc(var(--u)*0.12),rgba(0,0,0,0) calc(var(--u)*0.34));pointer-events:none}
 .vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,0.55) 100%)}
 .frame{position:absolute;inset:calc(var(--u)*3.2);border:calc(var(--u)*0.45) solid rgba(61,255,138,0.75);border-radius:calc(var(--u)*3);box-shadow:0 0 calc(var(--u)*3) rgba(61,255,138,0.45),inset 0 0 calc(var(--u)*3) rgba(61,255,138,0.25)}
-.text{position:absolute;left:calc(var(--u)*9);top:calc(var(--u)*6.5);bottom:calc(var(--u)*23.3);display:flex;flex-direction:column;align-items:flex-start}
+.text{position:absolute;left:50%;top:${SAFE[W + 'x' + H][1]}px;width:max-content;display:flex;flex-direction:column;align-items:center;transform-origin:50% 50%;transform:translate(-50%,-50%)}
+.hush{position:absolute;left:50%;top:${SAFE[W + 'x' + H][1]}px;width:${SAFE[W + 'x' + H][0] * 1.5}px;height:${SAFE[W + 'x' + H][0] * 1.0}px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(0,10,4,0.86),rgba(0,10,4,0.7) 55%,rgba(0,10,4,0))}
 .cog{width:calc(var(--u)*25);height:calc(var(--u)*25);border-radius:calc(var(--u)*4.5);box-shadow:0 0 calc(var(--u)*3.5) rgba(61,255,138,0.65);display:block;margin-bottom:calc(var(--u)*1.6)}
 h1{margin:0;font-size:calc(var(--u)*${Math.min(25, (0.72 * (W / H) * 100) / 6.1).toFixed(2)});line-height:0.9;letter-spacing:calc(var(--u)*1.2);font-weight:bold;color:var(--ink);text-shadow:0 0 calc(var(--u)*3.2) rgba(61,255,138,0.75);white-space:nowrap}
 h1 span{color:var(--dim)}
-p{margin:auto 0 0;font-size:calc(var(--u)*${Math.min(7.6, (0.8 * (W / H) * 100) / 21.3).toFixed(2)});letter-spacing:calc(var(--u)*0.9);color:#9dffc4;text-shadow:0 0 calc(var(--u)*2) rgba(61,255,138,0.6);white-space:nowrap}
+p{margin:calc(var(--u)*4) 0 0;font-size:calc(var(--u)*${Math.min(7.6, (0.8 * (W / H) * 100) / 21.3).toFixed(2)});letter-spacing:calc(var(--u)*0.9);color:#9dffc4;text-shadow:0 0 calc(var(--u)*2) rgba(61,255,138,0.6);white-space:nowrap}
 .tags{margin-top:calc(var(--u)*2.4);display:flex;gap:calc(var(--u)*2.6)}
 .tags b{font-weight:normal;font-size:calc(var(--u)*5.6);letter-spacing:calc(var(--u)*0.9);color:var(--ink);border:calc(var(--u)*0.3) solid rgba(61,255,138,0.75);padding:calc(var(--u)*0.9) calc(var(--u)*3);border-radius:calc(var(--u)*1);background:rgba(0,10,4,0.55)}
 </style><div class="f">
 <div class="tiles">${TILES.map((t, i) => `<div style="left:${i * 15.5}%;background-image:url(${t})"></div>`).join('')}</div>
 <div class="shade"></div><div class="tint"></div>${streetsSvg(W, H)}${(() => { const d = doorAt(W, H); return `<img class="door" src="${doorKeyed}" style="left:${d.x - d.size / 2}px;top:${d.y - d.size / 2}px;width:${d.size}px;transform:rotate(-9deg)">` + `<img class="rubf" src="${RUBBLE_FRONT[0]}" style="left:${d.x - d.size * 0.95}px;top:${d.y + d.size * 0.12}px;width:${d.size * 1.9}px">` + `<img class="rubf" src="${RUBBLE_FRONT[1]}" style="left:${d.x - d.size * 0.15}px;top:${d.y + d.size * 0.02}px;width:${d.size * 0.8}px">`; })()}<div class="scan"></div><div class="vig"></div><div class="frame"></div>
-<div class="text"><img class="cog" src="${COG}"><h1>WASTELAND<span>MAPS</span></h1><p>${TAGLINE}</p><div class="tags"><b>NAVIGATE</b><b>DISCOVER</b><b>LOOT</b><b>SURVIVE</b></div></div>
+<div class="hush"></div><div class="text"><img class="cog" src="${COG}"><h1>WASTELAND<span>MAPS</span></h1><p>${TAGLINE}</p><div class="tags"><b>NAVIGATE</b><b>DISCOVER</b><b>LOOT</b><b>SURVIVE</b></div></div>
 </div>`;
 
 const port = 9600 + Math.floor(Math.random() * 30);
@@ -185,7 +189,7 @@ let id = 0; const pending = new Map();
 ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pending.has(d.id)) { pending.get(d.id)(d.result); pending.delete(d.id); } };
 const send = (method, params = {}) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params })); });
 await send('Page.enable'); await send('Runtime.enable');
-for (const [W, H] of [[5244, 2950], [3840, 1646]]) {
+for (const [W, H] of [[5244, 2950], [3840, 1646], [3840, 2560]]) {
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   const tmp = path.join(process.env.TEMP, 'wm-header.html');
   fs.writeFileSync(tmp, page(W, H));
@@ -195,6 +199,8 @@ for (const [W, H] of [[5244, 2950], [3840, 1646]]) {
   await new Promise((r) => setTimeout(r, 1500));
   await send('Runtime.evaluate', { expression: "document.fonts.load('bold 100px VT323').then(() => document.fonts.ready)", awaitPromise: true });
   await new Promise((r) => setTimeout(r, 500));
+  // the whole block is scaled so that its widest line just fits the safe width
+  await send('Runtime.evaluate', { expression: `(() => { const t = document.querySelector('.text'); const wide = Math.max(...['h1', '.text p', '.tags'].map((q) => document.querySelector(q).offsetWidth)); t.style.transform = 'translate(-50%,-50%) scale(' + (${SAFE[W + 'x' + H][0]} / wide) + ')'; })()` });
   const rectsJson = (await send('Runtime.evaluate', { expression: "JSON.stringify(['.cog', 'h1', '.text p', '.tags'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }))", returnByValue: true })).result.value;
   const texts = JSON.parse(rectsJson);
   const u = H / 100, px = project(W, H), route = routeFor(W, H);
