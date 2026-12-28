@@ -76,8 +76,8 @@ export function stepGapFor(type: EnemyType, wave: number, boss = false): number 
 const STRIDE_PULSE = 0.6;
 /** Seconds the picture trails behind the step count, so the enemy arrives when it used to (the old easing lagged by about this much). */
 const WALK_LAG = 0.45;
-/** The wind-up before a blow (seconds): it rears back a little for most of it, then lunges. */
-const STRIKE_WINDUP = 0.32;
+/** The wind-up before a blow (seconds): it rears back a little for most of it, then lunges. (Long enough for the filmed attack to be seen.) */
+const STRIKE_WINDUP = 0.5;
 
 /** The typical step of an ordinary enemy: the average over every kind of creature and over the first eight waves (the most any place sends), in seconds. */
 export const AVERAGE_STEP_SECONDS = (() => {
@@ -516,7 +516,7 @@ export class Game {
         if (e.step >= e.steps && e.p > 0.97 && this.strikeGate <= 0) { e.state = 'striking'; e.t = 0; this.strikeGate = 0.55; }
       } else if (e.state === 'striking') {
         // a moment of wind-up at the screen, and then the blow lands
-        if (e.t >= 0.32) {
+        if (e.t >= STRIKE_WINDUP) {
           this.strike(e);
           e.state = 'retreating'; e.t = 0; e.stepT = 0.45;
         }

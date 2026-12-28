@@ -385,6 +385,19 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
       for (const e of sorted) {
         const sprites = assets.current.enemies[e.type.id];
         const hPx = g.heightOf(e) * vh;
+        // THE FILMED MOVEMENTS: the walk toward the survivor, and the attack (the blow lands at the end of the wind-up; the follow-through plays as it backs off)
+        const atk = sprites?.attack, hit = atk?.hit ?? 0, last = (atk?.frames.length ?? 1) - 1;
+        let anim: typeof atk, at = 0;
+        if (e.state !== 'dying') {
+          if (atk && e.state === 'striking') { anim = atk; at = Math.round(Math.min(1, e.t / 0.5) * hit); }
+          else if (atk && e.state === 'retreating' && e.t < 0.4) { anim = atk; at = hit + Math.round((e.t / 0.4) * (last - hit)); }
+          else if (sprites?.walk) {
+            anim = sprites.walk; const n = anim.frames.length;
+            // (on foot, one loop of the film is two steps of its walk; a flier beats its wings on the clock)
+            at = Math.floor((((e.type.flying ? e.t / (anim.seconds ?? 1.5) : e.gait / 2) + e.id * 0.37) % 1) * n) % n;
+          }
+        }
+        const film = anim?.frames[at];
         const bob = e.type.flying ? Math.sin(e.phase + e.t * 4) * 0.045 * hPx - 0.1 * hPx : 0;
         const x = vx + e.u * vw, y = vy + (e.v - e.lift) * vh + bob;
         ctx.save();
@@ -401,11 +414,13 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
           const frame = sprites.frames[frameIndex] ?? f0;
           const scale = hPx / f0.naturalHeight;
           const dw = frame.naturalWidth * scale, dh = frame.naturalHeight * scale;
-          ctx.drawImage(frame, x - dw / 2, y - dh, dw, dh);
+          const shown = film ?? frame, sw = shown.naturalWidth * scale, sh = shown.naturalHeight * scale;
+          const left = film && anim ? x - anim.ax * scale : x - dw / 2, top = film && anim ? y - anim.ay * scale : y - dh;
+          ctx.drawImage(shown, left, top, sw, sh);
           if (e.hurt > 0 && e.state !== 'dying') {
             ctx.globalAlpha = e.hurt * 0.45;
             ctx.globalCompositeOperation = 'lighter';
-            ctx.drawImage(frame, x - dw / 2, y - dh, dw, dh);
+            ctx.drawImage(shown, left, top, sw, sh);
           }
         } else {
           ctx.fillStyle = COLORS[e.type.id] ?? '#4a4a4a';
