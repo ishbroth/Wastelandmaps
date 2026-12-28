@@ -13,11 +13,21 @@
   a { color: #3dff8a; }
   small { color: #13a550; }
 </style>
+<!-- Google tag (website only: the phone apps do not load it) -->
+<script>
+  if (/(^|\.)wastelandmaps\.com$/.test(location.hostname)) {
+    var gt = document.createElement('script'); gt.async = true; gt.src = 'https://www.googletagmanager.com/gtag/js?id=G-9CV2JX42F4'; document.head.appendChild(gt);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date());
+    gtag('config', 'G-9CV2JX42F4');
+  }
+</script>
 </head>
 <body>
 <main>
   <h1>PRIVACY POLICY</h1>
-  <small>WastelandMaps, an unofficial fan project. Last updated 31 October 2026.</small>
+  <small>WastelandMaps, an unofficial fan project. Last updated 28 December 2026.</small>
 
   <h2>What we collect</h2>
   <ul>
@@ -31,11 +41,11 @@
   <h2>Who else handles your data</h2>
   <ul>
     <li><b>Supabase</b> stores your account and game data.</li>
-    <li><b>Google</b> provides the maps, place search, directions and Street View. Searches you make and pictures requested are sent to Google.</li>
+    <li><b>Google</b> provides the maps, place search, directions, Street View and website visit statistics (Google Analytics). Searches you make and pictures requested are sent to Google.</li>
     <li><b>Stripe</b> processes payments on the website.</li>
     <li><b>Google's image model (Gemini)</b> creates the snapshot pictures from photographs (including Street View images, which are used once and not kept).</li>
   </ul>
-  <p>We do not sell your data and we do not use it to track you across other apps or websites. There are no advertising or analytics trackers.</p>
+  <p>We do not sell your data and we do not use it to track you across other apps or websites. There are no advertising trackers. On the website (not in the phone apps) we use Google Analytics, which sets cookies, to count visits and see which pages are used.</p>
 
   <h2>Deleting your data</h2>
   <p>You can delete your account at any time in the app or on the website: open your account, choose <b>Delete my account</b>, and confirm. This permanently removes your account, credits, loot, guns, found places and personal places. Pictures of addresses already in the shared atlas stay, without anything linking them to you.</p>

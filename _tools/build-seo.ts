@@ -113,6 +113,16 @@ ${p.imageAlt ? `<meta property="og:image:alt" content="${esc(p.imageAlt)}">\n` :
 <meta name="twitter:image" content="${esc(image)}">
 <script type="application/ld+json">${ld}</script>
 <style>${CSS}</style>
+<!-- Google tag (website only: the phone apps do not load it) -->
+<script>
+  if (/(^|\\.)wastelandmaps\\.com$/.test(location.hostname)) {
+    var gt = document.createElement('script'); gt.async = true; gt.src = 'https://www.googletagmanager.com/gtag/js?id=G-9CV2JX42F4'; document.head.appendChild(gt);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date());
+    gtag('config', 'G-9CV2JX42F4');
+  }
+</script>
 </head>
 <body>
 <header><a href="/">WASTELANDMAPS</a><nav><a href="/places/">Landmarks</a> · <a href="/vaults/">Vaults</a> · <a href="/lore/">Lore</a> · <a href="/cities/">Cities</a></nav></header>

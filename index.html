@@ -65,7 +65,17 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet" />
-  </head>
+  <!-- Google tag (website only: the phone apps do not load it) -->
+<script>
+  if (/(^|\.)wastelandmaps\.com$/.test(location.hostname)) {
+    var gt = document.createElement('script'); gt.async = true; gt.src = 'https://www.googletagmanager.com/gtag/js?id=G-9CV2JX42F4'; document.head.appendChild(gt);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date());
+    gtag('config', 'G-9CV2JX42F4');
+  }
+</script>
+</head>
   <body>
     <div id="root"></div>
     <noscript>

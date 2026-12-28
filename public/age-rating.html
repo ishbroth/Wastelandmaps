@@ -19,6 +19,16 @@
   .box { border: 2px solid #3dff8a; border-radius: 8px; padding: 12px 16px; margin: 20px 0; }
   .back { display: inline-block; margin-bottom: 14px; }
 </style>
+<!-- Google tag (website only: the phone apps do not load it) -->
+<script>
+  if (/(^|\.)wastelandmaps\.com$/.test(location.hostname)) {
+    var gt = document.createElement('script'); gt.async = true; gt.src = 'https://www.googletagmanager.com/gtag/js?id=G-9CV2JX42F4'; document.head.appendChild(gt);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date());
+    gtag('config', 'G-9CV2JX42F4');
+  }
+</script>
 </head>
 <body>
 <main>
