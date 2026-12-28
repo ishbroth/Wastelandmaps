@@ -63,7 +63,7 @@ export default function LocationCard({ waiting, spot, from, here, visited, clear
           ) : (
             <b onClick={tapName} title={onRename ? 'Double-tap to rename' : undefined}>{spot.name}</b>
           )}
-          <i>{cleared ? '[Cleared]' : spot.personal ? spot.personal.address : spot.kind === 'vault' ? 'Your home' : subtitle(spot)}</i>
+          <i className={cleared ? 'rm-cleared' : undefined}>{cleared ? '[Cleared]' : spot.personal ? spot.personal.address : spot.kind === 'vault' ? 'Your home' : subtitle(spot)}</i>
         </div>
         <button type="button" className="rm-card-close" onClick={onClose} aria-label="Close">×</button>
       </div>

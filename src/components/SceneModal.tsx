@@ -218,16 +218,18 @@ export default function SceneModal({ vacation, onVacation, zones = [], startOn =
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !raiding) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, raiding]);
+  // A tap outside the card closes it, but only a tap that started there, and never while a fight is starting or on (a stray second tap while the fight got ready threw people back to the map)
+  const downOutside = useRef(false);
 
   const snapshotAvailable = !!render || canPay || !!paidReady || !!vacationReveal;
 
   return (
-    <div className="rm-modal" role="dialog" aria-modal="true" aria-label={spot.name} onClick={onClose}>
+    <div className="rm-modal" role="dialog" aria-modal="true" aria-label={spot.name} onPointerDown={(e) => { downOutside.current = e.target === e.currentTarget; }} onClick={(e) => { if (downOutside.current && e.target === e.currentTarget && !raiding && !booting) onClose(); }}>
       <div className={`rm-modal-card${tab === 'snapshot' ? ' rm-modal-wide' : tab === 'scene' ? ' rm-modal-scene' : ''}`} onClick={(e) => e.stopPropagation()}>
         <div className="rm-modal-head">
           <div>
@@ -320,7 +322,7 @@ export default function SceneModal({ vacation, onVacation, zones = [], startOn =
       </div>
       {buying && <BuyCaps onClose={() => setBuying(false)} onBought={() => void account.refresh()} />}
       {entering && home && <VaultHome title={spot.name} account={account} onExit={() => setEntering(false)} vacation={vacation} />}
-      {booting && <div className="rm-raid rm-raid-boot"><div style={{ display: 'grid', justifyItems: 'center', gap: 18 }}><LoadBar label="LOADING" />{bootSlow && <button type="button" className="rm-btn" onClick={() => setBootGaveUp(true)}>BACK</button>}</div></div>}
+      {(booting || (raiding && !fightUp)) && <div className="rm-raid rm-raid-boot" onClick={(e) => e.stopPropagation()}><div style={{ display: 'grid', justifyItems: 'center', gap: 18 }}><LoadBar label="LOADING" />{(bootSlow || !startRaid) && <button type="button" className="rm-btn" onClick={() => { setBootGaveUp(true); setRaiding(false); }}>BACK</button>}</div></div>}
       {raiding && reveal && raid && tags?.id === spot.id && (
         <RaidScreen metroId={metroId} plan={raid} placeId={spot.id} imageUrl={reveal.after} spawns={spawnsForSpot(spot, tags.spawns)} tagged={!!tags.spawns} account={account} sound={sound} onExit={() => setRaiding(false)} onSignIn={onAccount} guestPreview={!account.session && gated} />
       )}
