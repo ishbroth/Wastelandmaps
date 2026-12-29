@@ -1794,7 +1794,7 @@ export default function App() {
   }, [titleWords, titleCleared]);
 
   // two taps on open map: the map alone inside the shell (lib/bigMap.ts)
-  const bigMap = useBigMap({ map: () => document.querySelector('.rm-map'), ignore: '.rm-pin, .rm-region, button, a, [role="button"], .gm-style-iw', chrome: '.rm-app, .rm-device, .rm-screen', off: !!nav });
+  const bigMap = useBigMap({ map: () => document.querySelector('.rm-map'), ignore: '.rm-pin, .rm-region, button, a, [role="button"], .gm-style-iw', chrome: '.rm-app, .rm-head, .rm-title, .rm-title *, .rm-device, .rm-screen', off: !!nav });
   useEffect(() => { if (bigMap) window.scrollTo(0, 0); const c = window.setTimeout(() => window.dispatchEvent(new Event('resize')), 80); return () => window.clearTimeout(c); }, [bigMap]);
 
   const navView = useMemo(() => (nav?.route ? { path: nav.route.path, steps: nav.route.steps, step: nav.step, walking: !!nav.walking } : null), [nav?.route, nav?.step, nav?.walking]);
