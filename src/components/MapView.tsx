@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { touchScreen } from '../lib/bigMap';
 import { createHtmlMarker, type HtmlMarkerHandle } from '../lib/htmlMarker';
 import { iconFor } from '../lib/icons';
 import { placeIcon } from '../lib/placeIcons';
@@ -271,6 +272,7 @@ export default function MapView({ onLongPress, onLocate, locateDisabled, look, r
       zoomControl: false,   // (our own buttons below: Google's drop away at some zooms)
       gestureHandling: 'greedy',
       clickableIcons: false,
+      disableDoubleClickZoom: touchScreen(),   // (two taps on open map make the big map: lib/bigMap.ts)
       styles: stylesAt(look, WORLD_VIEW.zoom),
       backgroundColor: look.background,
       minZoom: 3,

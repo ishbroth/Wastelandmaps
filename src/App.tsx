@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useBigMap } from './lib/bigMap';
 import LocationCard from './components/LocationCard';
 import VaultHome from './components/VaultHome';
 import RaidScreen from './components/RaidScreen';
@@ -1792,10 +1793,14 @@ export default function App() {
     return () => { watch?.disconnect(); el.removeEventListener('animationend', fit); };
   }, [titleWords, titleCleared]);
 
+  // two taps on open map: the map alone inside the shell (lib/bigMap.ts)
+  const bigMap = useBigMap({ map: () => document.querySelector('.rm-map'), ignore: '.rm-pin, .rm-region, button, a, [role="button"], .gm-style-iw', chrome: '.rm-app, .rm-device, .rm-screen', off: !!nav });
+  useEffect(() => { if (bigMap) window.scrollTo(0, 0); const c = window.setTimeout(() => window.dispatchEvent(new Event('resize')), 80); return () => window.clearTimeout(c); }, [bigMap]);
+
   const navView = useMemo(() => (nav?.route ? { path: nav.route.path, steps: nav.route.steps, step: nav.step, walking: !!nav.walking } : null), [nav?.route, nav?.step, nav?.walking]);
 
   return (
-    <div className={`rm-app${nav ? ' rm-navigating' : ''}`}>
+    <div className={`rm-app${nav ? ' rm-navigating' : ''}${bigMap ? ' rm-bigmap' : ''}`}>
       <XpPopups />
       <LevelUp userId={account.session?.user.id ?? null} level={account.credits !== null ? levelInfo(account.points).level : null} sound={soundOn} />
       <header className="rm-head">
