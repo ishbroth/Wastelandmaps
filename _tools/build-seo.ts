@@ -121,6 +121,7 @@ ${p.imageAlt ? `<meta property="og:image:alt" content="${esc(p.imageAlt)}">\n` :
     window.gtag = function () { dataLayer.push(arguments); };
     gtag('js', new Date());
     gtag('config', 'G-9CV2JX42F4');
+    gtag('config', 'AW-1041393254');
   }
 </script>
 </head>
