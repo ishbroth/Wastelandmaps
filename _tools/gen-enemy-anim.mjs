@@ -18,7 +18,7 @@ const ASK = {
   robot: ['The battered robot walks with heavy mechanical steps', 'raises its gun arm and fires at the viewer with a muzzle flash and recoil'],
   andro: ['The android soldier advances with smooth measured steps, rifle held ready,', 'raises the rifle to its shoulder and holds it steady, aiming at the viewer, with a small recoil'],
   mrarmsy: ['The hovering robot drifts forward on its jet, both arms swaying,', 'swings the spinning saw arm and the blowtorch arm forward at the viewer'],
-  guardianbot: ['The heavy guard robot stomps', 'raises both rotary gun arms toward the viewer, the barrels spinning, with a shudder of recoil'],
+  guardianbot: ['The heavy three-legged guard robot rolls smoothly on its three wheels, without stepping or lifting any leg, the wheels turning,', 'raises both rotary gun arms toward the viewer, the barrels spinning, with a shudder of recoil'],
   deathclaw: ['The huge clawed horned beast prowls', 'leaps forward and slashes its long claws across toward the viewer'],
   gangrenousghoul: ['The bloated rotting ghoul lurches', 'lunges and claws at the viewer with both arms'],
   glowingbloatfly: ['The giant glowing fly hovers and drifts, wings beating fast,', 'curls its glowing abdomen forward and jabs its stinger, spitting at the viewer'],

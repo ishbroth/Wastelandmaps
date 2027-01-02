@@ -419,7 +419,7 @@ export class Game {
     e.u += Math.sin(e.phase + q * 6.5) * 0.018 * (1 - q);
     // each step sways it a little to one side and the next step to the other, and lifts it a little between footfalls
     const frac = e.gait - Math.floor(e.gait);
-    const swing = e.state === 'walking' || e.state === 'retreating' ? Math.sin(Math.PI * frac) : 0;
+    const swing = !e.type.wheeled && (e.state === 'walking' || e.state === 'retreating') ? Math.sin(Math.PI * frac) : 0;
     const h = this.heightOf(e);
     e.u += (Math.floor(e.gait) % 2 ? 1 : -1) * swing * 0.02 * h;
     e.lift = e.type.flying ? 0 : swing * 0.012 * h;

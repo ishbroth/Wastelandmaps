@@ -24,6 +24,8 @@ export interface EnemyType {
   /** How big it is on screen next to a person at the same distance (1 = a man). */
   size: number;
   flying?: boolean;
+  /** Rolls: no footfalls, so no sway or bob as it comes. */
+  wheeled?: boolean;
   /** Fires from a distance rather than closing in. */
   ranged?: boolean;
   /** Stops this far along its way (a share of it) and shoots from there instead of walking up; `every` is then the seconds between its volleys. */
@@ -45,7 +47,7 @@ export const ENEMIES: Record<EnemyId, EnemyType> = {
   robot: { id: 'robot', name: 'Security Bot', plural: 'security bots', hp: Math.round(100 * HP_SCALE), speed: 0.05, bite: 10, every: 1.4, size: 1.2, ranged: true, now: 'Old security bots still patrol it, running orders nobody remembers giving.' },
   andro: { id: 'andro', name: 'Andro', plural: 'Andros', hp: Math.round(50 * HP_SCALE), speed: 0.065, bite: 7, every: 3.6, size: 1, ranged: true, standoff: 0.6, shot: 'laser', now: 'Andros, synthetic people with yellow eyes and laser rifles, hold it and do not say why.' },
   mrarmsy: { id: 'mrarmsy', name: 'Mr. Armsy', plural: 'Mr. Armsys', hp: Math.round(130 * HP_SCALE), speed: 0.065, bite: 15, every: 1.3, size: 1.3, flying: true, now: 'A Mr. Armsy hovers about the place, still doing repairs with a saw and a blowtorch, mostly on visitors.' },
-  guardianbot: { id: 'guardianbot', name: 'Guardian Bot', plural: 'guardian bots', hp: Math.round(260 * HP_SCALE), speed: 0.045, bite: 22, every: 4.2, size: 1.9, ranged: true, standoff: 0.6, shot: 'bullets', now: 'A guardian bot stands watch over it with a rotary gun on each arm, and nobody has told it the war is over.' },
+  guardianbot: { id: 'guardianbot', name: 'Guardian Bot', plural: 'guardian bots', hp: Math.round(260 * HP_SCALE), speed: 0.045, bite: 22, every: 4.2, size: 1.9, ranged: true, wheeled: true, standoff: 0.6, shot: 'bullets', now: 'A guardian bot stands watch over it with a rotary gun on each arm, and nobody has told it the war is over.' },
   radscorpion: { id: 'radscorpion', name: 'Radscorpion', plural: 'radscorpions', hp: Math.round(120 * HP_SCALE), speed: 0.07, bite: 14, every: 1.3, size: 1.3, now: 'Radscorpions have dug nests in the rubble, and they are not sharing.' },
   mirelurk: { id: 'mirelurk', name: 'Mire Lurk', plural: 'mire lurks', hp: Math.round(160 * HP_SCALE), speed: 0.055, bite: 16, every: 1.5, size: 1.4, now: 'Mire Lurks crawl up out of the water and nest among the fallen stones.' },
   supermutant: { id: 'supermutant', name: 'Mutant', plural: 'mutants', hp: Math.round(220 * HP_SCALE), speed: 0.055, bite: 20, every: 1.5, size: 1.7, now: 'Mutants have claimed the place as a stronghold and ask nothing of visitors but their lives.' },
