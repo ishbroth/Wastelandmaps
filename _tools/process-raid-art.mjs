@@ -14,7 +14,7 @@ fs.mkdirSync(path.join(OUT, 'guns'), { recursive: true });
 const manifestFile = path.join(OUT, 'manifest.json');
 const manifest = fs.existsSync(manifestFile) ? JSON.parse(fs.readFileSync(manifestFile, 'utf8')) : { enemies: {}, guns: {} };
 
-const ENEMY = new Set(['raider', 'ghoul', 'radroach', 'molerat', 'bloatfly', 'radscorpion', 'mirelurk', 'supermutant', 'robot', 'deathclaw', 'gangrenousghoul', 'glowingbloatfly', 'mirelurkqueen', 'behemoth']);
+const ENEMY = new Set(['raider', 'ghoul', 'radroach', 'molerat', 'bloatfly', 'radscorpion', 'mirelurk', 'supermutant', 'robot', 'deathclaw', 'andro', 'mrarmsy', 'guardianbot', 'gangrenousghoul', 'glowingbloatfly', 'mirelurkqueen', 'behemoth']);
 
 /** Raw RGBA of an image region with the magenta background made transparent. */
 async function keyed(input, region) {

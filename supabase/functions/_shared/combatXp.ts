@@ -8,7 +8,7 @@
 
 /** Tenths of a point for each kind of enemy killed. */
 export const KILL_TENTHS: Record<string, number> = {
-  bloatfly: 3, radroach: 3, molerat: 4, raider: 4, ghoul: 5, robot: 7, radscorpion: 7, mirelurk: 9, supermutant: 14, deathclaw: 28,
+  bloatfly: 3, radroach: 3, molerat: 4, raider: 4, ghoul: 5, robot: 7, radscorpion: 7, mirelurk: 9, supermutant: 14, deathclaw: 28, andro: 5, mrarmsy: 10, guardianbot: 20,
   gangrenousghoul: 70, glowingbloatfly: 70, mirelurkqueen: 90, behemoth: 100,
 };
 

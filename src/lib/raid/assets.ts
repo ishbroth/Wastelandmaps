@@ -6,6 +6,8 @@ export interface Anim { frames: HTMLImageElement[]; ax: number; ay: number; seco
 export interface EnemySprites {
   walk?: Anim;
   attack?: Anim;
+  /** The blow up close, for those whose attack is a shot. */
+  melee?: Anim;
   /** walk, walk, attack, dead */
   frames: HTMLImageElement[];
 }
@@ -41,7 +43,7 @@ function image(file: string): Promise<HTMLImageElement | null> {
 }
 
 interface Strip { n: number; w: number; h: number; ax: number; ay: number; seconds?: number; hit?: number }
-let animMeta: Promise<Record<string, { walk: Strip; attack: Strip }>> | null = null;
+let animMeta: Promise<Record<string, { walk: Strip; attack: Strip; melee?: Strip }>> | null = null;
 /** A strip cut into its pictures. (Not kept between fights: they are large, and the phone's memory is wanted back afterwards.) */
 function anim(file: string, m: Strip): Promise<Anim | undefined> {
   return new Promise((resolve) => {
@@ -75,7 +77,8 @@ export async function loadRaidAssets(enemyIds: string[], gunIds: string[]): Prom
       if (!frames.every(Boolean)) return;
       const mv = moves[id];
       const [walk, attack] = mv ? await Promise.all([anim(`anim/${id}-walk.webp`, mv.walk), anim(`anim/${id}-attack.webp`, mv.attack)]) : [];
-      out.enemies[id] = { frames: frames as HTMLImageElement[], walk, attack };
+      const melee = mv?.melee ? await anim(`anim/${id}-melee.webp`, mv.melee) : undefined;
+      out.enemies[id] = { frames: frames as HTMLImageElement[], walk, attack, melee };
     }),
     ...gunIds.map(async (id) => {
       const entry = m.guns[id];

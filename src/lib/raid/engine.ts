@@ -104,10 +104,16 @@ export function reachStep(w: Weapon): number {
   return SNIPER_ONLY_STEPS; // pistols, dual pistols, the other automatics, the Gatling Laser
 }
 
+/** The step an enemy stops at: the last one, or for one that shoots from a distance part of the way there (never so far off that a pistol cannot reach it). */
+export const stopStep = (type: EnemyType, steps: number): number => (type.standoff ? Math.min(steps, Math.max(SNIPER_ONLY_STEPS + 1, Math.round(steps * type.standoff))) : steps);
+
+/** Where this one is making for now: its place to shoot from while it has shots to take, otherwise the survivor. */
+export const goalStep = (e: { type: EnemyType; steps: number; volleys?: number }): number => (e.type.charges && !((e.volleys ?? 0) > 0) ? e.steps : stopStep(e.type, e.steps));
+
 /** How tall an enemy is, in picture heights, when it has reached the survivor and strikes. */
 const strikeHeight = (size: number) => Math.min(0.95, 0.5 * Math.pow(size, 0.7));
 
-export type DamageKind = 'bullet' | 'slash' | 'blast';
+export type DamageKind = 'bullet' | 'slash' | 'blast' | 'spit';
 
 export interface Enemy {
   id: number;
@@ -133,6 +139,10 @@ export interface Enemy {
   lift: number;
   hp: number;
   maxHp: number;
+  /** Its current blow is a shot from where it stands (not a hit up close). */
+  shooting?: boolean;
+  /** Shots left before it comes in to hit (those that do both). */
+  volleys?: number;
   state: 'walking' | 'striking' | 'retreating' | 'leaving' | 'dying';
   /** Seconds in the current state, for the animation. */
   t: number;
@@ -147,7 +157,10 @@ export interface Enemy {
 }
 
 export interface Effect {
-  kind: 'explosion' | 'spark' | 'flame' | 'muzzle' | 'nuke' | 'laser' | 'plasma' | 'rifle';
+  kind: 'explosion' | 'spark' | 'flame' | 'muzzle' | 'nuke' | 'laser' | 'plasma' | 'rifle' | 'foelaser' | 'foebullets' | 'foepistol' | 'foespit';
+  /** Where an enemy's shot leaves from (it flies to u, v). */
+  u0?: number;
+  v0?: number;
   u: number;
   v: number;
   /** Radius in the picture's widths (explosions, flames). */
@@ -368,7 +381,7 @@ export class Game {
     const stepGap = stepGapFor(type, this.wave, boss) * (0.85 + this.random() * 0.3);
     this.enemies.push({
       id: this.nextId++, type, boss, u0: point.u, v0, toU: 0.15 + this.random() * 0.7, u: point.u, v: v0, step: 0, steps, stepGap, stepT: stepGap * (0.6 + this.random() * 0.5), p: 0, gait: 0, lift: 0,
-      hp: Math.round(type.hp * this.strength), maxHp: Math.round(type.hp * this.strength), state: 'walking', t: 0, hurt: 0, phase: this.random() * 6.28, exit: this.random() < 0.5 ? -1 : 1, entry,
+      hp: Math.round(type.hp * this.strength), maxHp: Math.round(type.hp * this.strength), state: 'walking', t: 0, hurt: 0, phase: this.random() * 6.28, exit: this.random() < 0.5 ? -1 : 1, entry, volleys: type.charges ? 1 + Math.floor(this.random() * 2) : undefined,
     });
   }
 
@@ -414,7 +427,7 @@ export class Game {
 
   /** The wind-up of a blow: the enemy rears back a little, then lunges at the screen. 1 when it is not striking. */
   private attackScale(e: Enemy): number {
-    if (e.state !== 'striking') return 1;
+    if (e.state !== 'striking' || e.shooting) return 1;
     const q = Math.min(1, e.t / STRIKE_WINDUP);
     return q < 0.65 ? 1 - 0.05 * Math.sin((q / 0.65) * (Math.PI / 2)) : 0.95 + 0.15 * Math.pow((q - 0.65) / 0.35, 2);
   }
@@ -507,18 +520,25 @@ export class Game {
         e.stepT -= edt;
         if (e.stepT <= 0) {
           e.stepT = e.stepGap;
-          if (e.step < e.steps) {
+          if (e.step < goalStep(e)) {
             // no more than three of the bigger kind, or five of the small, may be in the survivor's face at once: the others hold back a step away and wait their turn
             if (e.step === e.steps - 1 && !this.hasRoom(e)) e.stepT = 0.3; else e.step++;
           }
         }
         // those in the face take turns: a blow is never begun while another has only just been struck
-        if (e.step >= e.steps && e.p > 0.97 && this.strikeGate <= 0) { e.state = 'striking'; e.t = 0; this.strikeGate = 0.55; }
+        if (e.step >= goalStep(e) && e.p > goalStep(e) / e.steps - 0.03 && this.strikeGate <= 0) { e.state = 'striking'; e.shooting = !!e.type.shot && e.step < e.steps; e.t = 0; this.strikeGate = 0.55; }
       } else if (e.state === 'striking') {
         // a moment of wind-up at the screen, and then the blow lands
         if (e.t >= STRIKE_WINDUP) {
           this.strike(e);
+          if (e.shooting && e.volleys) e.volleys--;
           e.state = 'retreating'; e.t = 0; e.stepT = 0.45;
+        }
+      } else if (e.state === 'retreating' && e.shooting) {
+        // a shooter holds its ground; then it fires again, or (those that do both, their shots spent) comes in to hit
+        if (e.t >= e.type.every) {
+          if (e.type.charges && !e.volleys) { e.state = 'walking'; e.shooting = false; e.stepT = Math.max(0, e.stepGap - WALK_LAG); }
+          else if (this.strikeGate <= 0) { e.state = 'striking'; e.t = 0; this.strikeGate = 0.55; }
         }
       } else if (e.state === 'retreating') {
         // it backs off a few steps (three, or fewer for one that has few to give), then comes on again, until it is killed
@@ -527,7 +547,7 @@ export class Game {
           e.stepT = 0.45;
           e.step = Math.max(0, e.step - 1);
         }
-        if (e.step <= e.steps - Math.min(3, Math.max(1, e.steps - 1))) { e.state = 'walking'; e.stepT = e.stepGap; }
+        if (e.step <= e.steps - Math.min(3, Math.max(1, e.steps - 1))) { e.state = 'walking'; e.stepT = e.stepGap; if (e.type.charges) e.volleys = 1; }
       }
     }
     this.enemies = this.enemies.filter((e) => (e.state === 'dying' ? e.t < 1.2 : e.state === 'leaving' ? e.t < 0.9 : true));
@@ -541,7 +561,7 @@ export class Game {
   /** The weight of an enemy at the survivor's face: a small one (a roach, a mole rat, a fly) counts three fifths of a bigger one, so five small fill the same room as three big. */
   private weightOf(e: Enemy): number { return !e.boss && e.type.size < 0.8 ? 0.6 : 1; }
   /** Who is in the survivor's face now: at the last step, striking, or stepping back to come again. */
-  private inFace(e: Enemy): boolean { return e.state === 'striking' || e.state === 'retreating' || (e.state === 'walking' && e.step >= e.steps); }
+  private inFace(e: Enemy): boolean { return !e.shooting && (e.state === 'striking' || e.state === 'retreating' || (e.state === 'walking' && e.step >= e.steps)); }
   /** Is there room for this enemy among those in the survivor's face. */
   private hasRoom(e: Enemy): boolean { return this.enemies.reduce((n, o) => (o !== e && o.state !== 'dying' && this.inFace(o) ? n + this.weightOf(o) : n), 0) + this.weightOf(e) <= 3.01; }
 
@@ -595,10 +615,15 @@ export class Game {
 
   /** An enemy lands its blow: a bullet hole, a slash across the screen, or a blast, and the survivor has one strike fewer. */
   private strike(e: Enemy) {
-    const kind: DamageKind = this.random() < (e.boss ? 0.3 : 0.14) ? 'blast' : e.type.ranged ? 'bullet' : 'slash';
+    const kind: DamageKind = e.shooting ? (e.type.shot === 'spit' ? 'spit' : 'bullet') : !e.type.shot && this.random() < (e.boss ? 0.3 : 0.14) ? 'blast' : e.type.ranged && !e.type.charges ? 'bullet' : 'slash';
     const u = Math.min(0.85, Math.max(0.15, e.u + (this.random() - 0.5) * 0.2));
     const v = 0.3 + this.random() * 0.4;
     this.strikes.push({ kind, u, v, t: 0, life: kind === 'blast' ? 0.7 : 1.1, seed: Math.floor(this.random() * 1e6) });
+    if (e.shooting && e.type.shot) {
+      // (a fly spits from its abdomen, low on it and up in the air; the others fire from chest height)
+      const h = this.heightOf(e), bob = e.type.flying ? Math.sin(e.phase + e.t * 4) * 0.045 * h - 0.1 * h : 0;
+      this.effects.push({ kind: `foe${e.type.shot}`, u0: e.u, v0: e.v - h * (e.type.shot === 'spit' ? 0.25 : 0.62) + bob, u, v, size: h, t: 0, life: e.type.shot === 'bullets' || e.type.shot === 'spit' ? 0.6 : 0.35 });
+    }
     this.hits++;
     // how hard it hits: by how strong the enemy is, a share of the bar that is a bit more or less than a third
     const [lo, hi] = STRIKE_DAMAGE[threatOf(e.type)];

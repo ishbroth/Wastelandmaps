@@ -16,11 +16,19 @@ const ASK = {
   mirelurk: ['The giant shelled mire creature lumbers', 'rears up and slashes both claws at the viewer, mouth gaping'],
   supermutant: ['The hulking green mutant strides', 'heaves the heavy weapon overhead and smashes it down toward the viewer'],
   robot: ['The battered robot walks with heavy mechanical steps', 'raises its gun arm and fires at the viewer with a muzzle flash and recoil'],
+  andro: ['The android soldier advances with smooth measured steps, rifle held ready,', 'raises the rifle to its shoulder and holds it steady, aiming at the viewer, with a small recoil'],
+  mrarmsy: ['The hovering robot drifts forward on its jet, both arms swaying,', 'swings the spinning saw arm and the blowtorch arm forward at the viewer'],
+  guardianbot: ['The heavy guard robot stomps', 'raises both rotary gun arms toward the viewer, the barrels spinning, with a shudder of recoil'],
   deathclaw: ['The huge clawed horned beast prowls', 'leaps forward and slashes its long claws across toward the viewer'],
   gangrenousghoul: ['The bloated rotting ghoul lurches', 'lunges and claws at the viewer with both arms'],
   glowingbloatfly: ['The giant glowing fly hovers and drifts, wings beating fast,', 'curls its glowing abdomen forward and jabs its stinger, spitting at the viewer'],
   mirelurkqueen: ['The enormous mire creature queen stomps', 'rears up and slashes both claws down toward the viewer'],
   behemoth: ['The giant blue-grey mutant trudges', 'swings the same chained weapon once, low and across, toward the viewer'],
+};
+// the blow up close, for the kinds that both shoot from a distance and then come in to hit
+const MELEE = {
+  raider: 'lunges in and delivers one hard front kick with the boot straight at the viewer, the knee coming up high and the sole of the boot coming very close to the camera, the gun held down at its side the whole time',
+  bloatfly: 'lunges straight at the viewer, coming very close, and bites with its mouthparts, front legs reaching out',
 };
 const BLUE = new Set(['glowingbloatfly', 'bloatfly']);   // (pink wings and green glow: keyed out of blue)
 const MAGENTA = new Set(['supermutant', 'mirelurk']);   // (green creatures: keyed out of magenta)
@@ -41,7 +49,7 @@ async function clip(id, kind) {
   // (room round the figure for a raised weapon or a lunge)
   const fig = await sharp(`public/raid/enemies/${id}-0.webp`).resize({ width: 520, height: 480, fit: 'inside' }).png().toBuffer(), m = await sharp(fig).metadata();
   const still = await sharp({ create: { width: S, height: S, channels: 4, background: bg } }).composite([{ input: fig, left: Math.round((S - m.width) / 2), top: 640 - m.height }]).flatten().png().toBuffer();
-  const [walk, attack] = ASK[id];
+  const walk = ASK[id][0], attack = kind === 'melee' ? MELEE[id] : ASK[id][1];
   const ask = kind === 'walk'
     ? `${walk} steadily straight toward the viewer, in place as if on a treadmill, staying in the centre of the frame and keeping exactly the same size: a natural, realistic, weighty gait.`
     : `Standing where it is, facing the viewer, the creature ${attack}: one fast, powerful, realistic attack, then it returns to its starting stance. ${HOLD}`;
@@ -54,6 +62,6 @@ async function clip(id, kind) {
   console.log(id, kind, 'made');
 }
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(ASK);
-const jobs = ids.flatMap((id) => [[id, 'walk'], [id, 'attack']]);
+const jobs = ids.flatMap((id) => [[id, 'walk'], [id, 'attack'], ...(MELEE[id] ? [[id, 'melee']] : [])]);
 await Promise.all([0, 1, 2].map(async () => { for (let j; (j = jobs.shift());) await clip(...j).catch((e) => console.log(j[0], j[1], 'error', e.message)); }));
 console.log('CLIPS FINISHED');

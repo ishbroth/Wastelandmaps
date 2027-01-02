@@ -55,9 +55,10 @@ async function strip(use, out, k) {
 if (sheets) {
   fs.mkdirSync(DIR + 'sheets', { recursive: true });
   for (const id of ids.length ? ids : all) {
-    const fr = frames(`${DIR}${id}-attack.mp4`), comps = [];
+    const kind = process.env.KIND || 'attack';
+    const fr = frames(`${DIR}${id}-${kind}.mp4`), comps = [];
     for (let i = 0; i < fr.length; i += 4) { const n = i / 4; comps.push({ input: await sharp(fr[i]).resize(190, 190).composite([{ input: Buffer.from(`<svg width="190" height="190"><text x="4" y="18" font-size="18" font-family="Arial" fill="#fff" stroke="#000" stroke-width="0.8">${i}</text></svg>`) }]).png().toBuffer(), left: (n % 11) * 190, top: Math.floor(n / 11) * 190 }); }
-    await sharp({ create: { width: 2090, height: 380, channels: 3, background: '#000' } }).composite(comps).png().toFile(`${DIR}sheets/${id}.png`);
+    await sharp({ create: { width: 2090, height: 380, channels: 3, background: '#000' } }).composite(comps).png().toFile(`${DIR}sheets/${id}${kind === 'attack' ? '' : '-' + kind}.png`);
   }
   process.exit(0);
 }
@@ -83,6 +84,14 @@ for (const id of ids.length ? ids : all) {
   const am = await strip(pick, `${OUT}${id}-attack.webp`, k);
   am.hit = up - 1;
   meta[id] = { walk: wm, attack: am };
+  // (a second attack, up close, for those that have one)
+  if (fs.existsSync(`${DIR}${id}-melee.mp4`) && cuts[`${id}-melee`]) {
+    const fr = await load('melee'), [ma, mhit, mz] = cuts[`${id}-melee`];
+    const mup = Math.min(Math.abs(mhit - ma) + 1, 10), mend = mz <= mhit ? ma : mz, mdown = Math.min(Math.abs(mend - mhit), ATTACK - mup);
+    const mm = await strip([...Array.from({ length: mup }, (_, i) => fr[Math.round(ma + (i * (mhit - ma)) / (mup - 1))]), ...Array.from({ length: mdown }, (_, i) => fr[Math.round(mhit + ((i + 1) * (mend - mhit)) / mdown)])], `${OUT}${id}-melee.webp`, k);
+    mm.hit = mup - 1;
+    meta[id].melee = mm;
+  }
   console.log(id, 'walk loop', best.P, 'seam', best.d.toFixed(1), 'attack', am.n, 'frames');
 }
 fs.writeFileSync(mf, JSON.stringify(meta));

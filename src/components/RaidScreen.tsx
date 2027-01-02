@@ -46,7 +46,7 @@ const GUN_LEAN: Record<string, number> = {
 };
 
 /** Placeholder colors for an enemy whose art is missing. */
-const COLORS: Record<string, string> = { raider: '#5a4a3a', ghoul: '#6a7048', radroach: '#4a3220', molerat: '#7a5a4a', bloatfly: '#6a7a3a', radscorpion: '#8a7a5a', mirelurk: '#4a5a3a', supermutant: '#5a6a5a', robot: '#7a6a5a', deathclaw: '#6a4a3a' };
+const COLORS: Record<string, string> = { raider: '#5a4a3a', ghoul: '#6a7048', radroach: '#4a3220', molerat: '#7a5a4a', bloatfly: '#6a7a3a', radscorpion: '#8a7a5a', mirelurk: '#4a5a3a', supermutant: '#5a6a5a', robot: '#7a6a5a', andro: '#b8b4a8', mrarmsy: '#6a6258', guardianbot: '#6a6a48', deathclaw: '#6a4a3a' };
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -265,6 +265,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
         if (e.state !== was) {
           lastState.current.set(e.id, e.state);
           if (e.state === 'striking' && hasVoice(e.type.id)) playEnemy(e.type.id, 'strike', sound);
+          if (e.state === 'retreating' && e.shooting) playSound(e.type.shot === 'laser' ? 'laser' : e.type.shot === 'bullets' ? 'automatic' : 'pistol', sound);
           if (e.state === 'dying' && hasVoice(e.type.id)) { playEnemy(e.type.id, 'die', sound); voicedDeath = true; }
         }
       }
@@ -386,12 +387,13 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
         const sprites = assets.current.enemies[e.type.id];
         const hPx = g.heightOf(e) * vh;
         // THE FILMED MOVEMENTS: the walk toward the survivor, and the attack (the blow lands at the end of the wind-up; the follow-through plays as it backs off)
-        const atk = sprites?.attack, hit = atk?.hit ?? 0, last = (atk?.frames.length ?? 1) - 1;
+        // (those that shoot and also hit have a second film for the blow up close)
+        const atk = (!e.shooting && sprites?.melee) || sprites?.attack, hit = atk?.hit ?? 0, last = (atk?.frames.length ?? 1) - 1;
         let anim: typeof atk, at = 0;
         if (e.state !== 'dying') {
           if (atk && e.state === 'striking') { anim = atk; at = Math.round(Math.min(1, e.t / 0.5) * hit); }
           else if (atk && e.state === 'retreating' && e.t < 0.4) { anim = atk; at = hit + Math.round((e.t / 0.4) * (last - hit)); }
-          else if (sprites?.walk) {
+          else if (sprites?.walk && !(e.state === 'retreating' && e.shooting)) {
             anim = sprites.walk; const n = anim.frames.length;
             // (on foot, one loop of the film is two steps of its walk; a flier beats its wings on the clock)
             at = Math.floor((((e.type.flying ? e.t / (anim.seconds ?? 1.5) : e.gait / 2) + e.id * 0.37) % 1) * n) % n;
@@ -410,7 +412,7 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
         if (sprites) {
           const f0 = sprites.frames[0];
           // the two walking poses swap twice a step, in time with the walk (a flier beats its wings on the clock instead)
-          const frameIndex = e.state === 'dying' ? 3 : e.state === 'striking' ? 2 : e.type.flying ? Math.floor(e.t * 3.5 + e.id) % 2 : Math.floor(e.gait * 2 + e.id) % 2;
+          const frameIndex = e.state === 'dying' ? 3 : e.state === 'striking' || (e.state === 'retreating' && e.shooting) ? 2 : e.type.flying ? Math.floor(e.t * 3.5 + e.id) % 2 : Math.floor(e.gait * 2 + e.id) % 2;
           const frame = sprites.frames[frameIndex] ?? f0;
           const scale = hPx / f0.naturalHeight;
           const dw = frame.naturalWidth * scale, dh = frame.naturalHeight * scale;
@@ -516,6 +518,51 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
           const bl = ctx.createRadialGradient(fxx, fxy, 0, fxx, fxy, rr);
           bl.addColorStop(0, 'rgba(255,255,255,0.95)'); bl.addColorStop(0.4, 'rgba(255,70,50,0.55)'); bl.addColorStop(1, 'rgba(255,20,10,0)');
           ctx.fillStyle = bl; ctx.beginPath(); ctx.arc(fxx, fxy, rr, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        } else if (fx.kind === 'foelaser') {
+          // an Andro's shot: a blue bolt from its rifle to the survivor, growing as it comes
+          const mx = vx + (fx.u0 ?? fx.u) * vw, my = vy + (fx.v0 ?? fx.v) * vh;
+          ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = Math.max(0, 1 - p * p);
+          ctx.strokeStyle = 'rgba(60,150,255,0.55)'; ctx.lineWidth = Math.max(4, vw * 0.014); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(fxx, fxy); ctx.stroke();
+          ctx.strokeStyle = 'rgba(225,242,255,0.98)'; ctx.lineWidth = Math.max(1.5, vw * 0.004); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(fxx, fxy); ctx.stroke();
+          const rr = Math.max(9, vw * 0.035 * (0.5 + p));
+          const bl = ctx.createRadialGradient(fxx, fxy, 0, fxx, fxy, rr);
+          bl.addColorStop(0, 'rgba(255,255,255,0.95)'); bl.addColorStop(0.4, 'rgba(70,160,255,0.6)'); bl.addColorStop(1, 'rgba(20,80,220,0)');
+          ctx.fillStyle = bl; ctx.beginPath(); ctx.arc(fxx, fxy, rr, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        } else if (fx.kind === 'foebullets') {
+          // a guardian bot's burst: tracers from both guns, one after another, and the flash at each muzzle
+          const mx = vx + (fx.u0 ?? fx.u) * vw, my = vy + (fx.v0 ?? fx.v) * vh, apart = fx.size * vh * 0.34;
+          ctx.save(); ctx.lineCap = 'round';
+          for (let i = 0; i < 10; i++) {
+            const k = (p - i * 0.07) / 0.3;
+            if (k < 0 || k > 1) continue;
+            const ax = mx + (i % 2 ? apart : -apart), tx = fxx + Math.sin(i * 7.3) * vw * 0.05, ty = fxy + Math.cos(i * 4.1) * vw * 0.04, k0 = Math.max(0, k - 0.28);
+            ctx.strokeStyle = 'rgba(255,225,130,0.95)'; ctx.lineWidth = Math.max(1.5, vw * 0.005 * (0.4 + k));
+            ctx.beginPath(); ctx.moveTo(ax + (tx - ax) * k0, my + (ty - my) * k0); ctx.lineTo(ax + (tx - ax) * k, my + (ty - my) * k); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,200,90,0.8)'; ctx.beginPath(); ctx.arc(ax, my, Math.max(3, fx.size * vh * 0.05 * (1 - k)), 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        } else if (fx.kind === 'foepistol') {
+          // a raider's shot: a flash at the gun and one tracer to the survivor
+          const mx = vx + (fx.u0 ?? fx.u) * vw, my = vy + (fx.v0 ?? fx.v) * vh, k = Math.min(1, p / 0.6), k0 = Math.max(0, k - 0.3);
+          ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = Math.max(0, 1 - p * p);
+          ctx.strokeStyle = 'rgba(255,225,140,0.95)'; ctx.lineWidth = Math.max(1.5, vw * 0.005);
+          ctx.beginPath(); ctx.moveTo(mx + (fxx - mx) * k0, my + (fxy - my) * k0); ctx.lineTo(mx + (fxx - mx) * k, my + (fxy - my) * k); ctx.stroke();
+          if (p < 0.4) { ctx.fillStyle = 'rgba(255,200,90,0.85)'; ctx.beginPath(); ctx.arc(mx, my, Math.max(3, fx.size * vh * 0.07 * (1 - p)), 0, Math.PI * 2); ctx.fill(); }
+          ctx.restore();
+        } else if (fx.kind === 'foespit') {
+          // a bloat fly's spit: a glob of green slime lobbed at the survivor, growing as it comes, with drops trailing
+          const mx = vx + (fx.u0 ?? fx.u) * vw, my = vy + (fx.v0 ?? fx.v) * vh;
+          ctx.save();
+          for (let i = 4; i >= 0; i--) {
+            const k = p * 1.15 - i * 0.07;
+            if (k < 0 || k > 1) continue;
+            const x = mx + (fxx - mx) * k, y = my + (fxy - my) * k - Math.sin(Math.PI * k) * vh * 0.06, r = Math.max(2, vw * (0.006 + 0.028 * k) * (1 - i * 0.16));
+            ctx.fillStyle = i ? 'rgba(120,170,30,0.7)' : 'rgba(165,215,45,0.97)';
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+            if (!i) { ctx.fillStyle = 'rgba(235,255,170,0.8)'; ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.3, 0, Math.PI * 2); ctx.fill(); }
+          }
           ctx.restore();
         } else if (fx.kind === 'flame') {
           for (let i = 0; i < 5; i++) {
@@ -644,7 +691,17 @@ export default function RaidScreen({ metroId, plan, placeId, imageUrl, spawns, t
         const fade = q < 0.55 ? 1 : 1 - (q - 0.55) / 0.45;
         const seeded = (n: number) => { const x = Math.sin(st.seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
         ctx.save();
-        if (st.kind === 'bullet') {
+        if (st.kind === 'spit') {
+          // slime on the screen: a green splat with runs dripping down
+          const r = unit * 0.11;
+          ctx.globalAlpha = fade * 0.9; ctx.fillStyle = 'rgb(125,180,35)';
+          ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+          for (let i = 0; i < 11; i++) {
+            const ang = seeded(i) * Math.PI * 2, d = r * (0.8 + seeded(i + 20) * 1.1);
+            ctx.beginPath(); ctx.arc(sx + Math.cos(ang) * d, sy + Math.sin(ang) * d, r * (0.14 + 0.3 * seeded(i + 40)), 0, Math.PI * 2); ctx.fill();
+          }
+          for (let i = 0; i < 4; i++) { const x = sx + (seeded(i + 60) - 0.5) * r * 1.6, len = r * (1 + seeded(i + 70) * 2) * Math.min(1, q * 2); ctx.fillRect(x - r * 0.08, sy, r * 0.16, len); ctx.beginPath(); ctx.arc(x, sy + len, r * 0.14, 0, Math.PI * 2); ctx.fill(); }
+        } else if (st.kind === 'bullet') {
           const r = unit * 0.075;
           if (q < 0.25) { ctx.fillStyle = `rgba(255,240,200,${0.9 * (1 - q / 0.25)})`; ctx.beginPath(); ctx.arc(sx, sy, r * (2.2 - q * 4), 0, Math.PI * 2); ctx.fill(); }
           ctx.globalAlpha = fade;

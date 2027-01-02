@@ -27,10 +27,10 @@ export interface RaidPlan {
 
 /** The kinds of enemy a place of this worth can have: the small places have the weak things, deathclaws only guard the great landmarks. */
 function poolFor(worth: number): EnemyId[] {
-  const pool: EnemyId[] = ['raider', 'bloatfly', 'radroach', 'molerat', 'ghoul'];
-  if (worth >= 15) pool.push('robot', 'radscorpion');
+  const pool: EnemyId[] = ['raider', 'bloatfly', 'radroach', 'molerat', 'ghoul', 'andro'];
+  if (worth >= 15) pool.push('robot', 'radscorpion', 'mrarmsy');
   if (worth >= 20) pool.push('mirelurk');
-  if (worth >= 30) pool.push('supermutant');
+  if (worth >= 30) pool.push('supermutant', 'guardianbot');
   if (worth >= 50) pool.push('deathclaw');
   return pool;
 }
